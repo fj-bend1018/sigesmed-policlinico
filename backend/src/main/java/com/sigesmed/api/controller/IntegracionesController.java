@@ -90,11 +90,17 @@ public class IntegracionesController {
 
     @GetMapping("/feriados/{anio}")
     public List<FeriadosService.FeriadoPeru> feriados(@PathVariable int anio) {
+        if (anio < 1900 || anio > 2100) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Año fuera de rango (1900-2100).");
+        }
         return feriadosService.obtenerFeriados(anio);
     }
 
     @GetMapping("/medicamentos/rxnorm")
     public List<RxNormService.RxNormMatch> buscarRxNorm(@RequestParam(defaultValue = "") String q) {
+        if (q.length() > 120) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Búsqueda demasiado extensa.");
+        }
         return rxNormService.buscar(q);
     }
 
@@ -102,6 +108,9 @@ public class IntegracionesController {
 
     @PostMapping("/asistente/consultar")
     public AsistenteService.AsistenteResponse consultarAsistente(@RequestBody AsistenteRequest req) {
+        if (req != null && req.pregunta() != null && req.pregunta().length() > 2000) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La consulta excede 2000 caracteres.");
+        }
         return asistenteService.consultar(req != null ? req.pregunta() : "");
     }
 
@@ -147,6 +156,13 @@ public class IntegracionesController {
     @PostMapping("/pagos/mercadopago/preferencia")
     public MercadoPagoService.PreferenciaResult crearPreferencia(@RequestBody PreferenciaRequest req,
             @AuthenticationPrincipal UsuarioPrincipal user) {
+        if (req == null || req.citaId() == null || req.citaId() <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Debe indicar una cita válida.");
+        }
+        if (req.monto() != null && (req.monto().compareTo(BigDecimal.ZERO) <= 0
+                || req.monto().compareTo(new BigDecimal("99999.99")) > 0)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Monto fuera de rango.");
+        }
         return mercadoPagoService.crearPreferenciaParaUsuario(req.citaId(), req.monto(), user.getId());
     }
 

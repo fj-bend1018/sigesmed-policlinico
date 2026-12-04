@@ -58,6 +58,12 @@ public class DoctorClinicoController {
     public Map<String, Object> guardarFicha(@PathVariable Long citaId, @RequestBody FichaInput in,
             @AuthenticationPrincipal UsuarioPrincipal u) {
         Doctor doc = obtenerDoctorAutenticado(u);
+        if (in == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El cuerpo de la consulta es obligatorio.");
+        }
+        validarLongitud("motivoConsulta", in.motivoConsulta(), 300);
+        validarLongitud("diagnostico", in.diagnostico(), 300);
+        validarLongitud("notasClinicas", in.notasClinicas(), 5000);
         Cita c = obtenerCitaPropia(citaId, doc);
         ConsultaClinica f = consultaRepo.findByCita_Id(citaId).orElseGet(() -> new ConsultaClinica(c));
         f.setMotivoConsulta(in.motivoConsulta());
@@ -82,17 +88,41 @@ public class DoctorClinicoController {
     @Transactional
     public Map<String, Object> emitir(@RequestBody RecetaInput in, @AuthenticationPrincipal UsuarioPrincipal u) {
         Doctor doc = obtenerDoctorAutenticado(u);
-        if (in == null || in.citaId() == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Debe indicar la cita asociada a la receta.");
+        if (in == null || in.citaId() == null || in.citaId() <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Debe indicar una cita válida asociada a la receta.");
         }
         if (in.items() == null || in.items().isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La receta debe incluir al menos un medicamento.");
         }
+        validarLongitud("diagnostico", in.diagnostico(), 300);
+        validarLongitud("indicacionesGenerales", in.indicacionesGenerales(), 4000);
+        if (in.estado() != null && !in.estado().isBlank()
+                && !List.of("BORRADOR", "EMITIDA").contains(in.estado().trim())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Estado de receta no válido.");
+        }
+        for (ItemInput it : in.items()) {
+            if (it == null
+                    || it.nombreMedicamento() == null || it.nombreMedicamento().isBlank()
+                    || it.dosis() == null || it.dosis().isBlank()
+                    || it.frecuencia() == null || it.frecuencia().isBlank()
+                    || it.duracion() == null || it.duracion().isBlank()) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "Cada ítem debe incluir nombre, dosis, frecuencia y duración.");
+            }
+            validarLongitud("nombreMedicamento", it.nombreMedicamento(), 180);
+            validarLongitud("rxcui", it.rxcui(), 40);
+            validarLongitud("dosis", it.dosis(), 80);
+            validarLongitud("frecuencia", it.frecuencia(), 80);
+            validarLongitud("duracion", it.duracion(), 80);
+            validarLongitud("indicaciones", it.indicaciones(), 300);
+        }
         Cita c = obtenerCitaPropia(in.citaId(), doc);
-        Receta r = new Receta(c, doc, c.getPaciente(), in.diagnostico(), in.indicacionesGenerales(), in.estado());
+        Receta r = new Receta(c, doc, c.getPaciente(), in.diagnostico(), in.indicacionesGenerales(),
+                (in.estado() == null || in.estado().isBlank()) ? "EMITIDA" : in.estado().trim());
         for (ItemInput it : in.items()) {
             Medicamento m = it.medicamentoId() != null ? medRepo.findById(it.medicamentoId()).orElse(null) : null;
-            r.addItem(new RecetaItem(m, it.nombreMedicamento(), it.rxcui(), it.dosis(), it.frecuencia(), it.duracion(), it.indicaciones()));
+            r.addItem(new RecetaItem(m, it.nombreMedicamento().trim(), it.rxcui(),
+                    it.dosis().trim(), it.frecuencia().trim(), it.duracion().trim(), it.indicaciones()));
         }
         Receta saved = recetaRepo.save(r);
         return Map.of("id", saved.getId(), "estado", saved.getEstado());
@@ -107,6 +137,9 @@ public class DoctorClinicoController {
     }
 
     private Cita obtenerCitaPropia(Long citaId, Doctor doc) {
+        if (citaId == null || citaId <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Identificador de cita inválido.");
+        }
         Cita c = citaRepo.findById(citaId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cita no encontrada."));
         if (c.getHorario() == null || c.getHorario().getDoctor() == null
@@ -114,5 +147,12 @@ public class DoctorClinicoController {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "No puedes acceder a citas de otro médico.");
         }
         return c;
+    }
+
+    private void validarLongitud(String campo, String valor, int max) {
+        if (valor != null && valor.length() > max) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "El campo '" + campo + "' excede el máximo de " + max + " caracteres.");
+        }
     }
 }

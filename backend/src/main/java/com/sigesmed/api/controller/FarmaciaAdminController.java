@@ -53,22 +53,28 @@ public class FarmaciaAdminController {
     @PostMapping("/medicamentos")
     @Transactional
     public Medicamento crearMedicamento(@RequestBody MedPayload p) {
-        if (p.codigo() == null || p.codigo().isBlank() || p.nombre() == null || p.nombre().isBlank()) {
+        if (p == null || p.codigo() == null || p.codigo().isBlank() || p.nombre() == null || p.nombre().isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Código y nombre son obligatorios.");
         }
         String codigo = p.codigo().trim();
+        String nombre = p.nombre().trim();
+        String presentacion = (p.presentacion() == null || p.presentacion().isBlank()) ? "Unidad" : p.presentacion().trim();
+        validarCamposMedicamento(codigo, p.rxcui(), nombre, presentacion, p.stock(), p.precio(), p.imagenUrl());
         if (medRepo.findByCodigoIgnoreCase(codigo).isPresent()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Ya existe un medicamento con ese código.");
         }
-        Medicamento m = new Medicamento(codigo, p.rxcui(), p.nombre().trim(),
-                p.presentacion() == null ? "Unidad" : p.presentacion().trim(),
-                p.stock(), p.precio(), p.imagenUrl());
+        Medicamento m = new Medicamento(codigo, p.rxcui() != null ? p.rxcui().trim() : null, nombre,
+                presentacion, p.stock(), p.precio(), p.imagenUrl() != null ? p.imagenUrl().trim() : null);
         return medRepo.save(m);
     }
 
     @PutMapping("/medicamentos/{id}")
     @Transactional
     public Medicamento actualizarMedicamento(@PathVariable Long id, @RequestBody MedPayload p) {
+        if (id == null || id <= 0 || p == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Datos de medicamento inválidos.");
+        }
+        validarCamposMedicamento(null, p.rxcui(), p.nombre(), p.presentacion(), p.stock(), p.precio(), p.imagenUrl());
         Medicamento m = medRepo.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Medicamento no encontrado."));
         if (p.nombre() != null && !p.nombre().isBlank()) m.setNombre(p.nombre().trim());
@@ -78,6 +84,19 @@ public class FarmaciaAdminController {
         if (p.precio() != null) m.setPrecio(p.precio());
         if (p.imagenUrl() != null) m.setImagenUrl(p.imagenUrl().trim());
         return medRepo.save(m);
+    }
+
+    private void validarCamposMedicamento(String codigo, String rxcui, String nombre, String presentacion,
+            Integer stock, BigDecimal precio, String imagenUrl) {
+        if (codigo != null && codigo.length() > 40) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Código excede 40 caracteres.");
+        if (rxcui != null && rxcui.length() > 40) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "RXCUI excede 40 caracteres.");
+        if (nombre != null && nombre.length() > 180) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Nombre excede 180 caracteres.");
+        if (presentacion != null && presentacion.length() > 120) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Presentación excede 120 caracteres.");
+        if (imagenUrl != null && imagenUrl.length() > 500) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "URL de imagen excede 500 caracteres.");
+        if (stock != null && (stock < 0 || stock > 1_000_000)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Stock fuera de rango.");
+        if (precio != null && (precio.compareTo(BigDecimal.ZERO) < 0 || precio.compareTo(new BigDecimal("999999.99")) > 0)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Precio fuera de rango.");
+        }
     }
 
     @GetMapping("/recetas-recientes")

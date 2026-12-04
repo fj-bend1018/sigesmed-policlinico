@@ -69,4 +69,43 @@ class DocumentoExportServiceTest {
             assertEquals("Servicio", sheet.getRow(2).getCell(6).getStringCellValue());
         }
     }
+
+    @Test
+    void generarReporteYDocumentos_neutralizaInyeccionFormulasYHtmlPeligroso() throws Exception {
+        assertEquals("'=CMD|'/C calc'!A0", DocumentoExportService.sanitizeExcelCell("=CMD|'/C calc'!A0"));
+        assertEquals("'+1+1", DocumentoExportService.sanitizeExcelCell("+1+1"));
+        assertEquals("'-2+3", DocumentoExportService.sanitizeExcelCell("-2+3"));
+        assertEquals("'@SUM(A1)", DocumentoExportService.sanitizeExcelCell("@SUM(A1)"));
+        assertEquals("' =1+1", DocumentoExportService.sanitizeExcelCell(" =1+1"));
+        assertEquals("Texto normal", DocumentoExportService.sanitizeExcelCell("Texto normal"));
+        assertEquals("", DocumentoExportService.sanitizeExcelCell(null));
+
+        Usuario u = new Usuario("70000001", "h", RolUsuario.PACIENTE);
+        Paciente pMalicioso = new Paciente(u, "=CMD|'/C calc'!A0", "<script>alert(1)</script>", "' OR 1=1 --",
+                "70000001", LocalDate.of(1995, 1, 1), "xss@test.pe");
+        Especialidad esp = new Especialidad("+SUM(A1:B1)");
+        Doctor doc = new Doctor("@INJECTION 😀", "CMP-0001", Set.of(esp));
+        Horario h = new Horario(doc, LocalDate.of(2026, 12, 10), LocalTime.of(9, 30));
+        Cita cita = new Cita(pMalicioso, h, esp, EstadoCita.CONFIRMADA, OffsetDateTime.now());
+        ReflectionTestUtils.setField(cita, "id", 99L);
+
+        byte[] excel = service.generarReporteCitasExcel(List.of(cita));
+        try (Workbook wb = new XSSFWorkbook(new ByteArrayInputStream(excel))) {
+            Sheet sheet = wb.getSheet("Citas SIGESMED");
+            assertTrue(sheet.getRow(1).getCell(3).getStringCellValue().startsWith("'="));
+            assertTrue(sheet.getRow(1).getCell(5).getStringCellValue().startsWith("'+"));
+            assertTrue(sheet.getRow(1).getCell(6).getStringCellValue().startsWith("'@"));
+        }
+
+        byte[] ticket = service.generarTicketCitaPdf(cita);
+        assertTrue(ticket.length > 500);
+        assertTrue(new String(ticket, 0, 5, StandardCharsets.US_ASCII).startsWith("%PDF-"));
+
+        Receta rec = new Receta(cita, doc, pMalicioso, "<script>alert(1)</script>", "' OR 1=1 -- 🩺", "EMITIDA");
+        ReflectionTestUtils.setField(rec, "id", 100L);
+        rec.addItem(new RecetaItem(null, "<b>Paracetamol</b> 😀", "161", "1", "c/8h", "3 días", "<img src=x>"));
+        byte[] recetaPdf = service.generarRecetaPdf(rec);
+        assertTrue(recetaPdf.length > 500);
+        assertTrue(new String(recetaPdf, 0, 5, StandardCharsets.US_ASCII).startsWith("%PDF-"));
+    }
 }

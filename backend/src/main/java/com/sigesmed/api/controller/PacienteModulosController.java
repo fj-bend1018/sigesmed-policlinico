@@ -45,16 +45,28 @@ public class PacienteModulosController {
     @Transactional
     public Map<String, Object> agregarFamiliar(@RequestBody FamiliarInput in, @AuthenticationPrincipal UsuarioPrincipal u) {
         Paciente p = pacienteRepo.findByUsuario_Id(u.getId()).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        if (in.dni() == null || !in.dni().matches("^[0-9]{8}$")) {
+        if (in == null || in.dni() == null || !in.dni().matches("^[0-9]{8}$")) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "DNI de 8 dígitos requerido.");
         }
-        FamiliarPaciente saved = famRepo.save(new FamiliarPaciente(p, in.dni(), in.nombres(), in.apellidos(), in.parentesco(), in.fechaNacimiento()));
+        if (in.nombres() == null || in.nombres().isBlank() || in.nombres().length() > 120
+                || in.apellidos() == null || in.apellidos().isBlank() || in.apellidos().length() > 120) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Nombres y apellidos válidos requeridos (máx. 120 caracteres).");
+        }
+        String parentesco = (in.parentesco() == null || in.parentesco().isBlank()) ? "Familiar" : in.parentesco().trim();
+        if (parentesco.length() > 60) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Parentesco excede 60 caracteres.");
+        }
+        FamiliarPaciente saved = famRepo.save(new FamiliarPaciente(
+                p, in.dni(), in.nombres().trim(), in.apellidos().trim(), parentesco, in.fechaNacimiento()));
         return Map.of("id", saved.getId(), "dni", saved.getDni());
     }
 
     @DeleteMapping("/familiares/{id}")
     @Transactional
     public Map<String, Object> eliminarFamiliar(@PathVariable Long id, @AuthenticationPrincipal UsuarioPrincipal u) {
+        if (id == null || id <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Identificador de familiar inválido.");
+        }
         Paciente p = pacienteRepo.findByUsuario_Id(u.getId()).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         FamiliarPaciente f = famRepo.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         if (!f.getPacienteTitular().getId().equals(p.getId())) throw new ResponseStatusException(HttpStatus.FORBIDDEN);

@@ -147,16 +147,17 @@ public class DocumentoExportService {
             for (Cita c : citas) {
                 Row r = sheet.createRow(rowIdx++);
                 r.createCell(0).setCellValue(c.getId());
-                r.createCell(1).setCellValue(c.getHorario().getFecha().toString());
-                r.createCell(2).setCellValue(c.getHorario().getHora().toString().substring(0, 5));
-                r.createCell(3).setCellValue(c.getPaciente().getNombre() + " " + c.getPaciente().getApellidoPaterno());
-                r.createCell(4).setCellValue(c.getPaciente().getDni());
+                r.createCell(1).setCellValue(sanitizeExcelCell(c.getHorario().getFecha().toString()));
+                r.createCell(2).setCellValue(sanitizeExcelCell(c.getHorario().getHora().toString().substring(0, 5)));
+                r.createCell(3).setCellValue(sanitizeExcelCell(c.getPaciente().getNombre() + " " + c.getPaciente().getApellidoPaterno()));
+                r.createCell(4).setCellValue(sanitizeExcelCell(c.getPaciente().getDni()));
                 String area = c.getServicioComplementario() != null
                         ? c.getServicioComplementario().getNombre()
                         : (c.getEspecialidad() != null ? c.getEspecialidad().getNombre() : "—");
-                r.createCell(5).setCellValue(area);
-                r.createCell(6).setCellValue(c.getHorario().getDoctor() != null ? c.getHorario().getDoctor().getNombre() : "Servicio");
-                r.createCell(7).setCellValue(c.getEstado().name());
+                r.createCell(5).setCellValue(sanitizeExcelCell(area));
+                r.createCell(6).setCellValue(sanitizeExcelCell(
+                        c.getHorario().getDoctor() != null ? c.getHorario().getDoctor().getNombre() : "Servicio"));
+                r.createCell(7).setCellValue(sanitizeExcelCell(c.getEstado().name()));
             }
             for (int i = 0; i < cols.length; i++) {
                 sheet.autoSizeColumn(i);
@@ -166,6 +167,19 @@ public class DocumentoExportService {
         } catch (Exception ex) {
             throw new IllegalStateException("No se pudo generar el reporte Excel.", ex);
         }
+    }
+
+    static String sanitizeExcelCell(String value) {
+        if (value == null) return "";
+        String trimmed = value.stripLeading();
+        if (!trimmed.isEmpty()) {
+            char first = trimmed.charAt(0);
+            if (first == '=' || first == '+' || first == '-' || first == '@'
+                    || value.charAt(0) == '\t' || value.charAt(0) == '\r') {
+                return "'" + value;
+            }
+        }
+        return value;
     }
 
     private void addRow(PdfPTable table, String k, String v, Font kf, Font vf) {
