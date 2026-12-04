@@ -72,7 +72,7 @@ public class DevDataInitializer implements ApplicationRunner {
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
-<span class="fc" id="L75">        seedDemoAccountsIfConfigured();</span>
+<span class="fc" id="L75">        boolean seedDemoAccounts = seedDemoAccountsIfConfigured();</span>
 
 <span class="fc" id="L77">        List&lt;String&gt; names = List.of(</span>
                 &quot;Pediatría general&quot;,
@@ -198,137 +198,144 @@ public class DevDataInitializer implements ApplicationRunner {
         }
 
 <span class="fc" id="L200">        remapLegacySpecialties();</span>
+<span class="pc bpc" id="L201" title="1 of 2 branches missed.">        if (seedDemoAccounts) {</span>
+<span class="fc" id="L202">            vincularDoctorDemo();</span>
+        }
 
-<span class="fc" id="L202">        LocalDate firstDay = LocalDate.now(clock).plusDays(1);</span>
-<span class="fc" id="L203">        LocalDate lastDay = firstDay.plusDays(6);</span>
-<span class="fc" id="L204">        List&lt;ServicioComplementario&gt; services = servicioRepository.findAllByOrderByNombreAsc();</span>
-<span class="fc" id="L205">        List&lt;Horario&gt; existingWeek = horarioRepository.findAllByFechaBetweenOrderByFechaAscHoraAsc(firstDay, lastDay);</span>
-<span class="fc" id="L206">        Set&lt;String&gt; existingKeys = new HashSet&lt;&gt;();</span>
-<span class="pc bpc" id="L207" title="1 of 2 branches missed.">        for (Horario h : existingWeek) {</span>
-<span class="nc bnc" id="L208" title="All 2 branches missed.">            if (h.getDoctor() != null) {</span>
-<span class="nc" id="L209">                existingKeys.add(&quot;D:&quot; + h.getDoctor().getId() + &quot;:&quot; + h.getFecha() + &quot;:&quot; + h.getHora());</span>
-<span class="nc bnc" id="L210" title="All 2 branches missed.">            } else if (h.getServicioComplementario() != null) {</span>
-<span class="nc" id="L211">                existingKeys.add(&quot;S:&quot; + h.getServicioComplementario().getId() + &quot;:&quot; + h.getFecha() + &quot;:&quot; + h.getHora());</span>
+<span class="fc" id="L205">        LocalDate firstDay = LocalDate.now(clock).plusDays(1);</span>
+<span class="fc" id="L206">        LocalDate lastDay = firstDay.plusDays(6);</span>
+<span class="fc" id="L207">        List&lt;ServicioComplementario&gt; services = servicioRepository.findAllByOrderByNombreAsc();</span>
+<span class="fc" id="L208">        List&lt;Horario&gt; existingWeek = horarioRepository.findAllByFechaBetweenOrderByFechaAscHoraAsc(firstDay, lastDay);</span>
+<span class="fc" id="L209">        Set&lt;String&gt; existingKeys = new HashSet&lt;&gt;();</span>
+<span class="pc bpc" id="L210" title="1 of 2 branches missed.">        for (Horario h : existingWeek) {</span>
+<span class="nc bnc" id="L211" title="All 2 branches missed.">            if (h.getDoctor() != null) {</span>
+<span class="nc" id="L212">                existingKeys.add(&quot;D:&quot; + h.getDoctor().getId() + &quot;:&quot; + h.getFecha() + &quot;:&quot; + h.getHora());</span>
+<span class="nc bnc" id="L213" title="All 2 branches missed.">            } else if (h.getServicioComplementario() != null) {</span>
+<span class="nc" id="L214">                existingKeys.add(&quot;S:&quot; + h.getServicioComplementario().getId() + &quot;:&quot; + h.getFecha() + &quot;:&quot; + h.getHora());</span>
             }
-<span class="nc" id="L213">        }</span>
+<span class="nc" id="L216">        }</span>
 
-<span class="fc" id="L215">        List&lt;Horario&gt; pendingSchedules = new ArrayList&lt;&gt;();</span>
-<span class="fc bfc" id="L216" title="All 2 branches covered.">        for (int day = 0; day &lt; 7; day++) {</span>
-<span class="fc" id="L217">            LocalDate date = firstDay.plusDays(day);</span>
-<span class="fc bfc" id="L218" title="All 2 branches covered.">            if (date.getDayOfWeek() == DayOfWeek.SUNDAY) continue;</span>
-<span class="fc bfc" id="L219" title="All 2 branches covered.">            for (int d = 0; d &lt; doctors.size(); d++) {</span>
-<span class="fc" id="L220">                Doctor doctor = doctors.get(d);</span>
-<span class="fc bfc" id="L221" title="All 2 branches covered.">                for (LocalTime time : doctorShiftHours.get(d)) {</span>
-<span class="fc" id="L222">                    String key = &quot;D:&quot; + doctor.getId() + &quot;:&quot; + date + &quot;:&quot; + time;</span>
-<span class="pc bpc" id="L223" title="1 of 2 branches missed.">                    if (!existingKeys.contains(key)) {</span>
-<span class="fc" id="L224">                        pendingSchedules.add(new Horario(doctor, date, time));</span>
+<span class="fc" id="L218">        List&lt;Horario&gt; pendingSchedules = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L219" title="All 2 branches covered.">        for (int day = 0; day &lt; 7; day++) {</span>
+<span class="fc" id="L220">            LocalDate date = firstDay.plusDays(day);</span>
+<span class="fc bfc" id="L221" title="All 2 branches covered.">            if (date.getDayOfWeek() == DayOfWeek.SUNDAY) continue;</span>
+<span class="fc bfc" id="L222" title="All 2 branches covered.">            for (int d = 0; d &lt; doctors.size(); d++) {</span>
+<span class="fc" id="L223">                Doctor doctor = doctors.get(d);</span>
+<span class="fc bfc" id="L224" title="All 2 branches covered.">                for (LocalTime time : doctorShiftHours.get(d)) {</span>
+<span class="fc" id="L225">                    String key = &quot;D:&quot; + doctor.getId() + &quot;:&quot; + date + &quot;:&quot; + time;</span>
+<span class="pc bpc" id="L226" title="1 of 2 branches missed.">                    if (!existingKeys.contains(key)) {</span>
+<span class="fc" id="L227">                        pendingSchedules.add(new Horario(doctor, date, time));</span>
                     }
-<span class="fc" id="L226">                }</span>
+<span class="fc" id="L229">                }</span>
             }
-<span class="fc bfc" id="L228" title="All 2 branches covered.">            for (ServicioComplementario service : services) {</span>
-<span class="fc bfc" id="L229" title="All 2 branches covered.">                for (LocalTime time : fullHours) {</span>
-<span class="fc" id="L230">                    String key = &quot;S:&quot; + service.getId() + &quot;:&quot; + date + &quot;:&quot; + time;</span>
-<span class="pc bpc" id="L231" title="1 of 2 branches missed.">                    if (!existingKeys.contains(key)) {</span>
-<span class="fc" id="L232">                        pendingSchedules.add(new Horario(service, date, time));</span>
+<span class="fc bfc" id="L231" title="All 2 branches covered.">            for (ServicioComplementario service : services) {</span>
+<span class="fc bfc" id="L232" title="All 2 branches covered.">                for (LocalTime time : fullHours) {</span>
+<span class="fc" id="L233">                    String key = &quot;S:&quot; + service.getId() + &quot;:&quot; + date + &quot;:&quot; + time;</span>
+<span class="pc bpc" id="L234" title="1 of 2 branches missed.">                    if (!existingKeys.contains(key)) {</span>
+<span class="fc" id="L235">                        pendingSchedules.add(new Horario(service, date, time));</span>
                     }
-<span class="fc" id="L234">                }</span>
-<span class="fc" id="L235">            }</span>
+<span class="fc" id="L237">                }</span>
+<span class="fc" id="L238">            }</span>
         }
-<span class="pc bpc" id="L237" title="1 of 2 branches missed.">        if (!pendingSchedules.isEmpty()) {</span>
-<span class="fc" id="L238">            horarioRepository.saveAll(pendingSchedules);</span>
+<span class="pc bpc" id="L240" title="1 of 2 branches missed.">        if (!pendingSchedules.isEmpty()) {</span>
+<span class="fc" id="L241">            horarioRepository.saveAll(pendingSchedules);</span>
         }
-<span class="fc" id="L240">    }</span>
+<span class="fc" id="L243">    }</span>
 
-    private void seedDemoAccountsIfConfigured() {
-<span class="pc bpc" id="L243" title="3 of 4 branches missed.">        boolean anyPassword = !adminPassword.isBlank() || !receptionistPassword.isBlank();</span>
-<span class="pc bpc" id="L244" title="2 of 4 branches missed.">        boolean allPasswords = !adminPassword.isBlank() &amp;&amp; !receptionistPassword.isBlank();</span>
-<span class="pc bpc" id="L245" title="2 of 4 branches missed.">        if (anyPassword &amp;&amp; !allPasswords) {</span>
-<span class="nc" id="L246">            throw new IllegalStateException(&quot;Defina SIGESMED_DEV_ADMIN_PASSWORD y SIGESMED_DEV_RECEPCIONISTA_PASSWORD o ninguna.&quot;);</span>
+    private boolean seedDemoAccountsIfConfigured() {
+<span class="pc bpc" id="L246" title="3 of 4 branches missed.">        boolean anyPassword = !adminPassword.isBlank() || !receptionistPassword.isBlank();</span>
+<span class="pc bpc" id="L247" title="2 of 4 branches missed.">        boolean allPasswords = !adminPassword.isBlank() &amp;&amp; !receptionistPassword.isBlank();</span>
+<span class="pc bpc" id="L248" title="2 of 4 branches missed.">        if (anyPassword &amp;&amp; !allPasswords) {</span>
+<span class="nc" id="L249">            throw new IllegalStateException(&quot;Defina SIGESMED_DEV_ADMIN_PASSWORD y SIGESMED_DEV_RECEPCIONISTA_PASSWORD o ninguna.&quot;);</span>
         }
 
-<span class="pc bpc" id="L249" title="1 of 2 branches missed.">        boolean staffAccountsExist = usuarioRepository.findByDni(&quot;74829105&quot;).isPresent()</span>
-<span class="pc bpc" id="L250" title="1 of 2 branches missed.">                &amp;&amp; usuarioRepository.findByDni(&quot;48291637&quot;).isPresent();</span>
-<span class="pc bpc" id="L251" title="3 of 4 branches missed.">        if (!allPasswords &amp;&amp; !staffAccountsExist) return;</span>
+<span class="pc bpc" id="L252" title="1 of 2 branches missed.">        boolean staffAccountsExist = usuarioRepository.findByDni(&quot;74829105&quot;).isPresent()</span>
+<span class="pc bpc" id="L253" title="1 of 2 branches missed.">                &amp;&amp; usuarioRepository.findByDni(&quot;48291637&quot;).isPresent();</span>
+<span class="pc bpc" id="L254" title="3 of 4 branches missed.">        if (!allPasswords &amp;&amp; !staffAccountsExist) return false;</span>
 
-<span class="fc" id="L253">        asegurarCuenta(&quot;74829105&quot;, RolUsuario.ADMINISTRADOR, adminPassword, &quot;SIGESMED_DEV_ADMIN_PASSWORD&quot;);</span>
-<span class="fc" id="L254">        asegurarCuenta(&quot;48291637&quot;, RolUsuario.RECEPCIONISTA, receptionistPassword,</span>
+<span class="fc" id="L256">        asegurarCuenta(&quot;74829105&quot;, RolUsuario.ADMINISTRADOR, adminPassword, &quot;SIGESMED_DEV_ADMIN_PASSWORD&quot;);</span>
+<span class="fc" id="L257">        asegurarCuenta(&quot;48291637&quot;, RolUsuario.RECEPCIONISTA, receptionistPassword,</span>
                 &quot;SIGESMED_DEV_RECEPCIONISTA_PASSWORD&quot;);
 
-<span class="fc" id="L257">        Usuario admin = usuarioRepository.findByDni(&quot;74829105&quot;).orElseThrow();</span>
-<span class="fc" id="L258">        administradorRepository.findByUsuario_Id(admin.getId())</span>
-<span class="fc" id="L259">                .orElseGet(() -&gt; administradorRepository.save(new Administrador(admin, &quot;74829105&quot;, &quot;admin@policlinico.pe&quot;)));</span>
-<span class="fc" id="L260">        Usuario receptionist = usuarioRepository.findByDni(&quot;48291637&quot;).orElseThrow();</span>
-<span class="fc" id="L261">        recepcionistaRepository.findByUsuario_Id(receptionist.getId())</span>
-<span class="fc" id="L262">                .orElseGet(() -&gt; recepcionistaRepository.save(new Recepcionista(receptionist, &quot;Rosa&quot;, &quot;Mendoza&quot;, &quot;Díaz&quot;,</span>
+<span class="fc" id="L260">        Usuario admin = usuarioRepository.findByDni(&quot;74829105&quot;).orElseThrow();</span>
+<span class="fc" id="L261">        administradorRepository.findByUsuario_Id(admin.getId())</span>
+<span class="fc" id="L262">                .orElseGet(() -&gt; administradorRepository.save(new Administrador(admin, &quot;74829105&quot;, &quot;admin@policlinico.pe&quot;)));</span>
+<span class="fc" id="L263">        Usuario receptionist = usuarioRepository.findByDni(&quot;48291637&quot;).orElseThrow();</span>
+<span class="fc" id="L264">        recepcionistaRepository.findByUsuario_Id(receptionist.getId())</span>
+<span class="fc" id="L265">                .orElseGet(() -&gt; recepcionistaRepository.save(new Recepcionista(receptionist, &quot;Rosa&quot;, &quot;Mendoza&quot;, &quot;Díaz&quot;,</span>
                         &quot;48291637&quot;, &quot;recep@policlinico.pe&quot;)));
 
-        // Vincular cuenta de acceso para Dra. Carmen Rosa Salazar (Portal del Médico)
-<span class="fc" id="L266">        doctorRepository.findByCmpIgnoreCase(&quot;DEV-CMP-0001&quot;).ifPresent(doc -&gt; {</span>
-<span class="nc bnc" id="L267" title="All 4 branches missed.">            if (doc.getUsuario() == null &amp;&amp; usuarioRepository.findByDni(&quot;62948173&quot;).isEmpty()) {</span>
-<span class="nc" id="L268">                Usuario docUser = usuarioRepository.save(</span>
-<span class="nc" id="L269">                        new Usuario(&quot;62948173&quot;, passwordEncoder.encode(&quot;doc123&quot;), RolUsuario.DOCTOR));</span>
-<span class="nc" id="L270">                doc.vincularUsuario(docUser, &quot;carmen.salazar@policlinico.pe&quot;);</span>
-<span class="nc" id="L271">                doctorRepository.save(doc);</span>
+<span class="fc" id="L268">        return true;</span>
+    }
+
+    private void vincularDoctorDemo() {
+        // Vincular cuenta de acceso para Dra. Carmen Rosa Salazar (Portal del Médico) tras crear DEV-CMP-0001
+<span class="fc" id="L273">        doctorRepository.findByCmpIgnoreCase(&quot;DEV-CMP-0001&quot;).ifPresent(doc -&gt; {</span>
+<span class="nc bnc" id="L274" title="All 4 branches missed.">            if (doc.getUsuario() == null &amp;&amp; usuarioRepository.findByDni(&quot;62948173&quot;).isEmpty()) {</span>
+<span class="nc" id="L275">                Usuario docUser = usuarioRepository.save(</span>
+<span class="nc" id="L276">                        new Usuario(&quot;62948173&quot;, passwordEncoder.encode(&quot;doc123&quot;), RolUsuario.DOCTOR));</span>
+<span class="nc" id="L277">                doc.vincularUsuario(docUser, &quot;carmen.salazar@policlinico.pe&quot;);</span>
+<span class="nc" id="L278">                doctorRepository.save(doc);</span>
             }
-<span class="nc" id="L273">        });</span>
-<span class="fc" id="L274">    }</span>
+<span class="nc" id="L280">        });</span>
+<span class="fc" id="L281">    }</span>
 
     private Usuario asegurarCuenta(String dni, RolUsuario rol, String password, String variable) {
-<span class="fc" id="L277">        Optional&lt;Usuario&gt; existing = usuarioRepository.findByDni(dni);</span>
-<span class="pc bpc" id="L278" title="1 of 2 branches missed.">        if (existing.isPresent()) {</span>
-<span class="pc bpc" id="L279" title="2 of 4 branches missed.">            if (password != null &amp;&amp; !password.isBlank()) {</span>
-<span class="fc" id="L280">                Usuario u = existing.get();</span>
-<span class="fc" id="L281">                u.setPasswordHash(passwordEncoder.encode(password));</span>
-<span class="fc" id="L282">                return usuarioRepository.save(u);</span>
+<span class="fc" id="L284">        Optional&lt;Usuario&gt; existing = usuarioRepository.findByDni(dni);</span>
+<span class="pc bpc" id="L285" title="1 of 2 branches missed.">        if (existing.isPresent()) {</span>
+<span class="pc bpc" id="L286" title="2 of 4 branches missed.">            if (password != null &amp;&amp; !password.isBlank()) {</span>
+<span class="fc" id="L287">                Usuario u = existing.get();</span>
+<span class="fc" id="L288">                u.setPasswordHash(passwordEncoder.encode(password));</span>
+<span class="fc" id="L289">                return usuarioRepository.save(u);</span>
             }
-<span class="nc" id="L284">            return existing.get();</span>
+<span class="nc" id="L291">            return existing.get();</span>
         }
-<span class="nc" id="L286">        requirePassword(password, variable);</span>
-<span class="nc" id="L287">        return usuarioRepository.save(new Usuario(dni, passwordEncoder.encode(password), rol));</span>
+<span class="nc" id="L293">        requirePassword(password, variable);</span>
+<span class="nc" id="L294">        return usuarioRepository.save(new Usuario(dni, passwordEncoder.encode(password), rol));</span>
     }
 
     private Especialidad asegurarEspecialidad(String nombre) {
-<span class="fc" id="L291">        return especialidadRepository.findByNombreIgnoreCase(nombre)</span>
-<span class="pc" id="L292">                .orElseGet(() -&gt; especialidadRepository.save(new Especialidad(nombre)));</span>
+<span class="fc" id="L298">        return especialidadRepository.findByNombreIgnoreCase(nombre)</span>
+<span class="pc" id="L299">                .orElseGet(() -&gt; especialidadRepository.save(new Especialidad(nombre)));</span>
     }
 
     private void remapLegacySpecialties() {
-<span class="fc" id="L296">        remapLegacySpecialty(&quot;Pediatría&quot;, &quot;Pediatría general&quot;);</span>
-<span class="fc" id="L297">        remapLegacySpecialty(&quot;Medicina General&quot;, &quot;Medicina familiar&quot;);</span>
-<span class="fc" id="L298">        remapLegacySpecialty(&quot;Odontología&quot;, &quot;Odontología pediátrica&quot;);</span>
+<span class="fc" id="L303">        remapLegacySpecialty(&quot;Pediatría&quot;, &quot;Pediatría general&quot;);</span>
+<span class="fc" id="L304">        remapLegacySpecialty(&quot;Medicina General&quot;, &quot;Medicina familiar&quot;);</span>
+<span class="fc" id="L305">        remapLegacySpecialty(&quot;Odontología&quot;, &quot;Odontología pediátrica&quot;);</span>
 
-<span class="fc" id="L300">        List&lt;String&gt; toClean = List.of(&quot;Cardiología&quot;, &quot;Medicina Interna&quot;, &quot;Traumatología&quot;,</span>
+<span class="fc" id="L307">        List&lt;String&gt; toClean = List.of(&quot;Cardiología&quot;, &quot;Medicina Interna&quot;, &quot;Traumatología&quot;,</span>
                 &quot;Pediatría&quot;, &quot;Medicina General&quot;, &quot;Odontología&quot;);
-<span class="fc bfc" id="L302" title="All 2 branches covered.">        for (String legacy : toClean) {</span>
-<span class="fc" id="L303">            especialidadRepository.findByNombreIgnoreCase(legacy).ifPresent(oldSpecialty -&gt; {</span>
-<span class="pc bpc" id="L304" title="1 of 2 branches missed.">                if (!doctorRepository.existsByEspecialidades_Id(oldSpecialty.getId())</span>
-<span class="pc bpc" id="L305" title="1 of 2 branches missed.">                        &amp;&amp; !citaRepository.existsByEspecialidad_Id(oldSpecialty.getId())) {</span>
-<span class="fc" id="L306">                    especialidadRepository.delete(oldSpecialty);</span>
+<span class="fc bfc" id="L309" title="All 2 branches covered.">        for (String legacy : toClean) {</span>
+<span class="fc" id="L310">            especialidadRepository.findByNombreIgnoreCase(legacy).ifPresent(oldSpecialty -&gt; {</span>
+<span class="pc bpc" id="L311" title="1 of 2 branches missed.">                if (!doctorRepository.existsByEspecialidades_Id(oldSpecialty.getId())</span>
+<span class="pc bpc" id="L312" title="1 of 2 branches missed.">                        &amp;&amp; !citaRepository.existsByEspecialidad_Id(oldSpecialty.getId())) {</span>
+<span class="fc" id="L313">                    especialidadRepository.delete(oldSpecialty);</span>
                 }
-<span class="fc" id="L308">            });</span>
-<span class="fc" id="L309">        }</span>
-<span class="fc" id="L310">    }</span>
+<span class="fc" id="L315">            });</span>
+<span class="fc" id="L316">        }</span>
+<span class="fc" id="L317">    }</span>
 
     private void remapLegacySpecialty(String legacyName, String officialName) {
-<span class="fc" id="L313">        especialidadRepository.findByNombreIgnoreCase(legacyName).ifPresent(oldSpecialty -&gt; {</span>
-<span class="fc" id="L314">            Especialidad target = asegurarEspecialidad(officialName);</span>
-<span class="fc" id="L315">            List&lt;Cita&gt; citas = citaRepository.findAll().stream()</span>
-<span class="pc bnc" id="L316" title="All 4 branches missed.">                    .filter(c -&gt; c.getEspecialidad() != null &amp;&amp; c.getEspecialidad().getId().equals(oldSpecialty.getId()))</span>
-<span class="fc" id="L317">                    .collect(Collectors.toList());</span>
-<span class="pc bpc" id="L318" title="1 of 2 branches missed.">            for (Cita c : citas) {</span>
-<span class="nc" id="L319">                c.setEspecialidad(target);</span>
-<span class="nc" id="L320">                citaRepository.save(c);</span>
-<span class="nc" id="L321">            }</span>
-<span class="pc bpc" id="L322" title="1 of 2 branches missed.">            if (!doctorRepository.existsByEspecialidades_Id(oldSpecialty.getId())) {</span>
-<span class="fc" id="L323">                especialidadRepository.delete(oldSpecialty);</span>
+<span class="fc" id="L320">        especialidadRepository.findByNombreIgnoreCase(legacyName).ifPresent(oldSpecialty -&gt; {</span>
+<span class="fc" id="L321">            Especialidad target = asegurarEspecialidad(officialName);</span>
+<span class="fc" id="L322">            List&lt;Cita&gt; citas = citaRepository.findAll().stream()</span>
+<span class="pc bnc" id="L323" title="All 4 branches missed.">                    .filter(c -&gt; c.getEspecialidad() != null &amp;&amp; c.getEspecialidad().getId().equals(oldSpecialty.getId()))</span>
+<span class="fc" id="L324">                    .collect(Collectors.toList());</span>
+<span class="pc bpc" id="L325" title="1 of 2 branches missed.">            for (Cita c : citas) {</span>
+<span class="nc" id="L326">                c.setEspecialidad(target);</span>
+<span class="nc" id="L327">                citaRepository.save(c);</span>
+<span class="nc" id="L328">            }</span>
+<span class="pc bpc" id="L329" title="1 of 2 branches missed.">            if (!doctorRepository.existsByEspecialidades_Id(oldSpecialty.getId())) {</span>
+<span class="fc" id="L330">                especialidadRepository.delete(oldSpecialty);</span>
             }
-<span class="fc" id="L325">        });</span>
-<span class="fc" id="L326">    }</span>
+<span class="fc" id="L332">        });</span>
+<span class="fc" id="L333">    }</span>
 
     private void requirePassword(String password, String variable) {
-<span class="nc bnc" id="L329" title="All 4 branches missed.">        if (password == null || password.isBlank()) {</span>
-<span class="nc" id="L330">            throw new IllegalStateException(&quot;Defina &quot; + variable + &quot; para activar datos de desarrollo&quot;);</span>
+<span class="nc bnc" id="L336" title="All 4 branches missed.">        if (password == null || password.isBlank()) {</span>
+<span class="nc" id="L337">            throw new IllegalStateException(&quot;Defina &quot; + variable + &quot; para activar datos de desarrollo&quot;);</span>
         }
-<span class="nc" id="L332">    }</span>
+<span class="nc" id="L339">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

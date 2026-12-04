@@ -19,13 +19,13 @@ Sistema web para la gestión integral de citas médicas del **Policlínico Infan
 
 | Tecnología | Rol |
 |---|---|
-| **Angular 17 (`TypeScript`, `SCSS`, `Bootstrap 5`)** | Frontend SPA responsive, portales por rol y gráficos SVG animados |
-| **Java 21 + Spring Boot 3.5.3** | Backend y API REST (`/api/v1`) |
-| **Spring Security + Spring Data JPA** | Autenticación, autorización por roles, CSRF y persistencia |
+| **Angular 17 (`17.3.12`, `TypeScript`, `SCSS`, `Bootstrap 5`)** | Frontend SPA responsive, portales por rol y gráficos SVG animados |
+| **Java 21 + Spring Boot `3.5.16`** | Backend y API REST (`/api/v1`) con cabeceras HTTP seguras y `HSTS` en `prod` |
+| **Spring Security + Spring Data JPA** | Autenticación, autorización por roles, CSRF (`SameSite=Lax`, `Secure` en `prod`), rate-limit IP y política de contraseñas |
 | **PostgreSQL 17 (Supabase)** | Base de datos relacional principal (demo y entrega) |
-| **PostgreSQL local (`5433`)** | Base de respaldo y pruebas de integración (`-Pintegration`) |
-| **Flyway (`V1` a `V6`)** | Versionamiento automático del esquema en `backend/src/main/resources/db/migration` |
-| **JUnit 5 + Mockito + Karma/Jasmine + Playwright** | Pruebas unitarias, de integración (concurrencia), JaCoCo y E2E/caja negra |
+| **PostgreSQL local (`5433`)** | Base de respaldo, pruebas de integración (`-Pintegration`) y carga local |
+| **Flyway (`V1` a `V7`)** | Versionamiento automático del esquema e índices de rendimiento en `backend/src/main/resources/db/migration` |
+| **JUnit 5 + Mockito + Karma/Jasmine + Playwright + axe-core** | Pruebas unitarias, de integración (concurrencia), JaCoCo, carga, resiliencia, WCAG 2A/2AA y E2E multi-rol |
 
 ---
 
@@ -69,6 +69,8 @@ docker compose up -d
 | `SIGESMED_DB_PASSWORD` | Contraseña de base de datos | `postgres` |
 | `SIGESMED_SERVER_PORT` | Puerto HTTP del backend Spring Boot | `8081` |
 | `SIGESMED_FRONTEND_ORIGIN` | Origen CORS permitido y URL de retorno de pagos | `http://localhost:4200` |
+| `SIGESMED_COOKIE_SECURE` | Marca cookies `JSESSIONID` y `XSRF-TOKEN` como `Secure` (habilitado por defecto en perfil `prod`) | `false` |
+| `SIGESMED_HSTS_ENABLED` | Habilita `Strict-Transport-Security` (habilitado por defecto en perfil `prod`) | `false` |
 | `SIGESMED_RECOVERY_TTL` | Vigencia de enlaces/tokens de recuperación | `PT30M` |
 | `SIGESMED_CITA_PLAZO_CANCELACION` | Anticipación mínima para cancelar/reprogramar | `PT2H` |
 | `SIGESMED_DEV_ADMIN_PASSWORD` | Clave inicial de cuenta demo `ADMINISTRADOR` (perfil `dev`) | `""` |
@@ -86,7 +88,7 @@ docker compose up -d
 cd backend
 mvn spring-boot:run
 ```
-Flyway ejecutará automáticamente las migraciones (`V1` a `V6`) al iniciar.
+Flyway ejecutará automáticamente las migraciones (`V1` a `V7`) al iniciar. Para producción usar `--spring.profiles.active=prod` (habilita `HSTS` y cookies `Secure`).
 
 ### 5. Levantar Frontend (puerto `4200`)
 ```powershell
@@ -117,4 +119,5 @@ Luego abre `http://localhost:4200` en tu navegador.
   ```powershell
   npx --prefix frontend playwright test --config=frontend/playwright.config.ts
   ```
-- **Auditoría QA y seguridad Sprint 4:** Ver resultados reales, cobertura JaCoCo, procedimiento de rollback `V6` y guía de webhook Mercado Pago en [docs/VERIFICACION_SPRINT4.md](docs/VERIFICACION_SPRINT4.md).
+- **Verificación de pago real Mercado Pago Sandbox (`ngrok` + webhook):** Ver script auxiliar [scripts/verify-mercadopago-real.ps1](scripts/verify-mercadopago-real.ps1) y guía manual paso a paso en [docs/VERIFICACION_SPRINT4.md](docs/VERIFICACION_SPRINT4.md).
+- **Auditoría QA, seguridad, cobertura y carga Sprint 4:** Ver resultados reales en [docs/VERIFICACION_SPRINT4.md](docs/VERIFICACION_SPRINT4.md).

@@ -263,3 +263,71 @@ COMMIT;
    - Iniciar sesión como `PACIENTE`, reservar una cita y hacer clic en **Ir a Mercado Pago Sandbox →**.
    - Pagar en Checkout Pro Sandbox usando la tarjeta de prueba **APRO** de Mercado Pago Perú.
    - Verificar en `ngrok` / logs del backend la llegada de `POST /api/v1/pagos/mercadopago/webhook` con cabeceras `x-signature` y `x-request-id` respondiendo `HTTP 200`, comprobar que la cita pasó a **`CONFIRMADA`** y que existe una única fila `APROBADO` en `pago_transaccion` y `pago`.
+
+---
+
+## 11. Cierre Final QA, Seguridad, Cobertura, Carga y E2E (`fix/sprint4-final`)
+
+Ejecutado tras `fix/sprint4-hardening` (`5215fc4`). Todo valor numérico proviene de ejecución real de comandos sobre código/entorno local sin alterar `master` (`c3f9571`) ni el tag `avance3-entrega-final` (`8a7991a`).
+
+### 11.1 Auditoría y Parches de Dependencias
+
+| Área | Antes | Después | Estado / Plan Mayor |
+|---|---|---|---|
+| **Frontend `npm audit` (total)** | `63` (`4` crit, `22` high, `32` mod, `5` low) | `58` (`3` crit, `19` high, `32` mod, `4` low) | Parcheado con `npm audit fix` (no forzado) + Angular `17.3.12`/`17.3.17`. |
+| **Frontend `npm audit --omit=dev` (producción)** | `8` (`0` crit, `4` high, `4` mod, `0` low) | `8` (`0` crit, `4` high, `4` mod, `0` low) | Remanentes en `@angular/{core,common,compiler,router,animations,forms,platform-browser*}`: requieren salto mayor a Angular 20–22 (no aplicado en Sprint 4 para evitar breaking changes). |
+| **Plan de actualización Angular 17 → 20+** | — | Documentado | 1) Rama dedicada; 2) `ng update @angular/core@18 @angular/cli@18`, luego 19 → 20; 3) Migrar control flow y verificar RxJS/Zone/Karma/Playwright. |
+| **Backend (`pom.xml`)** | Boot `3.5.3`, `openpdf 2.0.3`, `zxing 3.5.3`, `poi-ooxml 5.3.0` | Boot `3.5.16` (Tomcat `10.1.55`, Spring Security `6.5.11`, Jackson `2.21.4`), `openpdf 2.0.6`, `zxing 3.5.4`, `poi-ooxml 5.4.1` | Compilado y verificado en suite completa. |
+| **OWASP `dependency-check`** | `no probado` (sin `NVD_API_KEY`) | `no probado` | Sin variable `NVD_API_KEY` en el entorno. |
+
+### 11.2 Cobertura JaCoCo (≥ 80 % Ramas)
+
+| Métrica / Clase | Antes (`fix/sprint4-hardening`) | Después (`fix/sprint4-final`) |
+|---|---|---|
+| **Global Ramas** | `68,19 %` (`791/1160`) | **`80,07 %` (`956/1194`)** |
+| **Global Líneas** | `90,48 %` (`2129/2353`) | **`93,46 %` (`2274/2433`)** |
+| **Global Instrucciones / Métodos** | `90,44 %` / `84,70 %` | **`93,63 %` / `86,82 %`** |
+| `AsistenteService` | `73,8 %` ramas (`31/42`) | **`92,9 %` ramas (`39/42`) · `100,0 %` líneas (`53/53`)** |
+| `DocumentoExportService` | `77,1 %` ramas (`37/48`) | **`89,1 %` ramas (`41/46`) · `94,7 %` líneas (`126/133`)** |
+| `FarmaciaAdminController` | `65,1 %` ramas (`56/86`) | **`88,4 %` ramas (`76/86`) · `100,0 %` líneas (`62/62`)** |
+| `ReniecService` | `51,6 %` ramas (`33/64`) | **`87,5 %` ramas (`56/64`) · `98,5 %` líneas (`65/66`)** |
+| `MercadoPagoService` | `65,3 %` ramas (`81/124`) | **`84,7 %` ramas (`105/124`) · `96,2 %` líneas (`152/158`)** |
+| `DoctorClinicoController` | `70,2 %` ramas (`59/84`) | **`83,3 %` ramas (`70/84`) · `98,1 %` líneas (`104/106`)** |
+
+### 11.3 Hardening de Seguridad Adicional
+
+- **Cabeceras HTTP (`SecurityConfiguration`):** `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'; base-uri 'none'`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Permissions-Policy: geolocation=(), microphone=(), camera=()`, y `Strict-Transport-Security: max-age=31536000 ; includeSubDomains` activo en perfil `prod`.
+- **Cookies & CORS:** `XSRF-TOKEN` con `SameSite=Lax`, `httpOnly=false`, `Secure=true` en `prod`; cookie de sesión `http-only=true`, `same-site=lax`, `secure=true` en `application-prod.properties`. CORS restringido a `${sigesmed.frontend-origin}`. Endpoints `/actuator/**`, `/swagger-ui/**`, `/v3/api-docs`, `/h2-console` bloqueados (`401`/`403`/`404`).
+- **Errores y logs:** `GlobalExceptionHandler` sin stack traces ni mensajes SQL; prueba estática confirma 0 logs de datos clínicos/contraseñas/tokens de integración.
+- **Rate-limit login por IP + política de contraseñas:** `LoginRateLimiter` (`10` fallas/min por IP → `429`), política `8..18` caracteres con letra y número validada en backend (`RegistroPacienteRequest`, `RestablecerRequest`, `AuthService`) y frontend (`RegisterComponent`, `ResetComponent`). Verificado con `SecurityHardeningTest` (`8/8`), `SecurityHardeningProdTest` (`1/1`), `AuthServiceTest` (`15/15`), `LoginRateLimiterTest` (`1/1`).
+
+### 11.4 Rendimiento, Cero N+1, Índices `V7` y Prueba de Carga (5,000 Citas)
+
+- **Consultas sin N+1:** Agregado `JOIN FETCH` en `CitaRepository` (`findPatientCitas`, `findAgenda`, `findByDoctor`), `PagoTransaccionRepository` (`findAllByOrderByCreadoEnDesc`) y `@EntityGraph` en `RecetaRepository`.
+- **Índices `V7__indices_rendimiento.sql`:** Índices en `cita(horario_id)`, `cita(estado)`, `pago_transaccion(cita_id)`, `pago_transaccion(creado_en DESC)`, `receta(paciente_id, creado_en DESC)`, `receta(cita_id)`, `receta(creado_en DESC)`, `familiar_paciente(paciente_titular_id)`. Verificado con `FlywayMigrationV6Test` (`2/2`: limpio V1→V7 y upgrade V1–V5→V7 preservando datos).
+- **Optimización Excel (`DocumentoExportService`):** Reemplazo de `autoSizeColumn` por `SXSSFWorkbook(200)` + anchos fijos; `PerformanceAndQueryCountTest` genera 5,000 filas en `< 2000 ms`.
+- **Prueba de carga local (`scripts/load-test-sprint4.mjs`, esquema aislado `sigesmed_load_test` en PostgreSQL 17.11 `127.0.0.1:5433`):**
+  - 50 consultas concurrentes de disponibilidad: **`p50 = 235 ms`**, **`p95 = 267 ms`**, `max = 270 ms`, **`0` errores**.
+  - 20 pacientes concurrentes reservando la misma franja: **`1` éxito (`201`)**, **`19` rechazos `409`**, **`0` HTTP `500`**, **`1` fila activa en BD** (`0` duplicados).
+  - Reporte con **5,001 citas** en BD: `/reportes/resumen` **`p50 = 126 ms`, `p95 = 201 ms`**; `/reportes/citas.xlsx` **`p50 = 255 ms`, `p95 = 290 ms`** (`173,650 bytes`, cabecera `PK` válida).
+  - Conteo Hibernate SQL en endpoints de listados: `paciente_citas=2 selects`, `paciente_recetas=2 selects`, `admin_transacciones=1 select`, `admin_recetas_recientes=1 select`, `doctor_citas=2 selects`, `admin_reportes_resumen=1 select` (**cero N+1**).
+
+### 11.5 Playwright: Resiliencia, Accesibilidad (`axe-core`), Responsive e Integraciones Reales
+
+- **Suite completa Playwright (`npx playwright test`):** **`6 passed, 6 skipped`** (`sprint4.spec.ts` en `chrome-desktop`, `chrome-mobile`, `firefox-desktop` + `resilience-a11y.spec.ts` + `real-integrations.spec.ts`), `0` errores de consola/JS.
+- **Resiliencia UI (`resilience-a11y.spec.ts`):** Backend caído (`failed`), HTTP `500` sin stacktrace, timeout lento en DNI RENIEC, pérdida de red manteniendo datos de formulario, redirección a `/login` tras `401`, y bloqueo de doble clic en reserva, Mercado Pago y emitir receta (1 sola petición POST).
+- **Accesibilidad y responsive:** Escaneo `AxeBuilder` (`wcag2a`/`wcag2aa`) en los 4 roles con **0 violaciones críticas/graves** tras corregir contraste WCAG en `.sg-notice-bar code` (`_portal-shell.scss`); navegación por teclado (`Tab`/`Enter`) verificada en login, reserva y receta; sin desbordamiento horizontal en `375px`, `768px` y `1280px`.
+- **Integraciones reales (`.env`, `real-integrations.spec.ts`):** **RENIEC** (`72050729` → HTTP 200 real), **RxNorm NIH** (`Paracetamol` → 8 resultados, `RXCUI 104906`), **Google Maps** (`<iframe>` visible, 0 errores consola), **Gemini** (`Gemini Flash · SIGESMED`, `geminiActivo=true`, `len=140`; nota: en una ejecución previa con ráfagas continuas cayó una vez a `FAQ SIGESMED` por cuota/timeout transitorio del nivel gratuito), y **Mercado Pago Checkout Pro Sandbox** preferencia real HTTP `200` (`pref_id`).
+- **Mercado Pago pago completo con tarjeta + webhook firmado:** **`no probado`** (sin `ngrok` ni `SIGESMED_MP_WEBHOOK_SECRET`). Script auxiliar agregado en [scripts/verify-mercadopago-real.ps1](scripts/verify-mercadopago-real.ps1) (validó localmente rechazo `HTTP 401` ante webhook sin firma).
+
+### 11.6 Bugs Nuevos Detectados y Cerrados
+
+1. **`DevDataInitializer.java` (Alta en primer arranque):** En una base de datos vacía, `seedDemoAccountsIfConfigured()` corría antes de sembrar `DEV-CMP-0001..0036`, dejando sin crear la cuenta demo `DOCTOR` (`62948173`). Movido `vincularDoctorDemo()` después de sembrar médicos.
+2. **`_portal-shell.scss` (Accesibilidad WCAG 2AA):** `<code>` dentro de `.sg-notice-bar` heredaba `--bs-code-color` con contraste `4.41:1` (< `4.5:1`). Corregido a `#3D2E05` en negrita (> `11:1`).
+
+### 11.7 Verificación Final Tras Última Edición
+
+- **Backend unitario/MVC (`mvn verify -f backend/pom.xml`):** **`311/311` passed (`Failures: 0, Errors: 0, Skipped: 0`)**.
+- **Backend integración (`mvn test -f backend/pom.xml -Pintegration` en esquema temporal local `sigesmed_int_test`):** **`2/2` passed**. **Total backend: `313/313`**.
+- **Frontend (`ng build --configuration production` & Karma `ng test`):** Build `0` errores (`25.645 s`), Karma **`11/11 SUCCESS` (`0.813 s`)**.
+- **Secretos (`git diff fix/sprint4-hardening..HEAD`):** **`0` coincidencias** de tokens/claves/cadenas de conexión remotas.
