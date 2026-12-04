@@ -7,10 +7,10 @@ Sistema web para la gestión integral de citas médicas del **Policlínico Infan
 ## 🎯 Alcance Actual
 
 - **4 portales por rol:**
-  - **Paciente:** registro, inicio de sesión, consulta de disponibilidad por especialidad/médico/servicio complementario, reserva, reprogramación, cancelación, historial y perfil.
-  - **Doctor:** agenda del día, mis horarios (próximos 30 días), historial de pacientes, marcación de atención (`ATENDIDA` / `NO_ASISTIO`) y perfil médico.
-  - **Recepcionista:** búsqueda de citas por paciente/DNI/médico, reprogramación, confirmación de asistencia, cancelación, historial total y perfil.
-  - **Administrador:** gestión de médicos y especialidades, programación y protección de horarios (`409` si tienen cita activa), gestión de recepcionistas y perfil.
+  - **Paciente:** registro con autocompletado RENIEC, inicio de sesión, consulta de disponibilidad por especialidad/médico/servicio complementario, reserva, reprogramación, cancelación, pago con Mercado Pago Sandbox / simulación, descarga de ticket PDF + QR, calendario (`.ics` / Google Calendar), recetas médicas PDF + QR, grupo familiar, mapa de sede y asistente virtual (Gemini + FAQ).
+  - **Doctor:** agenda del día, ficha de atención clínica (`GET`/`PUT /doctor/consultas/{citaId}`), emisión de recetas médicas estándar con RxNorm NIH (`POST /doctor/recetas` + PDF/QR), horarios con feriados nacionales (Nager.Date), historial de pacientes, marcación de atención (`ATENDIDA` / `NO_ASISTIO`) y perfil médico.
+  - **Recepcionista:** búsqueda de citas por paciente/DNI/médico, consulta RENIEC, reprogramación, confirmación de asistencia/pago presencial, seguimiento de transacciones de pago, ticket PDF + QR, cancelación, historial total y perfil.
+  - **Administrador:** panel general, gestión de médicos, especialidades, horarios recurrentes/bloqueos con feriados, recepcionistas, farmacia e inventario de medicamentos (RxNorm), transacciones de pago (`/administrador/pagos`), reportes por rango de fechas y exportación Excel (`.xlsx`), consola de integraciones y perfil.
 - **Seguridad:** sesiones HTTP con protección contra fijación de sesión, `BCrypt`, protección CSRF (`XSRF-TOKEN` / `X-XSRF-TOKEN`) y bloqueo automático tras 3 intentos fallidos por 15 minutos.
 
 ---
@@ -24,8 +24,8 @@ Sistema web para la gestión integral de citas médicas del **Policlínico Infan
 | **Spring Security + Spring Data JPA** | Autenticación, autorización por roles, CSRF y persistencia |
 | **PostgreSQL 17 (Supabase)** | Base de datos relacional principal (demo y entrega) |
 | **PostgreSQL local (`5433`)** | Base de respaldo y pruebas de integración (`-Pintegration`) |
-| **Flyway (`V1` a `V5`)** | Versionamiento automático del esquema en `backend/src/main/resources/db/migration` |
-| **JUnit 5 + Mockito + Karma/Jasmine + Playwright** | Pruebas unitarias, de integración (concurrencia) y E2E/caja negra |
+| **Flyway (`V1` a `V6`)** | Versionamiento automático del esquema en `backend/src/main/resources/db/migration` |
+| **JUnit 5 + Mockito + Karma/Jasmine + Playwright** | Pruebas unitarias, de integración (concurrencia), JaCoCo y E2E/caja negra |
 
 ---
 
@@ -58,16 +58,37 @@ Si no tienes PostgreSQL local instalado, levanta la base con Docker:
 docker compose up -d
 ```
 
-> **Variables de entorno (opcionales):** por defecto el backend usa el perfil `dev` y se conecta a `jdbc:postgresql://localhost:5432/sigesmed` (`postgres` / `postgres`). Si prefieres usar **Supabase** u otra instancia, copia `.env.example` a `.env` en la raíz del proyecto y completa tus credenciales (`.env` está en `.gitignore` y nunca se sube a Git).
+> **Variables de entorno (opcionales):** por defecto el backend usa el perfil `dev` y se conecta a `jdbc:postgresql://localhost:5432/sigesmed` (`postgres` / `postgres`). Si prefieres usar **Supabase** o activar integraciones externas (RENIEC, Mercado Pago Sandbox, Gemini), copia `.env.example` a `.env` en la raíz del proyecto y completa tus credenciales (`.env` está en `.gitignore` y nunca se sube a Git).
 
-### 3. Levantar Backend (puerto `8081`)
+### 3. Variables de entorno soportadas
+
+| Variable | Uso | Valor por defecto |
+|---|---|---|
+| `SIGESMED_DB_URL` | URL JDBC de PostgreSQL/Supabase | `jdbc:postgresql://localhost:5432/sigesmed` |
+| `SIGESMED_DB_USERNAME` | Usuario de base de datos | `postgres` |
+| `SIGESMED_DB_PASSWORD` | Contraseña de base de datos | `postgres` |
+| `SIGESMED_SERVER_PORT` | Puerto HTTP del backend Spring Boot | `8081` |
+| `SIGESMED_FRONTEND_ORIGIN` | Origen CORS permitido y URL de retorno de pagos | `http://localhost:4200` |
+| `SIGESMED_RECOVERY_TTL` | Vigencia de enlaces/tokens de recuperación | `PT30M` |
+| `SIGESMED_CITA_PLAZO_CANCELACION` | Anticipación mínima para cancelar/reprogramar | `PT2H` |
+| `SIGESMED_DEV_ADMIN_PASSWORD` | Clave inicial de cuenta demo `ADMINISTRADOR` (perfil `dev`) | `""` |
+| `SIGESMED_DEV_RECEPCIONISTA_PASSWORD` | Clave inicial de cuenta demo `RECEPCIONISTA` (perfil `dev`) | `""` |
+| `SIGESMED_RENIEC_PROVIDER` | Proveedor RENIEC (`apisperu` o `endpoint.pe`) | `apisperu` |
+| `SIGESMED_RENIEC_TOKEN` | Token API para consulta de DNI | `""` |
+| `SIGESMED_MP_ACCESS_TOKEN` | Access Token de Mercado Pago Sandbox | `""` |
+| `SIGESMED_MP_WEBHOOK_SECRET` | Secreto HMAC-SHA256 para validar webhooks de MP | `""` |
+| `SIGESMED_MP_PERMITIR_WEBHOOK_SIN_FIRMA` | **Solo desarrollo local:** acepta webhooks sin firma si no hay secreto | `false` |
+| `SIGESMED_GEMINI_API_KEY` | Clave de Google Gemini / Vertex AI para el asistente | `""` |
+| `SIGESMED_TEST_DB_URL` | Base de datos aislada para `-Pintegration` | *(requerido en `-Pintegration`)* |
+
+### 4. Levantar Backend (puerto `8081`)
 ```powershell
 cd backend
 mvn spring-boot:run
 ```
-Flyway ejecutará automáticamente las migraciones (`V1` a `V5`) al iniciar.
+Flyway ejecutará automáticamente las migraciones (`V1` a `V6`) al iniciar.
 
-### 4. Levantar Frontend (puerto `4200`)
+### 5. Levantar Frontend (puerto `4200`)
 ```powershell
 cd frontend
 npm install
