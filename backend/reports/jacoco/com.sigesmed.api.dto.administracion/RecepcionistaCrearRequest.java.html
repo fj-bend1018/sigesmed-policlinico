@@ -13,5 +13,5 @@ import jakarta.validation.constraints.Size;
         @NotBlank @Email @Size(max = 254) String correo,
         @Pattern(regexp = &quot;^$|^[0-9]{9}$&quot;, message = &quot;El celular debe contener 9 dígitos&quot;) @Size(max = 9) String celular,
         @Size(max = 300) String direccion,
-        @NotBlank @Size(min = 12, max = 72) String claveTemporal) { }
+        @NotBlank @Size(min = 12, max = 18) String claveTemporal) { }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

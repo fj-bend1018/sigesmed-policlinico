@@ -4,8 +4,8 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
-<span class="nc" id="L7">public record LoginRequest(</span>
+<span class="fc" id="L7">public record LoginRequest(</span>
         @NotBlank @Size(max = 254) @Pattern(regexp = &quot;^(?:[0-9]{8}|[^\\s@]+@[^\\s@]+\\.[^\\s@]+)$&quot;,
                 message = &quot;Ingresa un DNI de 8 dígitos o un correo válido&quot;) String identificador,
-        @NotBlank @Size(max = 72) String clave) { }
+        @NotBlank @Size(max = 18) String clave) { }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

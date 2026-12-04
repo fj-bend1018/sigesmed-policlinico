@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PacienteModulosController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">sigesmed-api</a> &gt; <a href="index.source.html" class="el_package">com.sigesmed.api.controller</a> &gt; <span class="el_source">PacienteModulosController.java</span></div><h1>PacienteModulosController.java</h1><pre class="source lang-java linenums">package com.sigesmed.api.controller;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
+
+import com.sigesmed.api.domain.entity.FamiliarPaciente;
+import com.sigesmed.api.domain.entity.Paciente;
+import com.sigesmed.api.repository.FamiliarPacienteRepository;
+import com.sigesmed.api.repository.PacienteRepository;
+import com.sigesmed.api.repository.RecetaRepository;
+import com.sigesmed.api.security.UsuarioPrincipal;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
+
+@RestController
+@RequestMapping(&quot;/api/v1/pacientes&quot;)
+public class PacienteModulosController {
+    private final PacienteRepository pacienteRepo;
+    private final FamiliarPacienteRepository famRepo;
+    private final RecetaRepository recetaRepo;
+
+<span class="fc" id="L26">    public PacienteModulosController(PacienteRepository pacienteRepo, FamiliarPacienteRepository famRepo, RecetaRepository recetaRepo) {</span>
+<span class="fc" id="L27">        this.pacienteRepo = pacienteRepo;</span>
+<span class="fc" id="L28">        this.famRepo = famRepo;</span>
+<span class="fc" id="L29">        this.recetaRepo = recetaRepo;</span>
+<span class="fc" id="L30">    }</span>
+
+<span class="fc" id="L32">    public record FamiliarInput(String dni, String nombres, String apellidos, String parentesco, LocalDate fechaNacimiento) { }</span>
+
+    @GetMapping(&quot;/familiares&quot;)
+    @Transactional(readOnly = true)
+    public List&lt;Map&lt;String, Object&gt;&gt; listarFamiliares(@AuthenticationPrincipal UsuarioPrincipal u) {
+<span class="pc" id="L37">        Paciente p = pacienteRepo.findByUsuario_Id(u.getId()).orElseThrow(() -&gt; new ResponseStatusException(HttpStatus.NOT_FOUND));</span>
+<span class="fc" id="L38">        return famRepo.findByPacienteTitular_IdOrderByIdDesc(p.getId()).stream().map(f -&gt; Map.&lt;String, Object&gt;of(</span>
+<span class="fc" id="L39">                &quot;id&quot;, f.getId(), &quot;dni&quot;, f.getDni(), &quot;nombres&quot;, f.getNombres(),</span>
+<span class="fc" id="L40">                &quot;apellidos&quot;, f.getApellidos(), &quot;parentesco&quot;, f.getParentesco()</span>
+<span class="fc" id="L41">        )).toList();</span>
+    }
+
+    @PostMapping(&quot;/familiares&quot;)
+    @Transactional
+    public Map&lt;String, Object&gt; agregarFamiliar(@RequestBody FamiliarInput in, @AuthenticationPrincipal UsuarioPrincipal u) {
+<span class="pc" id="L47">        Paciente p = pacienteRepo.findByUsuario_Id(u.getId()).orElseThrow(() -&gt; new ResponseStatusException(HttpStatus.NOT_FOUND));</span>
+<span class="pc bpc" id="L48" title="1 of 4 branches missed.">        if (in.dni() == null || !in.dni().matches(&quot;^[0-9]{8}$&quot;)) {</span>
+<span class="fc" id="L49">            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;DNI de 8 dígitos requerido.&quot;);</span>
+        }
+<span class="fc" id="L51">        FamiliarPaciente saved = famRepo.save(new FamiliarPaciente(p, in.dni(), in.nombres(), in.apellidos(), in.parentesco(), in.fechaNacimiento()));</span>
+<span class="fc" id="L52">        return Map.of(&quot;id&quot;, saved.getId(), &quot;dni&quot;, saved.getDni());</span>
+    }
+
+    @DeleteMapping(&quot;/familiares/{id}&quot;)
+    @Transactional
+    public Map&lt;String, Object&gt; eliminarFamiliar(@PathVariable Long id, @AuthenticationPrincipal UsuarioPrincipal u) {
+<span class="pc" id="L58">        Paciente p = pacienteRepo.findByUsuario_Id(u.getId()).orElseThrow(() -&gt; new ResponseStatusException(HttpStatus.NOT_FOUND));</span>
+<span class="fc" id="L59">        FamiliarPaciente f = famRepo.findById(id).orElseThrow(() -&gt; new ResponseStatusException(HttpStatus.NOT_FOUND));</span>
+<span class="fc bfc" id="L60" title="All 2 branches covered.">        if (!f.getPacienteTitular().getId().equals(p.getId())) throw new ResponseStatusException(HttpStatus.FORBIDDEN);</span>
+<span class="fc" id="L61">        famRepo.delete(f);</span>
+<span class="fc" id="L62">        return Map.of(&quot;ok&quot;, true);</span>
+    }
+
+    @GetMapping(&quot;/recetas&quot;)
+    @Transactional(readOnly = true)
+    public List&lt;Map&lt;String, Object&gt;&gt; misRecetas(@AuthenticationPrincipal UsuarioPrincipal u) {
+<span class="pc" id="L68">        Paciente p = pacienteRepo.findByUsuario_Id(u.getId()).orElseThrow(() -&gt; new ResponseStatusException(HttpStatus.NOT_FOUND));</span>
+<span class="fc" id="L69">        return recetaRepo.findByPaciente_IdOrderByCreadoEnDesc(p.getId()).stream().map(r -&gt; Map.&lt;String, Object&gt;of(</span>
+<span class="fc" id="L70">                &quot;id&quot;, r.getId(), &quot;citaId&quot;, r.getCita().getId(), &quot;doctor&quot;, r.getDoctor().getNombre(),</span>
+<span class="pc bpc" id="L71" title="1 of 2 branches missed.">                &quot;diagnostico&quot;, r.getDiagnostico() == null ? &quot;&quot; : r.getDiagnostico(),</span>
+<span class="fc" id="L72">                &quot;fecha&quot;, r.getCreadoEn().toLocalDate().toString(),</span>
+<span class="fc" id="L73">                &quot;items&quot;, r.getItems().stream().map(i -&gt; Map.of(</span>
+<span class="fc" id="L74">                        &quot;nombre&quot;, i.getNombreMedicamento(), &quot;dosis&quot;, i.getDosis(),</span>
+<span class="fc" id="L75">                        &quot;frecuencia&quot;, i.getFrecuencia(), &quot;duracion&quot;, i.getDuracion()</span>
+<span class="fc" id="L76">                )).toList()</span>
+<span class="fc" id="L77">        )).toList();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

@@ -36,7 +36,7 @@ public class Cita {
     private EstadoCita estado;
     @Column(name = &quot;motivo_cancelacion&quot;, length = 500) private String motivoCancelacion;
     @Column(name = &quot;creado_en&quot;, nullable = false) private OffsetDateTime creadoEn;
-<span class="fc" id="L39">    protected Cita() { }</span>
+<span class="nc" id="L39">    protected Cita() { }</span>
     public Cita(Paciente paciente, Horario horario, Especialidad especialidad,
 <span class="fc" id="L41">            EstadoCita estado, OffsetDateTime creadoEn) {</span>
 <span class="fc" id="L42">        this.paciente = paciente;</span>
@@ -58,7 +58,7 @@ public class Cita {
 <span class="fc" id="L58">    public Horario getHorario() { return horario; }</span>
 <span class="fc" id="L59">    public Especialidad getEspecialidad() { return especialidad; }</span>
 <span class="fc" id="L60">    public ServicioComplementario getServicioComplementario() { return servicioComplementario; }</span>
-<span class="nc" id="L61">    public Pago getPago() { return pago; }</span>
+<span class="fc" id="L61">    public Pago getPago() { return pago; }</span>
 <span class="fc" id="L62">    public EstadoCita getEstado() { return estado; }</span>
 <span class="fc" id="L63">    public void setEstado(EstadoCita estado) { this.estado = estado; }</span>
 <span class="nc" id="L64">    public OffsetDateTime getCreadoEn() { return creadoEn; }</span>
@@ -69,5 +69,9 @@ public class Cita {
 <span class="fc" id="L69">        this.estado = EstadoCita.CANCELADA;</span>
 <span class="fc" id="L70">        this.motivoCancelacion = motivo;</span>
 <span class="fc" id="L71">    }</span>
+    public void confirmarConPago(Pago pago) {
+<span class="fc" id="L73">        this.pago = pago;</span>
+<span class="fc" id="L74">        this.estado = EstadoCita.CONFIRMADA;</span>
+<span class="fc" id="L75">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

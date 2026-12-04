@@ -38,93 +38,105 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 <span class="fc" id="L38">                .cors(cors -&gt; cors.configurationSource(corsConfigurationSource))</span>
 <span class="fc" id="L39">                .csrf(csrf -&gt; csrf</span>
 <span class="fc" id="L40">                        .csrfTokenRepository(csrfRepository)</span>
-<span class="fc" id="L41">                        .csrfTokenRequestHandler(new SpaCsrfTokenRequestHandler()))</span>
-<span class="fc" id="L42">                .authorizeHttpRequests(authorize -&gt; authorize</span>
+<span class="fc" id="L41">                        .csrfTokenRequestHandler(new SpaCsrfTokenRequestHandler())</span>
+<span class="fc" id="L42">                        .ignoringRequestMatchers(&quot;/api/v1/pagos/mercadopago/webhook&quot;))</span>
+<span class="fc" id="L43">                .authorizeHttpRequests(authorize -&gt; authorize</span>
                         // Catálogo necesario para reservar sin iniciar sesión. Las escrituras siguen protegidas abajo.
-<span class="fc" id="L44">                        .requestMatchers(HttpMethod.GET,</span>
+<span class="fc" id="L45">                        .requestMatchers(HttpMethod.GET,</span>
                                 &quot;/api/v1/especialidades&quot;,
                                 &quot;/api/v1/especialidades/*/medicos&quot;,
                                 &quot;/api/v1/medicos/*/horarios&quot;,
                                 &quot;/api/v1/servicios-complementarios&quot;,
-<span class="fc" id="L49">                                &quot;/api/v1/servicios-complementarios/*/horarios&quot;).permitAll()</span>
-<span class="fc" id="L50">                        .requestMatchers(&quot;/api/v1/health&quot;, &quot;/api/v1/csrf&quot;,</span>
+                                &quot;/api/v1/servicios-complementarios/*/horarios&quot;,
+                                &quot;/api/v1/feriados/**&quot;,
+<span class="fc" id="L52">                                &quot;/api/v1/integraciones/dni/*&quot;).permitAll()</span>
+<span class="fc" id="L53">                        .requestMatchers(HttpMethod.POST, &quot;/api/v1/pagos/mercadopago/webhook&quot;).permitAll()</span>
+<span class="fc" id="L54">                        .requestMatchers(&quot;/api/v1/health&quot;, &quot;/api/v1/csrf&quot;,</span>
                                 &quot;/api/v1/auth/registro&quot;, &quot;/api/v1/auth/login&quot;,
-<span class="fc" id="L52">                                &quot;/api/v1/auth/recuperar&quot;, &quot;/api/v1/auth/restablecer&quot;).permitAll()</span>
-<span class="fc" id="L53">                        .requestMatchers(&quot;/api/v1/auth/logout&quot;).authenticated()</span>
-<span class="fc" id="L54">                        .requestMatchers(&quot;/api/v1/cuenta/**&quot;).hasAnyRole(&quot;PACIENTE&quot;, &quot;RECEPCIONISTA&quot;, &quot;ADMINISTRADOR&quot;)</span>
-<span class="fc" id="L55">                        .requestMatchers(&quot;/api/v1/pacientes/**&quot;, &quot;/api/v1/citas/**&quot;).hasRole(&quot;PACIENTE&quot;)</span>
-<span class="fc" id="L56">                        .requestMatchers(&quot;/api/v1/recepcionista/**&quot;).hasRole(&quot;RECEPCIONISTA&quot;)</span>
-<span class="fc" id="L57">                        .requestMatchers(&quot;/api/v1/administrador/**&quot;).hasRole(&quot;ADMINISTRADOR&quot;)</span>
-<span class="fc" id="L58">                        .requestMatchers(&quot;/api/v1/especialidades/**&quot;, &quot;/api/v1/medicos/**&quot;)</span>
-<span class="fc" id="L59">                                .hasAnyRole(&quot;PACIENTE&quot;, &quot;RECEPCIONISTA&quot;, &quot;ADMINISTRADOR&quot;)</span>
-<span class="fc" id="L60">                        .anyRequest().denyAll())</span>
-<span class="fc" id="L61">                .sessionManagement(session -&gt; session</span>
-<span class="fc" id="L62">                        .sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED)</span>
-<span class="fc" id="L63">                        .sessionFixation(fixation -&gt; fixation.changeSessionId()))</span>
-<span class="fc" id="L64">                .exceptionHandling(errors -&gt; errors</span>
-<span class="fc" id="L65">                        .authenticationEntryPoint((request, response, exception) -&gt; writeError(</span>
+<span class="fc" id="L56">                                &quot;/api/v1/auth/recuperar&quot;, &quot;/api/v1/auth/restablecer&quot;).permitAll()</span>
+<span class="fc" id="L57">                        .requestMatchers(&quot;/api/v1/auth/logout&quot;).authenticated()</span>
+<span class="fc" id="L58">                        .requestMatchers(&quot;/api/v1/integraciones/dni/**&quot;).hasAnyRole(&quot;PACIENTE&quot;, &quot;RECEPCIONISTA&quot;, &quot;ADMINISTRADOR&quot;, &quot;DOCTOR&quot;)</span>
+<span class="fc" id="L59">                        .requestMatchers(&quot;/api/v1/medicamentos/rxnorm&quot;).hasAnyRole(&quot;DOCTOR&quot;, &quot;ADMINISTRADOR&quot;)</span>
+<span class="fc" id="L60">                        .requestMatchers(&quot;/api/v1/asistente/**&quot;).hasAnyRole(&quot;PACIENTE&quot;, &quot;RECEPCIONISTA&quot;, &quot;ADMINISTRADOR&quot;, &quot;DOCTOR&quot;)</span>
+<span class="fc" id="L61">                        .requestMatchers(&quot;/api/v1/citas/*/ticket.pdf&quot;).hasAnyRole(&quot;PACIENTE&quot;, &quot;RECEPCIONISTA&quot;, &quot;ADMINISTRADOR&quot;)</span>
+<span class="fc" id="L62">                        .requestMatchers(&quot;/api/v1/recetas/*/pdf&quot;).hasAnyRole(&quot;PACIENTE&quot;, &quot;DOCTOR&quot;, &quot;ADMINISTRADOR&quot;)</span>
+<span class="fc" id="L63">                        .requestMatchers(&quot;/api/v1/pagos/mercadopago/preferencia&quot;).hasRole(&quot;PACIENTE&quot;)</span>
+<span class="fc" id="L64">                        .requestMatchers(&quot;/api/v1/pagos/mercadopago/verificar&quot;).hasAnyRole(&quot;PACIENTE&quot;, &quot;RECEPCIONISTA&quot;, &quot;ADMINISTRADOR&quot;)</span>
+<span class="fc" id="L65">                        .requestMatchers(&quot;/api/v1/cuenta/**&quot;).hasAnyRole(&quot;PACIENTE&quot;, &quot;RECEPCIONISTA&quot;, &quot;ADMINISTRADOR&quot;, &quot;DOCTOR&quot;)</span>
+<span class="fc" id="L66">                        .requestMatchers(&quot;/api/v1/pacientes/**&quot;, &quot;/api/v1/citas/**&quot;).hasRole(&quot;PACIENTE&quot;)</span>
+<span class="fc" id="L67">                        .requestMatchers(&quot;/api/v1/recepcionista/**&quot;).hasRole(&quot;RECEPCIONISTA&quot;)</span>
+<span class="fc" id="L68">                        .requestMatchers(&quot;/api/v1/administrador/**&quot;).hasRole(&quot;ADMINISTRADOR&quot;)</span>
+<span class="fc" id="L69">                        .requestMatchers(&quot;/api/v1/doctor/**&quot;).hasRole(&quot;DOCTOR&quot;)</span>
+<span class="fc" id="L70">                        .requestMatchers(&quot;/api/v1/especialidades/**&quot;, &quot;/api/v1/medicos/**&quot;)</span>
+<span class="fc" id="L71">                                .hasAnyRole(&quot;PACIENTE&quot;, &quot;RECEPCIONISTA&quot;, &quot;ADMINISTRADOR&quot;, &quot;DOCTOR&quot;)</span>
+<span class="fc" id="L72">                        .anyRequest().denyAll())</span>
+<span class="fc" id="L73">                .sessionManagement(session -&gt; session</span>
+<span class="fc" id="L74">                        .sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED)</span>
+<span class="fc" id="L75">                        .sessionFixation(fixation -&gt; fixation.changeSessionId()))</span>
+<span class="fc" id="L76">                .exceptionHandling(errors -&gt; errors</span>
+<span class="fc" id="L77">                        .authenticationEntryPoint((request, response, exception) -&gt; writeError(</span>
                                 mapper, response, applicationClock, HttpStatus.UNAUTHORIZED, &quot;Autenticación requerida&quot;,
-<span class="fc" id="L67">                                request.getRequestURI()))</span>
-<span class="fc" id="L68">                        .accessDeniedHandler((request, response, exception) -&gt; writeError(</span>
+<span class="fc" id="L79">                                request.getRequestURI()))</span>
+<span class="fc" id="L80">                        .accessDeniedHandler((request, response, exception) -&gt; writeError(</span>
                                 mapper, response, applicationClock, HttpStatus.FORBIDDEN, &quot;Acceso denegado&quot;,
-<span class="fc" id="L70">                                request.getRequestURI())))</span>
-<span class="fc" id="L71">                .formLogin(form -&gt; form.disable())</span>
-<span class="fc" id="L72">                .httpBasic(basic -&gt; basic.disable())</span>
-<span class="fc" id="L73">                .logout(logout -&gt; logout.disable())</span>
-<span class="fc" id="L74">                .build();</span>
+<span class="fc" id="L82">                                request.getRequestURI())))</span>
+<span class="fc" id="L83">                .formLogin(form -&gt; form.disable())</span>
+<span class="fc" id="L84">                .httpBasic(basic -&gt; basic.disable())</span>
+<span class="fc" id="L85">                .logout(logout -&gt; logout.disable())</span>
+<span class="fc" id="L86">                .build();</span>
     }
 
     @Bean
     CookieCsrfTokenRepository csrfTokenRepository() {
-<span class="fc" id="L79">        CookieCsrfTokenRepository repository = CookieCsrfTokenRepository.withHttpOnlyFalse();</span>
-<span class="fc" id="L80">        repository.setCookieName(&quot;XSRF-TOKEN&quot;);</span>
-<span class="fc" id="L81">        repository.setHeaderName(&quot;X-XSRF-TOKEN&quot;);</span>
-<span class="fc" id="L82">        repository.setCookiePath(&quot;/&quot;);</span>
-<span class="fc" id="L83">        return repository;</span>
+<span class="fc" id="L91">        CookieCsrfTokenRepository repository = CookieCsrfTokenRepository.withHttpOnlyFalse();</span>
+<span class="fc" id="L92">        repository.setCookieName(&quot;XSRF-TOKEN&quot;);</span>
+<span class="fc" id="L93">        repository.setHeaderName(&quot;X-XSRF-TOKEN&quot;);</span>
+<span class="fc" id="L94">        repository.setCookiePath(&quot;/&quot;);</span>
+<span class="fc" id="L95">        return repository;</span>
     }
 
     @Bean
     CorsConfigurationSource corsConfigurationSource(
             @Value(&quot;${sigesmed.frontend-origin:http://localhost:4200}&quot;) String frontendOrigin) {
-<span class="fc" id="L89">        CorsConfiguration configuration = new CorsConfiguration();</span>
-<span class="fc" id="L90">        configuration.setAllowedOrigins(java.util.List.of(frontendOrigin));</span>
-<span class="fc" id="L91">        configuration.setAllowedMethods(java.util.List.of(&quot;GET&quot;, &quot;POST&quot;, &quot;PUT&quot;, &quot;PATCH&quot;, &quot;DELETE&quot;, &quot;OPTIONS&quot;));</span>
-<span class="fc" id="L92">        configuration.setAllowedHeaders(java.util.List.of(&quot;Content-Type&quot;, &quot;X-XSRF-TOKEN&quot;));</span>
-<span class="fc" id="L93">        configuration.setAllowCredentials(true);</span>
-<span class="fc" id="L94">        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();</span>
-<span class="fc" id="L95">        source.registerCorsConfiguration(&quot;/api/**&quot;, configuration);</span>
-<span class="fc" id="L96">        return source;</span>
+<span class="fc" id="L101">        CorsConfiguration configuration = new CorsConfiguration();</span>
+<span class="fc" id="L102">        configuration.setAllowedOrigins(java.util.List.of(frontendOrigin));</span>
+<span class="fc" id="L103">        configuration.setAllowedMethods(java.util.List.of(&quot;GET&quot;, &quot;POST&quot;, &quot;PUT&quot;, &quot;PATCH&quot;, &quot;DELETE&quot;, &quot;OPTIONS&quot;));</span>
+<span class="fc" id="L104">        configuration.setAllowedHeaders(java.util.List.of(&quot;Content-Type&quot;, &quot;X-XSRF-TOKEN&quot;));</span>
+<span class="fc" id="L105">        configuration.setAllowCredentials(true);</span>
+<span class="fc" id="L106">        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();</span>
+<span class="fc" id="L107">        source.registerCorsConfiguration(&quot;/api/**&quot;, configuration);</span>
+<span class="fc" id="L108">        return source;</span>
     }
 
     @Bean
     SecurityContextRepository securityContextRepository() {
-<span class="fc" id="L101">        return new HttpSessionSecurityContextRepository();</span>
+<span class="fc" id="L113">        return new HttpSessionSecurityContextRepository();</span>
     }
 
     @Bean
     Clock applicationClock() {
-<span class="fc" id="L106">        return Clock.system(ZoneId.of(&quot;America/Lima&quot;));</span>
+<span class="fc" id="L118">        return Clock.system(ZoneId.of(&quot;America/Lima&quot;));</span>
     }
 
     @Bean
     PasswordEncoder passwordEncoder() {
-<span class="fc" id="L111">        return new BCryptPasswordEncoder();</span>
+<span class="fc" id="L123">        return new BCryptPasswordEncoder();</span>
     }
 
     @Bean
     UserDetailsService noAccountsUntilDataExists() {
-<span class="fc" id="L116">        return username -&gt; {</span>
-<span class="nc" id="L117">            throw new UsernameNotFoundException(&quot;La autenticación se realiza mediante AuthService&quot;);</span>
+<span class="fc" id="L128">        return username -&gt; {</span>
+<span class="nc" id="L129">            throw new UsernameNotFoundException(&quot;La autenticación se realiza mediante AuthService&quot;);</span>
         };
     }
 
     private static void writeError(ObjectMapper mapper, HttpServletResponse response, Clock clock,
             HttpStatus status, String message, String path) throws java.io.IOException {
-<span class="fc" id="L123">        response.setStatus(status.value());</span>
-<span class="fc" id="L124">        response.setContentType(&quot;application/json&quot;);</span>
-<span class="fc" id="L125">        mapper.writeValue(response.getOutputStream(),</span>
-<span class="fc" id="L126">                new ApiError(OffsetDateTime.now(clock), status.value(),</span>
-<span class="fc" id="L127">                        status.getReasonPhrase(), message, path));</span>
-<span class="fc" id="L128">    }</span>
+<span class="fc" id="L135">        response.setStatus(status.value());</span>
+<span class="fc" id="L136">        response.setContentType(&quot;application/json&quot;);</span>
+<span class="fc" id="L137">        mapper.writeValue(response.getOutputStream(),</span>
+<span class="fc" id="L138">                new ApiError(OffsetDateTime.now(clock), status.value(),</span>
+<span class="fc" id="L139">                        status.getReasonPhrase(), message, path));</span>
+<span class="fc" id="L140">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

@@ -8,6 +8,8 @@ import com.sigesmed.api.dto.administracion.DoctorAdminRequest;
 import com.sigesmed.api.dto.administracion.DoctorAdminResponse;
 import com.sigesmed.api.dto.administracion.HorarioAdminRequest;
 import com.sigesmed.api.dto.administracion.HorarioAdminResponse;
+import com.sigesmed.api.dto.administracion.HorarioRecurrenteRequest;
+import com.sigesmed.api.dto.administracion.HorarioRecurrenteResponse;
 import com.sigesmed.api.dto.administracion.RecepcionistaActualizarRequest;
 import com.sigesmed.api.dto.administracion.RecepcionistaAdminResponse;
 import com.sigesmed.api.dto.administracion.RecepcionistaCrearRequest;
@@ -35,29 +37,29 @@ import org.springframework.web.bind.annotation.RestController;
 public class AdministracionController {
     private final AdministracionService service;
 
-<span class="fc" id="L38">    public AdministracionController(AdministracionService service) { this.service = service; }</span>
+<span class="fc" id="L40">    public AdministracionController(AdministracionService service) { this.service = service; }</span>
 
     @GetMapping(&quot;/doctores&quot;)
-<span class="nc" id="L41">    public List&lt;DoctorAdminResponse&gt; doctores() { return service.listarDoctores(); }</span>
+<span class="fc" id="L43">    public List&lt;DoctorAdminResponse&gt; doctores() { return service.listarDoctores(); }</span>
 
     @GetMapping(&quot;/doctores/{id}&quot;)
-<span class="nc" id="L44">    public DoctorAdminResponse doctor(@PathVariable @Positive Long id) { return service.obtenerDoctor(id); }</span>
+<span class="fc" id="L46">    public DoctorAdminResponse doctor(@PathVariable @Positive Long id) { return service.obtenerDoctor(id); }</span>
 
     @PostMapping(&quot;/doctores&quot;)
     public ResponseEntity&lt;DoctorAdminResponse&gt; crearDoctor(@Valid @RequestBody DoctorAdminRequest request) {
-<span class="nc" id="L48">        return ResponseEntity.status(HttpStatus.CREATED).body(service.crearDoctor(request));</span>
+<span class="fc" id="L50">        return ResponseEntity.status(HttpStatus.CREATED).body(service.crearDoctor(request));</span>
     }
 
     @PutMapping(&quot;/doctores/{id}&quot;)
     public DoctorAdminResponse actualizarDoctor(@PathVariable @Positive Long id,
             @Valid @RequestBody DoctorAdminRequest request) {
-<span class="nc" id="L54">        return service.actualizarDoctor(id, request);</span>
+<span class="fc" id="L56">        return service.actualizarDoctor(id, request);</span>
     }
 
     @PatchMapping(&quot;/doctores/{id}/estado&quot;)
     public DoctorAdminResponse estadoDoctor(@PathVariable @Positive Long id,
             @Valid @RequestBody CambiarEstadoRequest request) {
-<span class="nc" id="L60">        return service.cambiarEstadoDoctor(id, request.estado());</span>
+<span class="fc" id="L62">        return service.cambiarEstadoDoctor(id, request.estado());</span>
     }
 
     @GetMapping(&quot;/horarios&quot;)
@@ -65,53 +67,59 @@ public class AdministracionController {
             @RequestParam(required = false) @Positive Long servicioId,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta) {
-<span class="nc" id="L68">        return service.listarHorarios(doctorId, servicioId, desde, hasta);</span>
+<span class="fc" id="L70">        return service.listarHorarios(doctorId, servicioId, desde, hasta);</span>
     }
 
     @GetMapping(&quot;/horarios/{id}&quot;)
-<span class="nc" id="L72">    public HorarioAdminResponse horario(@PathVariable @Positive Long id) { return service.obtenerHorario(id); }</span>
+<span class="fc" id="L74">    public HorarioAdminResponse horario(@PathVariable @Positive Long id) { return service.obtenerHorario(id); }</span>
 
     @PostMapping(&quot;/horarios&quot;)
     public ResponseEntity&lt;HorarioAdminResponse&gt; crearHorario(@Valid @RequestBody HorarioAdminRequest request) {
-<span class="nc" id="L76">        return ResponseEntity.status(HttpStatus.CREATED).body(service.crearHorario(request));</span>
+<span class="fc" id="L78">        return ResponseEntity.status(HttpStatus.CREATED).body(service.crearHorario(request));</span>
+    }
+
+    @PostMapping(&quot;/horarios/recurrentes&quot;)
+    public ResponseEntity&lt;HorarioRecurrenteResponse&gt; crearHorariosRecurrentes(
+            @Valid @RequestBody HorarioRecurrenteRequest request) {
+<span class="fc" id="L84">        return ResponseEntity.status(HttpStatus.CREATED).body(service.crearHorariosRecurrentes(request));</span>
     }
 
     @PutMapping(&quot;/horarios/{id}&quot;)
     public HorarioAdminResponse actualizarHorario(@PathVariable @Positive Long id,
             @Valid @RequestBody HorarioAdminRequest request) {
-<span class="nc" id="L82">        return service.actualizarHorario(id, request);</span>
+<span class="fc" id="L90">        return service.actualizarHorario(id, request);</span>
     }
 
     @DeleteMapping(&quot;/horarios/{id}&quot;)
     public ResponseEntity&lt;Void&gt; eliminarHorario(@PathVariable @Positive Long id) {
-<span class="nc" id="L87">        service.eliminarHorario(id);</span>
-<span class="nc" id="L88">        return ResponseEntity.noContent().build();</span>
+<span class="fc" id="L95">        service.eliminarHorario(id);</span>
+<span class="fc" id="L96">        return ResponseEntity.noContent().build();</span>
     }
 
     @GetMapping(&quot;/recepcionistas&quot;)
-<span class="nc" id="L92">    public List&lt;RecepcionistaAdminResponse&gt; recepcionistas() { return service.listarRecepcionistas(); }</span>
+<span class="fc" id="L100">    public List&lt;RecepcionistaAdminResponse&gt; recepcionistas() { return service.listarRecepcionistas(); }</span>
 
     @GetMapping(&quot;/recepcionistas/{id}&quot;)
     public RecepcionistaAdminResponse recepcionista(@PathVariable @Positive Long id) {
-<span class="nc" id="L96">        return service.obtenerRecepcionista(id);</span>
+<span class="fc" id="L104">        return service.obtenerRecepcionista(id);</span>
     }
 
     @PostMapping(&quot;/recepcionistas&quot;)
     public ResponseEntity&lt;RecepcionistaAdminResponse&gt; crearRecepcionista(
             @Valid @RequestBody RecepcionistaCrearRequest request) {
-<span class="nc" id="L102">        return ResponseEntity.status(HttpStatus.CREATED).body(service.crearRecepcionista(request));</span>
+<span class="fc" id="L110">        return ResponseEntity.status(HttpStatus.CREATED).body(service.crearRecepcionista(request));</span>
     }
 
     @PutMapping(&quot;/recepcionistas/{id}&quot;)
     public RecepcionistaAdminResponse actualizarRecepcionista(@PathVariable @Positive Long id,
             @Valid @RequestBody RecepcionistaActualizarRequest request) {
-<span class="nc" id="L108">        return service.actualizarRecepcionista(id, request);</span>
+<span class="fc" id="L116">        return service.actualizarRecepcionista(id, request);</span>
     }
 
     @PatchMapping(&quot;/recepcionistas/{id}/estado&quot;)
     public RecepcionistaAdminResponse estadoRecepcionista(@PathVariable @Positive Long id,
             @Valid @RequestBody CambiarEstadoRequest request) {
-<span class="nc" id="L114">        return service.cambiarEstadoRecepcionista(id, request.estado());</span>
+<span class="fc" id="L122">        return service.cambiarEstadoRecepcionista(id, request.estado());</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

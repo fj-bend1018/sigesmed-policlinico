@@ -24,8 +24,17 @@ public class Pago {
     @Enumerated(EnumType.STRING) @Column(nullable = false, length = 20) private EstadoPago estado;
     @ManyToOne(fetch = FetchType.LAZY) @JoinColumn(name = &quot;registrado_por_usuario_id&quot;)
     private Usuario registradoPor;
-<span class="fc" id="L27">    protected Pago() { }</span>
-<span class="nc" id="L28">    public Long getId() { return id; }</span>
-<span class="nc" id="L29">    public EstadoPago getEstado() { return estado; }</span>
+<span class="nc" id="L27">    protected Pago() { }</span>
+<span class="fc" id="L28">    public Pago(String metodo, BigDecimal monto, EstadoPago estado, Usuario registradoPor) {</span>
+<span class="fc" id="L29">        this.metodo = metodo;</span>
+<span class="fc" id="L30">        this.monto = monto;</span>
+<span class="fc" id="L31">        this.estado = estado;</span>
+<span class="fc" id="L32">        this.registradoPor = registradoPor;</span>
+<span class="fc" id="L33">    }</span>
+<span class="fc" id="L34">    public Long getId() { return id; }</span>
+<span class="fc" id="L35">    public String getMetodo() { return metodo; }</span>
+<span class="fc" id="L36">    public BigDecimal getMonto() { return monto; }</span>
+<span class="fc" id="L37">    public EstadoPago getEstado() { return estado; }</span>
+<span class="fc" id="L38">    public Usuario getRegistradoPor() { return registradoPor; }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>FeriadosService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">sigesmed-api</a> &gt; <a href="index.source.html" class="el_package">com.sigesmed.api.service.integracion</a> &gt; <span class="el_source">FeriadosService.java</span></div><h1>FeriadosService.java</h1><pre class="source lang-java linenums">package com.sigesmed.api.service.integracion;
+
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
+import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestClient;
+
+@Service
+public class FeriadosService {
+<span class="fc" id="L16">    public record FeriadoPeru(String fecha, String nombreLocal, String nombre, boolean fijo) { }</span>
+
+<span class="fc" id="L18">    private final Map&lt;Integer, List&lt;FeriadoPeru&gt;&gt; cache = new ConcurrentHashMap&lt;&gt;();</span>
+    private final RestClient restClient;
+
+<span class="fc" id="L21">    public FeriadosService() {</span>
+<span class="fc" id="L22">        SimpleClientHttpRequestFactory rf = new SimpleClientHttpRequestFactory();</span>
+<span class="fc" id="L23">        rf.setConnectTimeout(3500);</span>
+<span class="fc" id="L24">        rf.setReadTimeout(4500);</span>
+<span class="fc" id="L25">        this.restClient = RestClient.builder().requestFactory(rf).build();</span>
+<span class="fc" id="L26">    }</span>
+
+    public List&lt;FeriadoPeru&gt; obtenerFeriados(int anio) {
+<span class="fc" id="L29">        return cache.computeIfAbsent(anio, this::consultarNagerOFallback);</span>
+    }
+
+    private List&lt;FeriadoPeru&gt; consultarNagerOFallback(int anio) {
+        try {
+<span class="fc" id="L34">            JsonNode arr = restClient.get()</span>
+<span class="fc" id="L35">                    .uri(&quot;https://date.nager.at/api/v3/PublicHolidays/{year}/PE&quot;, anio)</span>
+<span class="fc" id="L36">                    .retrieve()</span>
+<span class="fc" id="L37">                    .body(JsonNode.class);</span>
+<span class="pc bpc" id="L38" title="3 of 6 branches missed.">            if (arr != null &amp;&amp; arr.isArray() &amp;&amp; !arr.isEmpty()) {</span>
+<span class="fc" id="L39">                List&lt;FeriadoPeru&gt; list = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L40" title="All 2 branches covered.">                for (JsonNode n : arr) {</span>
+<span class="fc" id="L41">                    list.add(new FeriadoPeru(</span>
+<span class="fc" id="L42">                            n.path(&quot;date&quot;).asText(),</span>
+<span class="fc" id="L43">                            n.path(&quot;localName&quot;).asText(),</span>
+<span class="fc" id="L44">                            n.path(&quot;name&quot;).asText(),</span>
+<span class="fc" id="L45">                            n.path(&quot;fixed&quot;).asBoolean(true)));</span>
+<span class="fc" id="L46">                }</span>
+<span class="fc" id="L47">                return List.copyOf(list);</span>
+            }
+<span class="fc" id="L49">        } catch (Exception ignored) {</span>
+            // Si no hay salida a internet, se usan los feriados nacionales fijos de Perú.
+<span class="nc" id="L51">        }</span>
+<span class="fc" id="L52">        return List.of(</span>
+<span class="fc" id="L53">                new FeriadoPeru(LocalDate.of(anio, 1, 1).toString(), &quot;Año Nuevo&quot;, &quot;New Year's Day&quot;, true),</span>
+<span class="fc" id="L54">                new FeriadoPeru(LocalDate.of(anio, 5, 1).toString(), &quot;Día del Trabajo&quot;, &quot;Labour Day&quot;, true),</span>
+<span class="fc" id="L55">                new FeriadoPeru(LocalDate.of(anio, 6, 7).toString(), &quot;Batalla de Arica y Día de la Bandera&quot;, &quot;Flag Day&quot;, true),</span>
+<span class="fc" id="L56">                new FeriadoPeru(LocalDate.of(anio, 6, 29).toString(), &quot;San Pedro y San Pablo&quot;, &quot;Saint Peter and Saint Paul&quot;, true),</span>
+<span class="fc" id="L57">                new FeriadoPeru(LocalDate.of(anio, 7, 23).toString(), &quot;Día de la Fuerza Aérea del Perú&quot;, &quot;Air Force Day&quot;, true),</span>
+<span class="fc" id="L58">                new FeriadoPeru(LocalDate.of(anio, 7, 28).toString(), &quot;Día de la Independencia&quot;, &quot;Independence Day&quot;, true),</span>
+<span class="fc" id="L59">                new FeriadoPeru(LocalDate.of(anio, 7, 29).toString(), &quot;Fiestas Patrias&quot;, &quot;Independence Day&quot;, true),</span>
+<span class="fc" id="L60">                new FeriadoPeru(LocalDate.of(anio, 8, 6).toString(), &quot;Batalla de Junín&quot;, &quot;Battle of Junin&quot;, true),</span>
+<span class="fc" id="L61">                new FeriadoPeru(LocalDate.of(anio, 8, 30).toString(), &quot;Santa Rosa de Lima&quot;, &quot;Santa Rosa de Lima&quot;, true),</span>
+<span class="fc" id="L62">                new FeriadoPeru(LocalDate.of(anio, 10, 8).toString(), &quot;Combate de Angamos&quot;, &quot;Battle of Angamos&quot;, true),</span>
+<span class="fc" id="L63">                new FeriadoPeru(LocalDate.of(anio, 11, 1).toString(), &quot;Día de Todos los Santos&quot;, &quot;All Saints' Day&quot;, true),</span>
+<span class="fc" id="L64">                new FeriadoPeru(LocalDate.of(anio, 12, 8).toString(), &quot;Inmaculada Concepción&quot;, &quot;Immaculate Conception&quot;, true),</span>
+<span class="fc" id="L65">                new FeriadoPeru(LocalDate.of(anio, 12, 9).toString(), &quot;Batalla de Ayacucho&quot;, &quot;Battle of Ayacucho&quot;, true),</span>
+<span class="fc" id="L66">                new FeriadoPeru(LocalDate.of(anio, 12, 25).toString(), &quot;Navidad&quot;, &quot;Christmas Day&quot;, true)</span>
+        );
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

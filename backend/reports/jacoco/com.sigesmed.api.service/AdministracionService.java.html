@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AdministracionService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">sigesmed-api</a> &gt; <a href="index.source.html" class="el_package">com.sigesmed.api.service</a> &gt; <span class="el_source">AdministracionService.java</span></div><h1>AdministracionService.java</h1><pre class="source lang-java linenums">package com.sigesmed.api.service;
 
 import java.time.Clock;
+import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -29,6 +31,8 @@ import com.sigesmed.api.dto.administracion.DoctorAdminRequest;
 import com.sigesmed.api.dto.administracion.DoctorAdminResponse;
 import com.sigesmed.api.dto.administracion.HorarioAdminRequest;
 import com.sigesmed.api.dto.administracion.HorarioAdminResponse;
+import com.sigesmed.api.dto.administracion.HorarioRecurrenteRequest;
+import com.sigesmed.api.dto.administracion.HorarioRecurrenteResponse;
 import com.sigesmed.api.dto.administracion.RecepcionistaActualizarRequest;
 import com.sigesmed.api.dto.administracion.RecepcionistaAdminResponse;
 import com.sigesmed.api.dto.administracion.RecepcionistaCrearRequest;
@@ -43,7 +47,7 @@ import com.sigesmed.api.repository.ServicioComplementarioRepository;
 
 @Service
 public class AdministracionService {
-<span class="fc" id="L46">    private static final ZoneId LIMA = ZoneId.of(&quot;America/Lima&quot;);</span>
+<span class="fc" id="L50">    private static final ZoneId LIMA = ZoneId.of(&quot;America/Lima&quot;);</span>
     private final DoctorRepository doctorRepository;
     private final EspecialidadRepository especialidadRepository;
     private final HorarioRepository horarioRepository;
@@ -58,305 +62,346 @@ public class AdministracionService {
     public AdministracionService(DoctorRepository doctorRepository, EspecialidadRepository especialidadRepository,
             HorarioRepository horarioRepository, CitaRepository citaRepository,
             RecepcionistaRepository recepcionistaRepository, UsuarioRepository usuarioRepository,
-<span class="fc" id="L61">            ServicioComplementarioRepository servicioRepository, PasswordEncoder passwordEncoder, Clock clock) {</span>
-<span class="fc" id="L62">        this.doctorRepository = doctorRepository;</span>
-<span class="fc" id="L63">        this.especialidadRepository = especialidadRepository;</span>
-<span class="fc" id="L64">        this.horarioRepository = horarioRepository;</span>
-<span class="fc" id="L65">        this.citaRepository = citaRepository;</span>
-<span class="fc" id="L66">        this.recepcionistaRepository = recepcionistaRepository;</span>
-<span class="fc" id="L67">        this.usuarioRepository = usuarioRepository;</span>
-<span class="fc" id="L68">        this.passwordEncoder = passwordEncoder;</span>
-<span class="fc" id="L69">        this.clock = clock;</span>
-<span class="fc" id="L70">        this.servicioRepository = servicioRepository;</span>
-<span class="fc" id="L71">    }</span>
+<span class="fc" id="L65">            ServicioComplementarioRepository servicioRepository, PasswordEncoder passwordEncoder, Clock clock) {</span>
+<span class="fc" id="L66">        this.doctorRepository = doctorRepository;</span>
+<span class="fc" id="L67">        this.especialidadRepository = especialidadRepository;</span>
+<span class="fc" id="L68">        this.horarioRepository = horarioRepository;</span>
+<span class="fc" id="L69">        this.citaRepository = citaRepository;</span>
+<span class="fc" id="L70">        this.recepcionistaRepository = recepcionistaRepository;</span>
+<span class="fc" id="L71">        this.usuarioRepository = usuarioRepository;</span>
+<span class="fc" id="L72">        this.passwordEncoder = passwordEncoder;</span>
+<span class="fc" id="L73">        this.clock = clock;</span>
+<span class="fc" id="L74">        this.servicioRepository = servicioRepository;</span>
+<span class="fc" id="L75">    }</span>
 
     public AdministracionService(DoctorRepository doctorRepository, EspecialidadRepository especialidadRepository,
             HorarioRepository horarioRepository, CitaRepository citaRepository,
             RecepcionistaRepository recepcionistaRepository, UsuarioRepository usuarioRepository,
             PasswordEncoder passwordEncoder, Clock clock) {
-<span class="nc" id="L77">        this(doctorRepository, especialidadRepository, horarioRepository, citaRepository, recepcionistaRepository,</span>
+<span class="nc" id="L81">        this(doctorRepository, especialidadRepository, horarioRepository, citaRepository, recepcionistaRepository,</span>
                 usuarioRepository, null, passwordEncoder, clock);
-<span class="nc" id="L79">    }</span>
+<span class="nc" id="L83">    }</span>
 
     @Transactional(readOnly = true)
     public List&lt;DoctorAdminResponse&gt; listarDoctores() {
-<span class="fc" id="L83">        return doctorRepository.findAllByOrderByNombreAsc().stream().map(this::doctorResponse).toList();</span>
+<span class="fc" id="L87">        return doctorRepository.findAllByOrderByNombreAsc().stream().map(this::doctorResponse).toList();</span>
     }
 
     @Transactional(readOnly = true)
     public DoctorAdminResponse obtenerDoctor(Long id) {
-<span class="fc" id="L88">        return doctorResponse(doctorRepository.findById(id)</span>
-<span class="fc" id="L89">                .orElseThrow(() -&gt; new ApiException(HttpStatus.NOT_FOUND, &quot;Médico no encontrado&quot;)));</span>
+<span class="fc" id="L92">        return doctorResponse(doctorRepository.findById(id)</span>
+<span class="fc" id="L93">                .orElseThrow(() -&gt; new ApiException(HttpStatus.NOT_FOUND, &quot;Médico no encontrado&quot;)));</span>
     }
 
     @Transactional
     public DoctorAdminResponse crearDoctor(DoctorAdminRequest request) {
-<span class="fc" id="L94">        String cmp = request.cmp().trim().toUpperCase(Locale.ROOT);</span>
-<span class="fc bfc" id="L95" title="All 2 branches covered.">        if (doctorRepository.existsByCmpIgnoreCase(cmp)) {</span>
-<span class="fc" id="L96">            throw new ApiException(HttpStatus.CONFLICT, &quot;El CMP ya está registrado&quot;);</span>
+<span class="fc" id="L98">        String cmp = request.cmp().trim().toUpperCase(Locale.ROOT);</span>
+<span class="fc bfc" id="L99" title="All 2 branches covered.">        if (doctorRepository.existsByCmpIgnoreCase(cmp)) {</span>
+<span class="fc" id="L100">            throw new ApiException(HttpStatus.CONFLICT, &quot;El CMP ya está registrado&quot;);</span>
         }
-<span class="fc" id="L98">        Doctor doctor = new Doctor(request.nombre().trim(), cmp, especialidades(request.especialidadIds()));</span>
+<span class="fc" id="L102">        Doctor doctor = new Doctor(request.nombre().trim(), cmp, especialidades(request.especialidadIds()));</span>
         try {
-<span class="fc" id="L100">            return doctorResponse(doctorRepository.saveAndFlush(doctor));</span>
-<span class="nc" id="L101">        } catch (DataIntegrityViolationException exception) {</span>
-<span class="nc" id="L102">            throw new ApiException(HttpStatus.CONFLICT, &quot;El médico o CMP ya está registrado&quot;);</span>
+<span class="fc" id="L104">            return doctorResponse(doctorRepository.saveAndFlush(doctor));</span>
+<span class="nc" id="L105">        } catch (DataIntegrityViolationException exception) {</span>
+<span class="nc" id="L106">            throw new ApiException(HttpStatus.CONFLICT, &quot;El médico o CMP ya está registrado&quot;);</span>
         }
     }
 
     @Transactional
     public DoctorAdminResponse actualizarDoctor(Long id, DoctorAdminRequest request) {
-<span class="fc" id="L108">        Doctor doctor = doctorRepository.findById(id)</span>
-<span class="fc" id="L109">                .orElseThrow(() -&gt; new ApiException(HttpStatus.NOT_FOUND, &quot;Médico no encontrado&quot;));</span>
-<span class="fc" id="L110">        String cmp = request.cmp().trim().toUpperCase(Locale.ROOT);</span>
-<span class="fc bfc" id="L111" title="All 2 branches covered.">        if (doctorRepository.existsByCmpIgnoreCaseAndIdNot(cmp, id)) {</span>
-<span class="fc" id="L112">            throw new ApiException(HttpStatus.CONFLICT, &quot;El CMP ya está registrado&quot;);</span>
+<span class="fc" id="L112">        Doctor doctor = doctorRepository.findById(id)</span>
+<span class="fc" id="L113">                .orElseThrow(() -&gt; new ApiException(HttpStatus.NOT_FOUND, &quot;Médico no encontrado&quot;));</span>
+<span class="fc" id="L114">        String cmp = request.cmp().trim().toUpperCase(Locale.ROOT);</span>
+<span class="fc bfc" id="L115" title="All 2 branches covered.">        if (doctorRepository.existsByCmpIgnoreCaseAndIdNot(cmp, id)) {</span>
+<span class="fc" id="L116">            throw new ApiException(HttpStatus.CONFLICT, &quot;El CMP ya está registrado&quot;);</span>
         }
-<span class="fc" id="L114">        doctor.actualizar(request.nombre().trim(), cmp, especialidades(request.especialidadIds()));</span>
+<span class="fc" id="L118">        doctor.actualizar(request.nombre().trim(), cmp, especialidades(request.especialidadIds()));</span>
         try {
-<span class="fc" id="L116">            return doctorResponse(doctorRepository.saveAndFlush(doctor));</span>
-<span class="nc" id="L117">        } catch (DataIntegrityViolationException exception) {</span>
-<span class="nc" id="L118">            throw new ApiException(HttpStatus.CONFLICT, &quot;El médico o CMP ya está registrado&quot;);</span>
+<span class="fc" id="L120">            return doctorResponse(doctorRepository.saveAndFlush(doctor));</span>
+<span class="nc" id="L121">        } catch (DataIntegrityViolationException exception) {</span>
+<span class="nc" id="L122">            throw new ApiException(HttpStatus.CONFLICT, &quot;El médico o CMP ya está registrado&quot;);</span>
         }
     }
 
     @Transactional
     public DoctorAdminResponse cambiarEstadoDoctor(Long id, String estado) {
-<span class="fc" id="L124">        Doctor doctor = doctorRepository.findById(id)</span>
-<span class="fc" id="L125">                .orElseThrow(() -&gt; new ApiException(HttpStatus.NOT_FOUND, &quot;Médico no encontrado&quot;));</span>
-<span class="fc" id="L126">        doctor.cambiarEstado(estado);</span>
-<span class="fc" id="L127">        return doctorResponse(doctorRepository.save(doctor));</span>
+<span class="fc" id="L128">        Doctor doctor = doctorRepository.findById(id)</span>
+<span class="fc" id="L129">                .orElseThrow(() -&gt; new ApiException(HttpStatus.NOT_FOUND, &quot;Médico no encontrado&quot;));</span>
+<span class="fc" id="L130">        doctor.cambiarEstado(estado);</span>
+<span class="fc" id="L131">        return doctorResponse(doctorRepository.save(doctor));</span>
     }
 
     @Transactional(readOnly = true)
     public List&lt;HorarioAdminResponse&gt; listarHorarios(Long doctorId, LocalDate desde, LocalDate hasta) {
-<span class="nc" id="L132">        return listarHorarios(doctorId, null, desde, hasta);</span>
+<span class="nc" id="L136">        return listarHorarios(doctorId, null, desde, hasta);</span>
     }
 
     @Transactional(readOnly = true)
     public List&lt;HorarioAdminResponse&gt; listarHorarios(Long doctorId, Long servicioId, LocalDate desde, LocalDate hasta) {
-<span class="pc bpc" id="L137" title="1 of 2 branches missed.">        LocalDate start = desde == null ? LocalDate.now(clock) : desde;</span>
-<span class="pc bpc" id="L138" title="1 of 2 branches missed.">        LocalDate end = hasta == null ? start.plusDays(30) : hasta;</span>
-<span class="pc bpc" id="L139" title="1 of 4 branches missed.">        if (end.isBefore(start) || end.isAfter(start.plusDays(366))) {</span>
-<span class="fc" id="L140">            throw new ApiException(HttpStatus.BAD_REQUEST, &quot;El rango de fechas no es válido (máximo 366 días)&quot;);</span>
+<span class="pc bpc" id="L141" title="1 of 2 branches missed.">        LocalDate start = desde == null ? LocalDate.now(clock) : desde;</span>
+<span class="pc bpc" id="L142" title="1 of 2 branches missed.">        LocalDate end = hasta == null ? start.plusDays(30) : hasta;</span>
+<span class="pc bpc" id="L143" title="1 of 4 branches missed.">        if (end.isBefore(start) || end.isAfter(start.plusDays(366))) {</span>
+<span class="fc" id="L144">            throw new ApiException(HttpStatus.BAD_REQUEST, &quot;El rango de fechas no es válido (máximo 366 días)&quot;);</span>
         }
-<span class="pc bpc" id="L142" title="1 of 4 branches missed.">        if (doctorId != null &amp;&amp; servicioId != null) {</span>
-<span class="fc" id="L143">            throw new ApiException(HttpStatus.BAD_REQUEST, &quot;Filtra los horarios por un solo recurso&quot;);</span>
+<span class="pc bpc" id="L146" title="1 of 4 branches missed.">        if (doctorId != null &amp;&amp; servicioId != null) {</span>
+<span class="fc" id="L147">            throw new ApiException(HttpStatus.BAD_REQUEST, &quot;Filtra los horarios por un solo recurso&quot;);</span>
         }
-<span class="pc bpc" id="L145" title="1 of 2 branches missed.">        List&lt;Horario&gt; items = doctorId != null</span>
-<span class="fc" id="L146">                ? horarioRepository.findByDoctor_IdAndFechaBetweenOrderByFechaAscHoraAsc(doctorId, start, end)</span>
-<span class="nc bnc" id="L147" title="All 2 branches missed.">                : servicioId != null</span>
-<span class="nc" id="L148">                    ? horarioRepository.findByServicioComplementario_IdAndFechaBetweenOrderByFechaAscHoraAsc(servicioId, start, end)</span>
-<span class="pc" id="L149">                    : horarioRepository.findAllByFechaBetweenOrderByFechaAscHoraAsc(start, end);</span>
-<span class="fc" id="L150">        return items.stream().map(this::horarioResponse).toList();</span>
+<span class="pc bpc" id="L149" title="1 of 2 branches missed.">        List&lt;Horario&gt; items = doctorId != null</span>
+<span class="fc" id="L150">                ? horarioRepository.findByDoctor_IdAndFechaBetweenOrderByFechaAscHoraAsc(doctorId, start, end)</span>
+<span class="nc bnc" id="L151" title="All 2 branches missed.">                : servicioId != null</span>
+<span class="nc" id="L152">                    ? horarioRepository.findByServicioComplementario_IdAndFechaBetweenOrderByFechaAscHoraAsc(servicioId, start, end)</span>
+<span class="pc" id="L153">                    : horarioRepository.findAllByFechaBetweenOrderByFechaAscHoraAsc(start, end);</span>
+<span class="fc" id="L154">        return items.stream().map(this::horarioResponse).toList();</span>
     }
 
     @Transactional(readOnly = true)
     public HorarioAdminResponse obtenerHorario(Long id) {
-<span class="pc" id="L155">        return horarioResponse(horarioRepository.findById(id)</span>
-<span class="pc" id="L156">                .orElseThrow(() -&gt; new ApiException(HttpStatus.NOT_FOUND, &quot;Horario no encontrado&quot;)));</span>
+<span class="pc" id="L159">        return horarioResponse(horarioRepository.findById(id)</span>
+<span class="pc" id="L160">                .orElseThrow(() -&gt; new ApiException(HttpStatus.NOT_FOUND, &quot;Horario no encontrado&quot;)));</span>
     }
 
     @Transactional
     public HorarioAdminResponse crearHorario(HorarioAdminRequest request) {
-<span class="fc" id="L161">        validarRecurso(request);</span>
-<span class="fc" id="L162">        validarFechaHora(request.fecha(), request.hora());</span>
-<span class="fc" id="L163">        validarHorarioNoDuplicado(request, null);</span>
-<span class="fc" id="L164">        Horario horario = nuevoHorario(request);</span>
+<span class="fc" id="L165">        validarRecurso(request);</span>
+<span class="fc" id="L166">        validarFechaHora(request.fecha(), request.hora());</span>
+<span class="fc" id="L167">        validarHorarioNoDuplicado(request, null);</span>
+<span class="fc" id="L168">        Horario horario = nuevoHorario(request);</span>
         try {
-<span class="fc" id="L166">            return horarioResponse(horarioRepository.saveAndFlush(horario));</span>
-<span class="nc" id="L167">        } catch (DataIntegrityViolationException exception) {</span>
-<span class="nc" id="L168">            throw new ApiException(HttpStatus.CONFLICT, &quot;Ya existe un horario para ese recurso y momento&quot;);</span>
+<span class="fc" id="L170">            return horarioResponse(horarioRepository.saveAndFlush(horario));</span>
+<span class="nc" id="L171">        } catch (DataIntegrityViolationException exception) {</span>
+<span class="nc" id="L172">            throw new ApiException(HttpStatus.CONFLICT, &quot;Ya existe un horario para ese recurso y momento&quot;);</span>
+        }
+    }
+
+    @Transactional
+    public HorarioRecurrenteResponse crearHorariosRecurrentes(HorarioRecurrenteRequest request) {
+<span class="fc bfc" id="L178" title="All 2 branches covered.">        if (request.fechaHasta().isBefore(request.fechaDesde())) {</span>
+<span class="fc" id="L179">            throw new ApiException(HttpStatus.BAD_REQUEST, &quot;La fecha final debe ser igual o posterior a la inicial&quot;);</span>
+        }
+<span class="fc bfc" id="L181" title="All 2 branches covered.">        if (!request.horaInicio().isBefore(request.horaFin())) {</span>
+<span class="fc" id="L182">            throw new ApiException(HttpStatus.BAD_REQUEST, &quot;La hora de inicio debe ser menor a la hora de fin&quot;);</span>
+        }
+<span class="fc" id="L184">        Doctor doctor = doctorActivo(request.doctorId());</span>
+<span class="fc" id="L185">        Set&lt;DayOfWeek&gt; dias = Set.copyOf(request.diasSemana());</span>
+<span class="pc bpc" id="L186" title="1 of 2 branches missed.">        Set&lt;LocalDate&gt; descansos = request.diasDescanso() == null ? Set.of() : Set.copyOf(request.diasDescanso());</span>
+<span class="fc" id="L187">        LocalDate today = LocalDate.now(clock.withZone(LIMA));</span>
+<span class="fc" id="L188">        LocalTime now = LocalTime.now(clock.withZone(LIMA));</span>
+
+<span class="fc" id="L190">        List&lt;Horario&gt; porGuardar = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L191" title="All 2 branches covered.">        for (LocalDate fecha = request.fechaDesde(); !fecha.isAfter(request.fechaHasta()); fecha = fecha.plusDays(1)) {</span>
+<span class="fc bfc" id="L192" title="All 6 branches covered.">            if (!dias.contains(fecha.getDayOfWeek()) || descansos.contains(fecha) || fecha.isBefore(today)) {</span>
+<span class="fc" id="L193">                continue;</span>
+            }
+<span class="fc bfc" id="L195" title="All 2 branches covered.">            for (LocalTime hora = request.horaInicio(); hora.isBefore(request.horaFin()); hora = hora.plusHours(1)) {</span>
+<span class="pc bpc" id="L196" title="3 of 4 branches missed.">                if (fecha.equals(today) &amp;&amp; !hora.isAfter(now)) {</span>
+<span class="nc" id="L197">                    continue;</span>
+                }
+<span class="fc bfc" id="L199" title="All 2 branches covered.">                if (horarioRepository.existsByDoctor_IdAndFechaAndHora(doctor.getId(), fecha, hora)) {</span>
+<span class="fc" id="L200">                    throw new ApiException(HttpStatus.CONFLICT, &quot;Ya existe un horario para ese recurso y momento&quot;);</span>
+                }
+<span class="fc" id="L202">                porGuardar.add(new Horario(doctor, fecha, hora));</span>
+            }
+        }
+<span class="pc bpc" id="L205" title="1 of 2 branches missed.">        if (porGuardar.isEmpty()) {</span>
+<span class="nc" id="L206">            throw new ApiException(HttpStatus.BAD_REQUEST, &quot;No hay franjas futuras válidas en el rango seleccionado&quot;);</span>
+        }
+        try {
+<span class="fc" id="L209">            List&lt;Horario&gt; guardados = horarioRepository.saveAllAndFlush(porGuardar);</span>
+<span class="fc" id="L210">            return new HorarioRecurrenteResponse(doctor.getId(), doctor.getNombre(), guardados.size(),</span>
+<span class="fc" id="L211">                    guardados.stream().map(this::horarioResponse).toList());</span>
+<span class="nc" id="L212">        } catch (DataIntegrityViolationException exception) {</span>
+<span class="nc" id="L213">            throw new ApiException(HttpStatus.CONFLICT, &quot;Ya existe un horario para ese recurso y momento&quot;);</span>
         }
     }
 
     @Transactional
     public HorarioAdminResponse actualizarHorario(Long id, HorarioAdminRequest request) {
-<span class="nc" id="L174">        validarRecurso(request);</span>
-<span class="nc" id="L175">        validarFechaHora(request.fecha(), request.hora());</span>
-<span class="nc" id="L176">        Horario horario = horarioRepository.findByIdForUpdate(id)</span>
-<span class="nc" id="L177">                .orElseThrow(() -&gt; new ApiException(HttpStatus.NOT_FOUND, &quot;Horario no encontrado&quot;));</span>
-<span class="nc bnc" id="L178" title="All 4 branches missed.">        if (!horario.isDisponible() || citaRepository.existsByHorario_Id(id)) {</span>
-<span class="nc" id="L179">            throw new ApiException(HttpStatus.CONFLICT, &quot;No se puede modificar un horario reservado o con historial&quot;);</span>
+<span class="nc" id="L219">        validarRecurso(request);</span>
+<span class="nc" id="L220">        validarFechaHora(request.fecha(), request.hora());</span>
+<span class="nc" id="L221">        Horario horario = horarioRepository.findByIdForUpdate(id)</span>
+<span class="nc" id="L222">                .orElseThrow(() -&gt; new ApiException(HttpStatus.NOT_FOUND, &quot;Horario no encontrado&quot;));</span>
+<span class="nc bnc" id="L223" title="All 4 branches missed.">        if (!horario.isDisponible() || citaRepository.existsByHorario_Id(id)) {</span>
+<span class="nc" id="L224">            throw new ApiException(HttpStatus.CONFLICT, &quot;No se puede modificar un horario reservado o con historial&quot;);</span>
         }
-<span class="nc" id="L181">        validarHorarioNoDuplicado(request, id);</span>
-<span class="nc bnc" id="L182" title="All 2 branches missed.">        Doctor doctor = request.doctorId() == null ? null : doctorActivo(request.doctorId());</span>
-<span class="nc" id="L183">        ServicioComplementario servicio = servicioComplementario(request.servicioId());</span>
-<span class="nc bnc" id="L184" title="All 2 branches missed.">        if (doctor != null) horario.actualizar(doctor, request.fecha(), request.hora());</span>
-<span class="nc" id="L185">        else horario.actualizar(servicio, request.fecha(), request.hora());</span>
+<span class="nc" id="L226">        validarHorarioNoDuplicado(request, id);</span>
+<span class="nc bnc" id="L227" title="All 2 branches missed.">        Doctor doctor = request.doctorId() == null ? null : doctorActivo(request.doctorId());</span>
+<span class="nc" id="L228">        ServicioComplementario servicio = servicioComplementario(request.servicioId());</span>
+<span class="nc bnc" id="L229" title="All 2 branches missed.">        if (doctor != null) horario.actualizar(doctor, request.fecha(), request.hora());</span>
+<span class="nc" id="L230">        else horario.actualizar(servicio, request.fecha(), request.hora());</span>
         try {
-<span class="nc" id="L187">            return horarioResponse(horarioRepository.saveAndFlush(horario));</span>
-<span class="nc" id="L188">        } catch (DataIntegrityViolationException exception) {</span>
-<span class="nc" id="L189">            throw new ApiException(HttpStatus.CONFLICT, &quot;Ya existe un horario para ese recurso y momento&quot;);</span>
+<span class="nc" id="L232">            return horarioResponse(horarioRepository.saveAndFlush(horario));</span>
+<span class="nc" id="L233">        } catch (DataIntegrityViolationException exception) {</span>
+<span class="nc" id="L234">            throw new ApiException(HttpStatus.CONFLICT, &quot;Ya existe un horario para ese recurso y momento&quot;);</span>
         }
     }
 
     @Transactional
     public void eliminarHorario(Long id) {
-<span class="fc" id="L195">        Horario horario = horarioRepository.findByIdForUpdate(id)</span>
-<span class="pc" id="L196">                .orElseThrow(() -&gt; new ApiException(HttpStatus.NOT_FOUND, &quot;Horario no encontrado&quot;));</span>
-<span class="fc bfc" id="L197" title="All 2 branches covered.">        if (citaRepository.existsByHorario_IdAndEstadoIn(id, EstadoCita.ACTIVAS)) {</span>
-<span class="fc" id="L198">            throw new ApiException(HttpStatus.CONFLICT,</span>
+<span class="fc" id="L240">        Horario horario = horarioRepository.findByIdForUpdate(id)</span>
+<span class="pc" id="L241">                .orElseThrow(() -&gt; new ApiException(HttpStatus.NOT_FOUND, &quot;Horario no encontrado&quot;));</span>
+<span class="fc bfc" id="L242" title="All 2 branches covered.">        if (citaRepository.existsByHorario_IdAndEstadoIn(id, EstadoCita.ACTIVAS)) {</span>
+<span class="fc" id="L243">            throw new ApiException(HttpStatus.CONFLICT,</span>
                     &quot;No se puede eliminar el horario porque tiene una cita reservada o confirmada&quot;);
         }
-<span class="fc bfc" id="L201" title="All 2 branches covered.">        if (!horario.isDisponible()) {</span>
-<span class="fc" id="L202">            throw new ApiException(HttpStatus.CONFLICT,</span>
+<span class="fc bfc" id="L246" title="All 2 branches covered.">        if (!horario.isDisponible()) {</span>
+<span class="fc" id="L247">            throw new ApiException(HttpStatus.CONFLICT,</span>
                     &quot;No se puede eliminar el horario mientras figure como ocupado&quot;);
         }
-<span class="fc bfc" id="L205" title="All 2 branches covered.">        if (citaRepository.existsByHorario_Id(id)) {</span>
-<span class="fc" id="L206">            throw new ApiException(HttpStatus.CONFLICT,</span>
+<span class="fc bfc" id="L250" title="All 2 branches covered.">        if (citaRepository.existsByHorario_Id(id)) {</span>
+<span class="fc" id="L251">            throw new ApiException(HttpStatus.CONFLICT,</span>
                     &quot;No se puede eliminar el horario porque conserva citas históricas vinculadas&quot;);
         }
-<span class="fc" id="L209">        horarioRepository.delete(horario);</span>
-<span class="fc" id="L210">    }</span>
+<span class="fc" id="L254">        horarioRepository.delete(horario);</span>
+<span class="fc" id="L255">    }</span>
 
     @Transactional(readOnly = true)
     public List&lt;RecepcionistaAdminResponse&gt; listarRecepcionistas() {
-<span class="fc" id="L214">        return recepcionistaRepository.findAllByOrderByApellidoPaternoAscNombreAsc().stream()</span>
-<span class="fc" id="L215">                .map(this::recepcionistaResponse).toList();</span>
+<span class="fc" id="L259">        return recepcionistaRepository.findAllByOrderByApellidoPaternoAscNombreAsc().stream()</span>
+<span class="fc" id="L260">                .map(this::recepcionistaResponse).toList();</span>
     }
 
     @Transactional(readOnly = true)
     public RecepcionistaAdminResponse obtenerRecepcionista(Long id) {
-<span class="pc" id="L220">        return recepcionistaResponse(recepcionistaRepository.findById(id)</span>
-<span class="pc" id="L221">                .orElseThrow(() -&gt; new ApiException(HttpStatus.NOT_FOUND, &quot;Recepcionista no encontrado&quot;)));</span>
+<span class="pc" id="L265">        return recepcionistaResponse(recepcionistaRepository.findById(id)</span>
+<span class="pc" id="L266">                .orElseThrow(() -&gt; new ApiException(HttpStatus.NOT_FOUND, &quot;Recepcionista no encontrado&quot;)));</span>
     }
 
     @Transactional
     public RecepcionistaAdminResponse crearRecepcionista(RecepcionistaCrearRequest request) {
-<span class="fc" id="L226">        String dni = request.dni().trim();</span>
-<span class="fc" id="L227">        String correo = request.correo().trim().toLowerCase(Locale.ROOT);</span>
-<span class="pc bpc" id="L228" title="1 of 4 branches missed.">        if (usuarioRepository.existsByDni(dni) || recepcionistaRepository.existsByDni(dni)) {</span>
-<span class="fc" id="L229">            throw new ApiException(HttpStatus.CONFLICT, &quot;El DNI ya está registrado&quot;);</span>
+<span class="fc" id="L271">        String dni = request.dni().trim();</span>
+<span class="fc" id="L272">        String correo = request.correo().trim().toLowerCase(Locale.ROOT);</span>
+<span class="pc bpc" id="L273" title="1 of 4 branches missed.">        if (usuarioRepository.existsByDni(dni) || recepcionistaRepository.existsByDni(dni)) {</span>
+<span class="fc" id="L274">            throw new ApiException(HttpStatus.CONFLICT, &quot;El DNI ya está registrado&quot;);</span>
         }
-<span class="pc bpc" id="L231" title="1 of 4 branches missed.">        if (!usuarioRepository.findByIdentifier(correo).isEmpty() || recepcionistaRepository.existsByCorreoIgnoreCase(correo)) {</span>
-<span class="fc" id="L232">            throw new ApiException(HttpStatus.CONFLICT, &quot;El correo ya está asociado a otra cuenta&quot;);</span>
+<span class="pc bpc" id="L276" title="1 of 4 branches missed.">        if (!usuarioRepository.findByIdentifier(correo).isEmpty() || recepcionistaRepository.existsByCorreoIgnoreCase(correo)) {</span>
+<span class="fc" id="L277">            throw new ApiException(HttpStatus.CONFLICT, &quot;El correo ya está asociado a otra cuenta&quot;);</span>
         }
-<span class="fc" id="L234">        Usuario usuario = usuarioRepository.save(new Usuario(dni, passwordEncoder.encode(request.claveTemporal()),</span>
+<span class="fc" id="L279">        Usuario usuario = usuarioRepository.save(new Usuario(dni, passwordEncoder.encode(request.claveTemporal()),</span>
                 RolUsuario.RECEPCIONISTA));
-<span class="fc" id="L236">        Recepcionista persona = new Recepcionista(usuario, request.nombre().trim(), request.apellidoPaterno().trim(),</span>
-<span class="fc" id="L237">                blankToNull(request.apellidoMaterno()), dni, correo);</span>
+<span class="fc" id="L281">        Recepcionista persona = new Recepcionista(usuario, request.nombre().trim(), request.apellidoPaterno().trim(),</span>
+<span class="fc" id="L282">                blankToNull(request.apellidoMaterno()), dni, correo);</span>
         try {
-<span class="fc" id="L239">            persona.actualizar(persona.getNombre(), persona.getApellidoPaterno(), persona.getApellidoMaterno(), correo,</span>
-<span class="fc" id="L240">                    blankToNull(request.celular()), blankToNull(request.direccion()));</span>
-<span class="fc" id="L241">            return recepcionistaResponse(recepcionistaRepository.saveAndFlush(persona));</span>
-<span class="nc" id="L242">        } catch (DataIntegrityViolationException exception) {</span>
-<span class="nc" id="L243">            throw new ApiException(HttpStatus.CONFLICT, &quot;El DNI o correo ya está registrado&quot;);</span>
+<span class="fc" id="L284">            persona.actualizar(persona.getNombre(), persona.getApellidoPaterno(), persona.getApellidoMaterno(), correo,</span>
+<span class="fc" id="L285">                    blankToNull(request.celular()), blankToNull(request.direccion()));</span>
+<span class="fc" id="L286">            return recepcionistaResponse(recepcionistaRepository.saveAndFlush(persona));</span>
+<span class="nc" id="L287">        } catch (DataIntegrityViolationException exception) {</span>
+<span class="nc" id="L288">            throw new ApiException(HttpStatus.CONFLICT, &quot;El DNI o correo ya está registrado&quot;);</span>
         }
     }
 
     @Transactional
     public RecepcionistaAdminResponse actualizarRecepcionista(Long id, RecepcionistaActualizarRequest request) {
-<span class="fc" id="L249">        Recepcionista persona = recepcionistaRepository.findById(id)</span>
-<span class="fc" id="L250">                .orElseThrow(() -&gt; new ApiException(HttpStatus.NOT_FOUND, &quot;Recepcionista no encontrado&quot;));</span>
-<span class="fc" id="L251">        String correo = request.correo().trim().toLowerCase(Locale.ROOT);</span>
-<span class="fc bfc" id="L252" title="All 2 branches covered.">        if (recepcionistaRepository.existsByCorreoIgnoreCaseAndIdNot(correo, id)</span>
-<span class="fc" id="L253">                || usuarioRepository.findByIdentifier(correo).stream()</span>
-<span class="pc bpc" id="L254" title="3 of 4 branches missed.">                        .anyMatch(usuario -&gt; !usuario.getId().equals(persona.getUsuario().getId()))) {</span>
-<span class="fc" id="L255">            throw new ApiException(HttpStatus.CONFLICT, &quot;El correo ya está asociado a otra cuenta&quot;);</span>
+<span class="fc" id="L294">        Recepcionista persona = recepcionistaRepository.findById(id)</span>
+<span class="fc" id="L295">                .orElseThrow(() -&gt; new ApiException(HttpStatus.NOT_FOUND, &quot;Recepcionista no encontrado&quot;));</span>
+<span class="fc" id="L296">        String correo = request.correo().trim().toLowerCase(Locale.ROOT);</span>
+<span class="fc bfc" id="L297" title="All 2 branches covered.">        if (recepcionistaRepository.existsByCorreoIgnoreCaseAndIdNot(correo, id)</span>
+<span class="fc" id="L298">                || usuarioRepository.findByIdentifier(correo).stream()</span>
+<span class="pc bpc" id="L299" title="3 of 4 branches missed.">                        .anyMatch(usuario -&gt; !usuario.getId().equals(persona.getUsuario().getId()))) {</span>
+<span class="fc" id="L300">            throw new ApiException(HttpStatus.CONFLICT, &quot;El correo ya está asociado a otra cuenta&quot;);</span>
         }
-<span class="fc" id="L257">        persona.actualizar(request.nombre().trim(), request.apellidoPaterno().trim(),</span>
-<span class="fc" id="L258">                blankToNull(request.apellidoMaterno()), correo, blankToNull(request.celular()),</span>
-<span class="fc" id="L259">                blankToNull(request.direccion()));</span>
+<span class="fc" id="L302">        persona.actualizar(request.nombre().trim(), request.apellidoPaterno().trim(),</span>
+<span class="fc" id="L303">                blankToNull(request.apellidoMaterno()), correo, blankToNull(request.celular()),</span>
+<span class="fc" id="L304">                blankToNull(request.direccion()));</span>
         try {
-<span class="fc" id="L261">            return recepcionistaResponse(recepcionistaRepository.saveAndFlush(persona));</span>
-<span class="nc" id="L262">        } catch (DataIntegrityViolationException exception) {</span>
-<span class="nc" id="L263">            throw new ApiException(HttpStatus.CONFLICT, &quot;El correo ya está registrado&quot;);</span>
+<span class="fc" id="L306">            return recepcionistaResponse(recepcionistaRepository.saveAndFlush(persona));</span>
+<span class="nc" id="L307">        } catch (DataIntegrityViolationException exception) {</span>
+<span class="nc" id="L308">            throw new ApiException(HttpStatus.CONFLICT, &quot;El correo ya está registrado&quot;);</span>
         }
     }
 
     @Transactional
     public RecepcionistaAdminResponse cambiarEstadoRecepcionista(Long id, String estado) {
-<span class="fc" id="L269">        Recepcionista persona = recepcionistaRepository.findById(id)</span>
-<span class="fc" id="L270">                .orElseThrow(() -&gt; new ApiException(HttpStatus.NOT_FOUND, &quot;Recepcionista no encontrado&quot;));</span>
-<span class="fc" id="L271">        persona.cambiarEstado(estado);</span>
-<span class="fc" id="L272">        return recepcionistaResponse(recepcionistaRepository.save(persona));</span>
+<span class="fc" id="L314">        Recepcionista persona = recepcionistaRepository.findById(id)</span>
+<span class="fc" id="L315">                .orElseThrow(() -&gt; new ApiException(HttpStatus.NOT_FOUND, &quot;Recepcionista no encontrado&quot;));</span>
+<span class="fc" id="L316">        persona.cambiarEstado(estado);</span>
+<span class="fc" id="L317">        return recepcionistaResponse(recepcionistaRepository.save(persona));</span>
     }
 
     private Set&lt;Especialidad&gt; especialidades(List&lt;Long&gt; ids) {
-<span class="fc" id="L276">        Set&lt;Long&gt; uniqueIds = new HashSet&lt;&gt;(ids);</span>
-<span class="fc" id="L277">        List&lt;Especialidad&gt; items = especialidadRepository.findAllById(uniqueIds);</span>
-<span class="fc bfc" id="L278" title="All 2 branches covered.">        if (items.size() != uniqueIds.size()) {</span>
-<span class="fc" id="L279">            throw new ApiException(HttpStatus.BAD_REQUEST, &quot;Una o más especialidades no existen&quot;);</span>
+<span class="fc" id="L321">        Set&lt;Long&gt; uniqueIds = new HashSet&lt;&gt;(ids);</span>
+<span class="fc" id="L322">        List&lt;Especialidad&gt; items = especialidadRepository.findAllById(uniqueIds);</span>
+<span class="fc bfc" id="L323" title="All 2 branches covered.">        if (items.size() != uniqueIds.size()) {</span>
+<span class="fc" id="L324">            throw new ApiException(HttpStatus.BAD_REQUEST, &quot;Una o más especialidades no existen&quot;);</span>
         }
-<span class="fc" id="L281">        return new HashSet&lt;&gt;(items);</span>
+<span class="fc" id="L326">        return new HashSet&lt;&gt;(items);</span>
     }
 
     private Doctor doctorActivo(Long id) {
-<span class="fc" id="L285">        return doctorRepository.findByIdAndEstado(id, &quot;ACTIVO&quot;)</span>
-<span class="fc" id="L286">                .orElseThrow(() -&gt; new ApiException(HttpStatus.NOT_FOUND, &quot;Médico no encontrado o inactivo&quot;));</span>
+<span class="fc" id="L330">        return doctorRepository.findByIdAndEstado(id, &quot;ACTIVO&quot;)</span>
+<span class="fc" id="L331">                .orElseThrow(() -&gt; new ApiException(HttpStatus.NOT_FOUND, &quot;Médico no encontrado o inactivo&quot;));</span>
     }
 
     private ServicioComplementario servicioComplementario(Long id) {
-<span class="pc bpc" id="L290" title="1 of 2 branches missed.">        if (id == null) return null;</span>
-<span class="pc bpc" id="L291" title="1 of 2 branches missed.">        if (servicioRepository == null) {</span>
-<span class="nc" id="L292">            throw new ApiException(HttpStatus.NOT_FOUND, &quot;Servicio complementario no encontrado&quot;);</span>
+<span class="pc bpc" id="L335" title="1 of 2 branches missed.">        if (id == null) return null;</span>
+<span class="pc bpc" id="L336" title="1 of 2 branches missed.">        if (servicioRepository == null) {</span>
+<span class="nc" id="L337">            throw new ApiException(HttpStatus.NOT_FOUND, &quot;Servicio complementario no encontrado&quot;);</span>
         }
-<span class="fc" id="L294">        return servicioRepository.findById(id)</span>
-<span class="pc" id="L295">                .orElseThrow(() -&gt; new ApiException(HttpStatus.NOT_FOUND, &quot;Servicio complementario no encontrado&quot;));</span>
+<span class="fc" id="L339">        return servicioRepository.findById(id)</span>
+<span class="pc" id="L340">                .orElseThrow(() -&gt; new ApiException(HttpStatus.NOT_FOUND, &quot;Servicio complementario no encontrado&quot;));</span>
     }
 
     private Horario nuevoHorario(HorarioAdminRequest request) {
-<span class="fc bfc" id="L299" title="All 2 branches covered.">        if (request.doctorId() != null) {</span>
-<span class="fc" id="L300">            return new Horario(doctorActivo(request.doctorId()), request.fecha(), request.hora());</span>
+<span class="fc bfc" id="L344" title="All 2 branches covered.">        if (request.doctorId() != null) {</span>
+<span class="fc" id="L345">            return new Horario(doctorActivo(request.doctorId()), request.fecha(), request.hora());</span>
         }
-<span class="fc" id="L302">        return new Horario(servicioComplementario(request.servicioId()), request.fecha(), request.hora());</span>
+<span class="fc" id="L347">        return new Horario(servicioComplementario(request.servicioId()), request.fecha(), request.hora());</span>
     }
 
     private void validarRecurso(HorarioAdminRequest request) {
-<span class="fc bfc" id="L306" title="All 6 branches covered.">        if ((request.doctorId() == null) == (request.servicioId() == null)) {</span>
-<span class="fc" id="L307">            throw new ApiException(HttpStatus.BAD_REQUEST,</span>
+<span class="fc bfc" id="L351" title="All 6 branches covered.">        if ((request.doctorId() == null) == (request.servicioId() == null)) {</span>
+<span class="fc" id="L352">            throw new ApiException(HttpStatus.BAD_REQUEST,</span>
                     &quot;Selecciona un médico o un servicio complementario, no ambos&quot;);
         }
-<span class="fc" id="L310">    }</span>
+<span class="fc" id="L355">    }</span>
 
     private void validarHorarioNoDuplicado(HorarioAdminRequest request, Long exceptoId) {
         boolean duplicate;
-<span class="fc bfc" id="L314" title="All 2 branches covered.">        if (request.doctorId() != null) {</span>
-<span class="fc" id="L315">            Doctor doctor = doctorActivo(request.doctorId());</span>
-<span class="pc bpc" id="L316" title="1 of 2 branches missed.">            duplicate = exceptoId == null</span>
-<span class="fc" id="L317">                    ? horarioRepository.existsByDoctor_IdAndFechaAndHora(doctor.getId(), request.fecha(), request.hora())</span>
-<span class="pc" id="L318">                    : horarioRepository.existsByDoctor_IdAndFechaAndHoraAndIdNot(doctor.getId(), request.fecha(), request.hora(), exceptoId);</span>
-<span class="fc" id="L319">        } else {</span>
-<span class="fc" id="L320">            ServicioComplementario servicio = servicioComplementario(request.servicioId());</span>
-<span class="pc bpc" id="L321" title="1 of 2 branches missed.">            duplicate = exceptoId == null</span>
-<span class="fc" id="L322">                    ? horarioRepository.existsByServicioComplementario_IdAndFechaAndHora(servicio.getId(), request.fecha(), request.hora())</span>
-<span class="pc" id="L323">                    : horarioRepository.existsByServicioComplementario_IdAndFechaAndHoraAndIdNot(servicio.getId(), request.fecha(), request.hora(), exceptoId);</span>
+<span class="fc bfc" id="L359" title="All 2 branches covered.">        if (request.doctorId() != null) {</span>
+<span class="fc" id="L360">            Doctor doctor = doctorActivo(request.doctorId());</span>
+<span class="pc bpc" id="L361" title="1 of 2 branches missed.">            duplicate = exceptoId == null</span>
+<span class="fc" id="L362">                    ? horarioRepository.existsByDoctor_IdAndFechaAndHora(doctor.getId(), request.fecha(), request.hora())</span>
+<span class="pc" id="L363">                    : horarioRepository.existsByDoctor_IdAndFechaAndHoraAndIdNot(doctor.getId(), request.fecha(), request.hora(), exceptoId);</span>
+<span class="fc" id="L364">        } else {</span>
+<span class="fc" id="L365">            ServicioComplementario servicio = servicioComplementario(request.servicioId());</span>
+<span class="pc bpc" id="L366" title="1 of 2 branches missed.">            duplicate = exceptoId == null</span>
+<span class="fc" id="L367">                    ? horarioRepository.existsByServicioComplementario_IdAndFechaAndHora(servicio.getId(), request.fecha(), request.hora())</span>
+<span class="pc" id="L368">                    : horarioRepository.existsByServicioComplementario_IdAndFechaAndHoraAndIdNot(servicio.getId(), request.fecha(), request.hora(), exceptoId);</span>
         }
-<span class="fc bfc" id="L325" title="All 2 branches covered.">        if (duplicate) throw new ApiException(HttpStatus.CONFLICT, &quot;Ya existe un horario para ese recurso y momento&quot;);</span>
-<span class="fc" id="L326">    }</span>
+<span class="fc bfc" id="L370" title="All 2 branches covered.">        if (duplicate) throw new ApiException(HttpStatus.CONFLICT, &quot;Ya existe un horario para ese recurso y momento&quot;);</span>
+<span class="fc" id="L371">    }</span>
 
     private void validarFechaHora(LocalDate fecha, LocalTime hora) {
-<span class="fc" id="L329">        LocalDate today = LocalDate.now(clock.withZone(LIMA));</span>
-<span class="pc bpc" id="L330" title="3 of 6 branches missed.">        if (fecha.isBefore(today) || (fecha.equals(today) &amp;&amp; !hora.isAfter(LocalTime.now(clock.withZone(LIMA))))) {</span>
-<span class="fc" id="L331">            throw new ApiException(HttpStatus.BAD_REQUEST, &quot;El horario debe ser futuro&quot;);</span>
+<span class="fc" id="L374">        LocalDate today = LocalDate.now(clock.withZone(LIMA));</span>
+<span class="pc bpc" id="L375" title="3 of 6 branches missed.">        if (fecha.isBefore(today) || (fecha.equals(today) &amp;&amp; !hora.isAfter(LocalTime.now(clock.withZone(LIMA))))) {</span>
+<span class="fc" id="L376">            throw new ApiException(HttpStatus.BAD_REQUEST, &quot;El horario debe ser futuro&quot;);</span>
         }
-<span class="fc" id="L333">    }</span>
+<span class="fc" id="L378">    }</span>
 
     private DoctorAdminResponse doctorResponse(Doctor doctor) {
-<span class="fc" id="L336">        List&lt;Especialidad&gt; specialties = doctor.getEspecialidades().stream()</span>
-<span class="fc" id="L337">                .sorted(java.util.Comparator.comparing(Especialidad::getNombre)).toList();</span>
-<span class="fc" id="L338">        return new DoctorAdminResponse(doctor.getId(), doctor.getNombre(), doctor.getCmp(), doctor.getEstado(),</span>
-<span class="fc" id="L339">                specialties.stream().map(Especialidad::getId).toList(),</span>
-<span class="fc" id="L340">                specialties.stream().map(Especialidad::getNombre).toList());</span>
+<span class="fc" id="L381">        List&lt;Especialidad&gt; specialties = doctor.getEspecialidades().stream()</span>
+<span class="fc" id="L382">                .sorted(java.util.Comparator.comparing(Especialidad::getNombre)).toList();</span>
+<span class="fc" id="L383">        return new DoctorAdminResponse(doctor.getId(), doctor.getNombre(), doctor.getCmp(), doctor.getEstado(),</span>
+<span class="fc" id="L384">                specialties.stream().map(Especialidad::getId).toList(),</span>
+<span class="fc" id="L385">                specialties.stream().map(Especialidad::getNombre).toList());</span>
     }
 
     private HorarioAdminResponse horarioResponse(Horario horario) {
-<span class="fc" id="L344">        Doctor doctor = horario.getDoctor();</span>
-<span class="fc" id="L345">        ServicioComplementario servicio = horario.getServicioComplementario();</span>
-<span class="fc bfc" id="L346" title="All 2 branches covered.">        return new HorarioAdminResponse(horario.getId(), doctor == null ? null : doctor.getId(),</span>
-<span class="fc bfc" id="L347" title="All 4 branches covered.">                doctor == null ? null : doctor.getNombre(), servicio == null ? null : servicio.getId(),</span>
-<span class="fc bfc" id="L348" title="All 2 branches covered.">                servicio == null ? null : servicio.getNombre(), horario.getFecha(), horario.getHora(),</span>
-<span class="fc" id="L349">                horario.isDisponible(), horario.getEstado());</span>
+<span class="fc" id="L389">        Doctor doctor = horario.getDoctor();</span>
+<span class="fc" id="L390">        ServicioComplementario servicio = horario.getServicioComplementario();</span>
+<span class="fc bfc" id="L391" title="All 2 branches covered.">        return new HorarioAdminResponse(horario.getId(), doctor == null ? null : doctor.getId(),</span>
+<span class="fc bfc" id="L392" title="All 4 branches covered.">                doctor == null ? null : doctor.getNombre(), servicio == null ? null : servicio.getId(),</span>
+<span class="fc bfc" id="L393" title="All 2 branches covered.">                servicio == null ? null : servicio.getNombre(), horario.getFecha(), horario.getHora(),</span>
+<span class="fc" id="L394">                horario.isDisponible(), horario.getEstado());</span>
     }
 
     private RecepcionistaAdminResponse recepcionistaResponse(Recepcionista persona) {
-<span class="fc" id="L353">        return new RecepcionistaAdminResponse(persona.getId(), persona.getNombre(), persona.getApellidoPaterno(),</span>
-<span class="fc" id="L354">                persona.getApellidoMaterno(), persona.getDni(), persona.getCorreo(), persona.getCelular(),</span>
-<span class="fc" id="L355">                persona.getDireccion(), persona.getEstado());</span>
+<span class="fc" id="L398">        return new RecepcionistaAdminResponse(persona.getId(), persona.getNombre(), persona.getApellidoPaterno(),</span>
+<span class="fc" id="L399">                persona.getApellidoMaterno(), persona.getDni(), persona.getCorreo(), persona.getCelular(),</span>
+<span class="fc" id="L400">                persona.getDireccion(), persona.getEstado());</span>
     }
 
     private String blankToNull(String value) {
-<span class="pc bpc" id="L359" title="2 of 4 branches missed.">        return value == null || value.isBlank() ? null : value.trim();</span>
+<span class="pc bpc" id="L404" title="2 of 4 branches missed.">        return value == null || value.isBlank() ? null : value.trim();</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

@@ -2,5 +2,9 @@
 
 import com.sigesmed.api.domain.enums.RolUsuario;
 
-<span class="nc" id="L5">public record AuthResponse(Long usuarioId, String dni, RolUsuario rol, String portal) { }</span>
+<span class="fc" id="L5">public record AuthResponse(Long usuarioId, String dni, RolUsuario rol, String portal, String nombre) {</span>
+    public AuthResponse(Long usuarioId, String dni, RolUsuario rol, String portal) {
+<span class="nc" id="L7">        this(usuarioId, dni, rol, portal, null);</span>
+<span class="nc" id="L8">    }</span>
+}
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

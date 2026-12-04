@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>FamiliarPaciente.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">sigesmed-api</a> &gt; <a href="index.source.html" class="el_package">com.sigesmed.api.domain.entity</a> &gt; <span class="el_source">FamiliarPaciente.java</span></div><h1>FamiliarPaciente.java</h1><pre class="source lang-java linenums">package com.sigesmed.api.domain.entity;
+
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+
+@Entity
+@Table(name = &quot;familiar_paciente&quot;)
+public class FamiliarPaciente {
+    @Id @GeneratedValue(strategy = GenerationType.IDENTITY) private Long id;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = &quot;paciente_titular_id&quot;, nullable = false)
+    private Paciente pacienteTitular;
+    @Column(nullable = false, length = 8) private String dni;
+    @Column(nullable = false, length = 120) private String nombres;
+    @Column(nullable = false, length = 120) private String apellidos;
+    @Column(nullable = false, length = 60) private String parentesco;
+    @Column(name = &quot;fecha_nacimiento&quot;) private LocalDate fechaNacimiento;
+<span class="pc" id="L28">    @Column(name = &quot;creado_en&quot;, nullable = false) private OffsetDateTime creadoEn = OffsetDateTime.now();</span>
+
+<span class="nc" id="L30">    protected FamiliarPaciente() { }</span>
+
+    public FamiliarPaciente(Paciente pacienteTitular, String dni, String nombres, String apellidos,
+<span class="fc" id="L33">            String parentesco, LocalDate fechaNacimiento) {</span>
+<span class="fc" id="L34">        this.pacienteTitular = pacienteTitular;</span>
+<span class="fc" id="L35">        this.dni = dni;</span>
+<span class="fc" id="L36">        this.nombres = nombres;</span>
+<span class="fc" id="L37">        this.apellidos = apellidos;</span>
+<span class="fc" id="L38">        this.parentesco = parentesco;</span>
+<span class="fc" id="L39">        this.fechaNacimiento = fechaNacimiento;</span>
+<span class="fc" id="L40">    }</span>
+
+<span class="fc" id="L42">    public Long getId() { return id; }</span>
+<span class="fc" id="L43">    public Paciente getPacienteTitular() { return pacienteTitular; }</span>
+<span class="fc" id="L44">    public String getDni() { return dni; }</span>
+<span class="fc" id="L45">    public String getNombres() { return nombres; }</span>
+<span class="fc" id="L46">    public String getApellidos() { return apellidos; }</span>
+<span class="fc" id="L47">    public String getParentesco() { return parentesco; }</span>
+<span class="nc" id="L48">    public LocalDate getFechaNacimiento() { return fechaNacimiento; }</span>
+<span class="nc" id="L49">    public OffsetDateTime getCreadoEn() { return creadoEn; }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

@@ -67,87 +67,90 @@ public class AuthService {
         }
 <span class="fc" id="L68">        Usuario usuario = usuarioRepository.save(new Usuario(</span>
 <span class="fc" id="L69">                dni, passwordEncoder.encode(request.clave()), RolUsuario.PACIENTE));</span>
-<span class="fc" id="L70">        return pacienteRepository.save(new Paciente(usuario, request.nombre().trim(),</span>
+<span class="fc" id="L70">        Paciente paciente = new Paciente(usuario, request.nombre().trim(),</span>
 <span class="fc" id="L71">                request.apellidoPaterno().trim(), blankToNull(request.apellidoMaterno()),</span>
-<span class="fc" id="L72">                dni, request.fechaNacimiento(), correo));</span>
+<span class="fc" id="L72">                dni, request.fechaNacimiento(), correo);</span>
+<span class="fc" id="L73">        paciente.setCelular(blankToNull(request.celular()));</span>
+<span class="fc" id="L74">        return pacienteRepository.save(paciente);</span>
     }
 
     @Transactional(noRollbackFor = ApiException.class)
     public Usuario autenticar(String identificador, String clave) {
-<span class="fc" id="L77">        List&lt;Usuario&gt; candidates = usuarioRepository.findByIdentifier(identificador.trim());</span>
-<span class="fc bfc" id="L78" title="All 2 branches covered.">        if (candidates.size() != 1) {</span>
-<span class="fc" id="L79">            throw new ApiException(HttpStatus.UNAUTHORIZED, &quot;Credenciales inválidas&quot;);</span>
+<span class="fc" id="L79">        List&lt;Usuario&gt; candidates = usuarioRepository.findByIdentifier(identificador.trim());</span>
+<span class="fc bfc" id="L80" title="All 2 branches covered.">        if (candidates.size() != 1) {</span>
+<span class="fc" id="L81">            throw new ApiException(HttpStatus.UNAUTHORIZED, &quot;Credenciales inválidas&quot;);</span>
         }
-<span class="fc" id="L81">        Usuario usuario = usuarioRepository.findByIdForUpdate(candidates.getFirst().getId())</span>
-<span class="pc" id="L82">                .orElseThrow(() -&gt; new ApiException(HttpStatus.UNAUTHORIZED, &quot;Credenciales inválidas&quot;));</span>
-<span class="pc bpc" id="L83" title="1 of 4 branches missed.">        if (usuario.getRecepcionista() != null &amp;&amp; !usuario.getRecepcionista().estaActivo()) {</span>
-<span class="fc" id="L84">            throw new ApiException(HttpStatus.UNAUTHORIZED, &quot;Credenciales inválidas&quot;);</span>
+<span class="fc" id="L83">        Usuario usuario = usuarioRepository.findByIdForUpdate(candidates.getFirst().getId())</span>
+<span class="pc" id="L84">                .orElseThrow(() -&gt; new ApiException(HttpStatus.UNAUTHORIZED, &quot;Credenciales inválidas&quot;));</span>
+<span class="pc bpc" id="L85" title="1 of 4 branches missed.">        if (usuario.getRecepcionista() != null &amp;&amp; !usuario.getRecepcionista().estaActivo()) {</span>
+<span class="fc" id="L86">            throw new ApiException(HttpStatus.UNAUTHORIZED, &quot;Credenciales inválidas&quot;);</span>
         }
-<span class="fc" id="L86">        OffsetDateTime now = OffsetDateTime.now(clock);</span>
-<span class="fc bfc" id="L87" title="All 4 branches covered.">        if (usuario.getBloqueadoHasta() != null &amp;&amp; usuario.getBloqueadoHasta().isAfter(now)) {</span>
-<span class="fc" id="L88">            throw new ApiException(HttpStatus.LOCKED, &quot;Cuenta bloqueada&quot;);</span>
+<span class="fc" id="L88">        OffsetDateTime now = OffsetDateTime.now(clock);</span>
+<span class="fc bfc" id="L89" title="All 4 branches covered.">        if (usuario.getBloqueadoHasta() != null &amp;&amp; usuario.getBloqueadoHasta().isAfter(now)) {</span>
+<span class="fc" id="L90">            throw new ApiException(HttpStatus.LOCKED, &quot;Cuenta bloqueada&quot;);</span>
         }
-<span class="fc bfc" id="L90" title="All 2 branches covered.">        if (!passwordEncoder.matches(clave, usuario.getPasswordHash())) {</span>
-<span class="fc" id="L91">            int intentos = usuario.getIntentosFallidos() + 1;</span>
-<span class="fc bfc" id="L92" title="All 2 branches covered.">            if (intentos &gt;= MAX_INTENTOS) {</span>
-<span class="fc" id="L93">                usuario.setIntentosFallidos(0);</span>
-<span class="fc" id="L94">                usuario.setBloqueadoHasta(now.plus(BLOQUEO));</span>
-<span class="fc" id="L95">                usuarioRepository.save(usuario);</span>
-<span class="fc" id="L96">                throw new ApiException(HttpStatus.LOCKED, &quot;Cuenta bloqueada por 15 minutos&quot;);</span>
+<span class="fc bfc" id="L92" title="All 2 branches covered.">        if (!passwordEncoder.matches(clave, usuario.getPasswordHash())) {</span>
+<span class="fc" id="L93">            int intentos = usuario.getIntentosFallidos() + 1;</span>
+<span class="fc bfc" id="L94" title="All 2 branches covered.">            if (intentos &gt;= MAX_INTENTOS) {</span>
+<span class="fc" id="L95">                usuario.setIntentosFallidos(0);</span>
+<span class="fc" id="L96">                usuario.setBloqueadoHasta(now.plus(BLOQUEO));</span>
+<span class="fc" id="L97">                usuarioRepository.save(usuario);</span>
+<span class="fc" id="L98">                throw new ApiException(HttpStatus.LOCKED, &quot;Cuenta bloqueada por 15 minutos&quot;);</span>
             }
-<span class="fc" id="L98">            usuario.setIntentosFallidos(intentos);</span>
-<span class="fc" id="L99">            usuarioRepository.save(usuario);</span>
-<span class="fc" id="L100">            throw new ApiException(HttpStatus.UNAUTHORIZED, &quot;Credenciales inválidas&quot;);</span>
+<span class="fc" id="L100">            usuario.setIntentosFallidos(intentos);</span>
+<span class="fc" id="L101">            usuarioRepository.save(usuario);</span>
+<span class="fc" id="L102">            throw new ApiException(HttpStatus.UNAUTHORIZED, &quot;Credenciales inválidas&quot;);</span>
         }
-<span class="fc" id="L102">        usuario.setIntentosFallidos(0);</span>
-<span class="fc" id="L103">        usuario.setBloqueadoHasta(null);</span>
-<span class="fc" id="L104">        usuarioRepository.save(usuario);</span>
-<span class="fc" id="L105">        return usuario;</span>
+<span class="fc" id="L104">        usuario.setIntentosFallidos(0);</span>
+<span class="fc" id="L105">        usuario.setBloqueadoHasta(null);</span>
+<span class="fc" id="L106">        usuarioRepository.save(usuario);</span>
+<span class="fc" id="L107">        return usuario;</span>
     }
 
     @Transactional
     public void solicitarRecuperacion(String email) {
-<span class="fc" id="L110">        List&lt;Usuario&gt; candidates = usuarioRepository.findByIdentifier(email.trim());</span>
-<span class="fc bfc" id="L111" title="All 2 branches covered.">        if (candidates.size() != 1)</span>
-<span class="fc" id="L112">            return;</span>
-<span class="fc" id="L113">        Usuario usuario = candidates.getFirst();</span>
-<span class="fc" id="L114">        byte[] random = new byte[32];</span>
-<span class="fc" id="L115">        secureRandom.nextBytes(random);</span>
-<span class="fc" id="L116">        String rawToken = Base64.getUrlEncoder().withoutPadding().encodeToString(random);</span>
-<span class="fc" id="L117">        String hash = sha256(rawToken);</span>
-<span class="fc" id="L118">        recuperacionRepository.save(new RecuperacionClave(usuario, hash,</span>
-<span class="fc" id="L119">                OffsetDateTime.now(clock).plus(recoveryTtl)));</span>
-<span class="pc bpc" id="L120" title="1 of 2 branches missed.">        String accountEmail = usuario.getPaciente() != null ? usuario.getPaciente().getCorreo()</span>
-<span class="pc bpc" id="L121" title="1 of 2 branches missed.">                : usuario.getRecepcionista() != null ? usuario.getRecepcionista().getCorreo()</span>
-<span class="pc bpc" id="L122" title="1 of 2 branches missed.">                        : usuario.getAdministrador() == null ? email : usuario.getAdministrador().getCorreo();</span>
-<span class="fc" id="L123">        recoveryLinkNotifier.notify(accountEmail, rawToken);</span>
-<span class="fc" id="L124">    }</span>
+<span class="fc" id="L112">        List&lt;Usuario&gt; candidates = usuarioRepository.findByIdentifier(email.trim());</span>
+<span class="fc bfc" id="L113" title="All 2 branches covered.">        if (candidates.size() != 1)</span>
+<span class="fc" id="L114">            return;</span>
+<span class="fc" id="L115">        Usuario usuario = candidates.getFirst();</span>
+<span class="fc" id="L116">        byte[] random = new byte[32];</span>
+<span class="fc" id="L117">        secureRandom.nextBytes(random);</span>
+<span class="fc" id="L118">        String rawToken = Base64.getUrlEncoder().withoutPadding().encodeToString(random);</span>
+<span class="fc" id="L119">        String hash = sha256(rawToken);</span>
+<span class="fc" id="L120">        recuperacionRepository.save(new RecuperacionClave(usuario, hash,</span>
+<span class="fc" id="L121">                OffsetDateTime.now(clock).plus(recoveryTtl)));</span>
+<span class="pc bpc" id="L122" title="1 of 2 branches missed.">        String accountEmail = usuario.getPaciente() != null ? usuario.getPaciente().getCorreo()</span>
+<span class="pc bpc" id="L123" title="1 of 2 branches missed.">                : usuario.getRecepcionista() != null ? usuario.getRecepcionista().getCorreo()</span>
+<span class="pc bpc" id="L124" title="1 of 2 branches missed.">                        : usuario.getDoctor() != null ? usuario.getDoctor().getCorreo()</span>
+<span class="pc bpc" id="L125" title="1 of 2 branches missed.">                                : usuario.getAdministrador() == null ? email : usuario.getAdministrador().getCorreo();</span>
+<span class="fc" id="L126">        recoveryLinkNotifier.notify(accountEmail, rawToken);</span>
+<span class="fc" id="L127">    }</span>
 
     @Transactional
     public void restablecerClave(String rawToken, String newPassword) {
-<span class="fc" id="L128">        String hash = sha256(rawToken);</span>
-<span class="fc" id="L129">        RecuperacionClave token = recuperacionRepository.findValidForUpdate(hash, OffsetDateTime.now(clock))</span>
-<span class="fc" id="L130">                .orElseThrow(() -&gt; new ApiException(HttpStatus.BAD_REQUEST, &quot;El enlace no es válido o venció&quot;));</span>
-<span class="fc" id="L131">        Usuario usuario = token.getUsuario();</span>
-<span class="fc" id="L132">        usuario.setPasswordHash(passwordEncoder.encode(newPassword));</span>
-<span class="fc" id="L133">        usuario.setIntentosFallidos(0);</span>
-<span class="fc" id="L134">        usuario.setBloqueadoHasta(null);</span>
-<span class="fc" id="L135">        token.marcarUsado();</span>
-<span class="fc" id="L136">        usuarioRepository.save(usuario);</span>
-<span class="fc" id="L137">        recuperacionRepository.save(token);</span>
-<span class="fc" id="L138">    }</span>
+<span class="fc" id="L131">        String hash = sha256(rawToken);</span>
+<span class="fc" id="L132">        RecuperacionClave token = recuperacionRepository.findValidForUpdate(hash, OffsetDateTime.now(clock))</span>
+<span class="fc" id="L133">                .orElseThrow(() -&gt; new ApiException(HttpStatus.BAD_REQUEST, &quot;El enlace no es válido o venció&quot;));</span>
+<span class="fc" id="L134">        Usuario usuario = token.getUsuario();</span>
+<span class="fc" id="L135">        usuario.setPasswordHash(passwordEncoder.encode(newPassword));</span>
+<span class="fc" id="L136">        usuario.setIntentosFallidos(0);</span>
+<span class="fc" id="L137">        usuario.setBloqueadoHasta(null);</span>
+<span class="fc" id="L138">        token.marcarUsado();</span>
+<span class="fc" id="L139">        usuarioRepository.save(usuario);</span>
+<span class="fc" id="L140">        recuperacionRepository.save(token);</span>
+<span class="fc" id="L141">    }</span>
 
     private String sha256(String value) {
         try {
-<span class="fc" id="L142">            return HexFormat.of().formatHex(MessageDigest.getInstance(&quot;SHA-256&quot;)</span>
-<span class="fc" id="L143">                    .digest(value.getBytes(StandardCharsets.UTF_8)));</span>
-<span class="nc" id="L144">        } catch (NoSuchAlgorithmException exception) {</span>
-<span class="nc" id="L145">            throw new IllegalStateException(&quot;SHA-256 no está disponible&quot;, exception);</span>
+<span class="fc" id="L145">            return HexFormat.of().formatHex(MessageDigest.getInstance(&quot;SHA-256&quot;)</span>
+<span class="fc" id="L146">                    .digest(value.getBytes(StandardCharsets.UTF_8)));</span>
+<span class="nc" id="L147">        } catch (NoSuchAlgorithmException exception) {</span>
+<span class="nc" id="L148">            throw new IllegalStateException(&quot;SHA-256 no está disponible&quot;, exception);</span>
         }
     }
 
     private String blankToNull(String value) {
-<span class="pc bpc" id="L150" title="2 of 4 branches missed.">        return value == null || value.isBlank() ? null : value.trim();</span>
+<span class="pc bpc" id="L153" title="1 of 4 branches missed.">        return value == null || value.isBlank() ? null : value.trim();</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

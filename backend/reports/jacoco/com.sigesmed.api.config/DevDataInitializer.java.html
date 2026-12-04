@@ -1,12 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DevDataInitializer.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">sigesmed-api</a> &gt; <a href="index.source.html" class="el_package">com.sigesmed.api.config</a> &gt; <span class="el_source">DevDataInitializer.java</span></div><h1>DevDataInitializer.java</h1><pre class="source lang-java linenums">package com.sigesmed.api.config;
 
+import java.time.Clock;
+import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
-import java.time.Clock;
-import java.util.List;
-import java.util.Set;
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
@@ -21,7 +24,6 @@ import com.sigesmed.api.domain.entity.Cita;
 import com.sigesmed.api.domain.entity.Doctor;
 import com.sigesmed.api.domain.entity.Especialidad;
 import com.sigesmed.api.domain.entity.Horario;
-import com.sigesmed.api.domain.entity.Paciente;
 import com.sigesmed.api.domain.entity.Recepcionista;
 import com.sigesmed.api.domain.entity.ServicioComplementario;
 import com.sigesmed.api.domain.entity.Usuario;
@@ -31,7 +33,6 @@ import com.sigesmed.api.repository.CitaRepository;
 import com.sigesmed.api.repository.DoctorRepository;
 import com.sigesmed.api.repository.EspecialidadRepository;
 import com.sigesmed.api.repository.HorarioRepository;
-import com.sigesmed.api.repository.PacienteRepository;
 import com.sigesmed.api.repository.RecepcionistaRepository;
 import com.sigesmed.api.repository.UsuarioRepository;
 import com.sigesmed.api.repository.ServicioComplementarioRepository;
@@ -40,7 +41,6 @@ import com.sigesmed.api.repository.ServicioComplementarioRepository;
 @Profile(&quot;dev&quot;)
 public class DevDataInitializer implements ApplicationRunner {
     private final UsuarioRepository usuarioRepository;
-    private final PacienteRepository pacienteRepository;
     private final RecepcionistaRepository recepcionistaRepository;
     private final AdministradorRepository administradorRepository;
     private final EspecialidadRepository especialidadRepository;
@@ -52,32 +52,29 @@ public class DevDataInitializer implements ApplicationRunner {
     private final Clock clock;
     private final String adminPassword;
     private final String receptionistPassword;
-    private final String patientPassword;
 
-    public DevDataInitializer(UsuarioRepository usuarioRepository, PacienteRepository pacienteRepository,
+    public DevDataInitializer(UsuarioRepository usuarioRepository,
             RecepcionistaRepository recepcionistaRepository, AdministradorRepository administradorRepository,
             EspecialidadRepository especialidadRepository, DoctorRepository doctorRepository,
             CitaRepository citaRepository, HorarioRepository horarioRepository,
             ServicioComplementarioRepository servicioRepository, PasswordEncoder passwordEncoder, Clock clock,
             @Value(&quot;${SIGESMED_DEV_ADMIN_PASSWORD:}&quot;) String adminPassword,
-            @Value(&quot;${SIGESMED_DEV_RECEPCIONISTA_PASSWORD:}&quot;) String receptionistPassword,
-<span class="nc" id="L64">            @Value(&quot;${SIGESMED_DEV_PACIENTE_PASSWORD:}&quot;) String patientPassword) {</span>
-<span class="nc" id="L65">        this.usuarioRepository = usuarioRepository; this.pacienteRepository = pacienteRepository;</span>
-<span class="nc" id="L66">        this.recepcionistaRepository = recepcionistaRepository; this.administradorRepository = administradorRepository;</span>
-<span class="nc" id="L67">        this.especialidadRepository = especialidadRepository; this.doctorRepository = doctorRepository;</span>
-<span class="nc" id="L68">        this.citaRepository = citaRepository; this.horarioRepository = horarioRepository;</span>
-<span class="nc" id="L69">        this.servicioRepository = servicioRepository;</span>
-<span class="nc" id="L70">        this.passwordEncoder = passwordEncoder; this.clock = clock;</span>
-<span class="nc" id="L71">        this.adminPassword = adminPassword; this.receptionistPassword = receptionistPassword;</span>
-<span class="nc" id="L72">        this.patientPassword = patientPassword;</span>
-<span class="nc" id="L73">    }</span>
+<span class="fc" id="L62">            @Value(&quot;${SIGESMED_DEV_RECEPCIONISTA_PASSWORD:}&quot;) String receptionistPassword) {</span>
+<span class="fc" id="L63">        this.usuarioRepository = usuarioRepository;</span>
+<span class="fc" id="L64">        this.recepcionistaRepository = recepcionistaRepository; this.administradorRepository = administradorRepository;</span>
+<span class="fc" id="L65">        this.especialidadRepository = especialidadRepository; this.doctorRepository = doctorRepository;</span>
+<span class="fc" id="L66">        this.citaRepository = citaRepository; this.horarioRepository = horarioRepository;</span>
+<span class="fc" id="L67">        this.servicioRepository = servicioRepository;</span>
+<span class="fc" id="L68">        this.passwordEncoder = passwordEncoder; this.clock = clock;</span>
+<span class="fc" id="L69">        this.adminPassword = adminPassword; this.receptionistPassword = receptionistPassword;</span>
+<span class="fc" id="L70">    }</span>
 
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
-<span class="nc" id="L78">        seedDemoAccountsIfConfigured();</span>
+<span class="fc" id="L75">        seedDemoAccountsIfConfigured();</span>
 
-<span class="nc" id="L80">        List&lt;String&gt; names = List.of(</span>
+<span class="fc" id="L77">        List&lt;String&gt; names = List.of(</span>
                 &quot;Pediatría general&quot;,
                 &quot;Medicina familiar&quot;,
                 &quot;Nutrición&quot;,
@@ -85,135 +82,253 @@ public class DevDataInitializer implements ApplicationRunner {
                 &quot;Odontología pediátrica&quot;,
                 &quot;Otorrinolaringología&quot;
         );
-<span class="nc" id="L88">        List&lt;String&gt; doctorNames = List.of(</span>
-                &quot;Dra. Ana Demo&quot;,
-                &quot;Dr. Luis Demo&quot;,
-                &quot;Dra. María Demo&quot;,
-                &quot;Dr. Carlos Demo&quot;,
-                &quot;Dra. Elena Demo&quot;,
-                &quot;Dr. Roberto Demo&quot;
+<span class="fc" id="L85">        List&lt;Especialidad&gt; specialties = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L86" title="All 2 branches covered.">        for (String name : names) {</span>
+<span class="fc" id="L87">            specialties.add(asegurarEspecialidad(name));</span>
+<span class="fc" id="L88">        }</span>
+
+        // 6 profesionales por especialidad (36 en total: 3 mujeres y 3 hombres): turno mañana, tarde y completo.
+<span class="fc" id="L91">        record DoctorSeed(String name, String image) {}</span>
+<span class="fc" id="L92">        List&lt;List&lt;DoctorSeed&gt;&gt; doctorsPerSpecialty = List.of(</span>
+<span class="fc" id="L93">                List.of(</span>
+                        new DoctorSeed(&quot;Dra. Carmen Rosa Salazar&quot;, &quot;/assets/rediseno/doc-female-1.jpg&quot;),
+                        new DoctorSeed(&quot;Dr. Jorge Andrés Villanueva&quot;, &quot;/assets/rediseno/doc-male-1.jpg&quot;),
+                        new DoctorSeed(&quot;Dra. Lucía Beatriz Quispe&quot;, &quot;/assets/rediseno/doc-female-2.jpg&quot;),
+                        new DoctorSeed(&quot;Dr. Álvaro Sebastián Gutiérrez&quot;, &quot;/assets/rediseno/doc-male-2.jpg&quot;),
+                        new DoctorSeed(&quot;Dra. Daniela Fernanda Ortiz&quot;, &quot;/assets/rediseno/doc-female-3.jpg&quot;),
+                        new DoctorSeed(&quot;Dr. Mateo Nicolás Delgado&quot;, &quot;/assets/rediseno/doc-male-3.jpg&quot;)
+                ),
+<span class="fc" id="L101">                List.of(</span>
+                        new DoctorSeed(&quot;Dr. Luis Alberto Paredes&quot;, &quot;/assets/rediseno/doc-male-1.jpg&quot;),
+                        new DoctorSeed(&quot;Dra. Patricia Milagros Vargas&quot;, &quot;/assets/rediseno/doc-female-1.jpg&quot;),
+                        new DoctorSeed(&quot;Dr. Miguel Ángel Navarro&quot;, &quot;/assets/rediseno/doc-male-2.jpg&quot;),
+                        new DoctorSeed(&quot;Dra. Mónica Isabel Herrera&quot;, &quot;/assets/rediseno/doc-female-2.jpg&quot;),
+                        new DoctorSeed(&quot;Dr. César Augusto Benítez&quot;, &quot;/assets/rediseno/doc-male-3.jpg&quot;),
+                        new DoctorSeed(&quot;Dra. Camila Andrea Morales&quot;, &quot;/assets/rediseno/doc-female-3.jpg&quot;)
+                ),
+<span class="fc" id="L109">                List.of(</span>
+                        new DoctorSeed(&quot;Lic. María Fernanda Chávez&quot;, &quot;/assets/rediseno/doc-female-1.jpg&quot;),
+                        new DoctorSeed(&quot;Lic. Sofía Alejandra Rojas&quot;, &quot;/assets/rediseno/doc-female-2.jpg&quot;),
+                        new DoctorSeed(&quot;Lic. Diego Alonso Campos&quot;, &quot;/assets/rediseno/doc-male-1.jpg&quot;),
+                        new DoctorSeed(&quot;Lic. Rodrigo Javier Castillo&quot;, &quot;/assets/rediseno/doc-male-2.jpg&quot;),
+                        new DoctorSeed(&quot;Lic. Natalia Rocío Espinoza&quot;, &quot;/assets/rediseno/doc-female-3.jpg&quot;),
+                        new DoctorSeed(&quot;Lic. Sebastián Andrés Vera&quot;, &quot;/assets/rediseno/doc-male-3.jpg&quot;)
+                ),
+<span class="fc" id="L117">                List.of(</span>
+                        new DoctorSeed(&quot;Ps. Carlos Eduardo Mendoza&quot;, &quot;/assets/rediseno/doc-male-1.jpg&quot;),
+                        new DoctorSeed(&quot;Ps. Valeria Lucero Flores&quot;, &quot;/assets/rediseno/doc-female-1.jpg&quot;),
+                        new DoctorSeed(&quot;Ps. Andrea Paola Castañeda&quot;, &quot;/assets/rediseno/doc-female-2.jpg&quot;),
+                        new DoctorSeed(&quot;Ps. Mauricio Enrique Lozano&quot;, &quot;/assets/rediseno/doc-male-2.jpg&quot;),
+                        new DoctorSeed(&quot;Ps. Ximena Beatriz Salazar&quot;, &quot;/assets/rediseno/doc-female-3.jpg&quot;),
+                        new DoctorSeed(&quot;Ps. Alejandro Tomás Peña&quot;, &quot;/assets/rediseno/doc-male-3.jpg&quot;)
+                ),
+<span class="fc" id="L125">                List.of(</span>
+                        new DoctorSeed(&quot;Dra. Elena Patricia Torres&quot;, &quot;/assets/rediseno/doc-female-1.jpg&quot;),
+                        new DoctorSeed(&quot;Dr. Fernando José Aguilar&quot;, &quot;/assets/rediseno/doc-male-1.jpg&quot;),
+                        new DoctorSeed(&quot;Dra. Gabriela Sofía Huamán&quot;, &quot;/assets/rediseno/doc-female-2.jpg&quot;),
+                        new DoctorSeed(&quot;Dr. Ernesto Rafael Córdova&quot;, &quot;/assets/rediseno/doc-male-2.jpg&quot;),
+                        new DoctorSeed(&quot;Dra. Paola Cristina Medina&quot;, &quot;/assets/rediseno/doc-female-3.jpg&quot;),
+                        new DoctorSeed(&quot;Dr. Gonzalo Iván Ramírez&quot;, &quot;/assets/rediseno/doc-male-3.jpg&quot;)
+                ),
+<span class="fc" id="L133">                List.of(</span>
+                        new DoctorSeed(&quot;Dr. Roberto Antonio Ríos&quot;, &quot;/assets/rediseno/doc-male-1.jpg&quot;),
+                        new DoctorSeed(&quot;Dra. Claudia Verónica Silva&quot;, &quot;/assets/rediseno/doc-female-1.jpg&quot;),
+                        new DoctorSeed(&quot;Dr. Ricardo Manuel León&quot;, &quot;/assets/rediseno/doc-male-2.jpg&quot;),
+                        new DoctorSeed(&quot;Dra. Verónica Lucía Mendoza&quot;, &quot;/assets/rediseno/doc-female-2.jpg&quot;),
+                        new DoctorSeed(&quot;Dr. Héctor Darío Cárdenas&quot;, &quot;/assets/rediseno/doc-male-3.jpg&quot;),
+                        new DoctorSeed(&quot;Dra. Teresa Milagros Núñez&quot;, &quot;/assets/rediseno/doc-female-3.jpg&quot;)
+                )
         );
-<span class="nc" id="L96">        List&lt;Especialidad&gt; specialties = names.stream().map(this::asegurarEspecialidad).toList();</span>
-<span class="nc" id="L97">        List&lt;Doctor&gt; doctors = new ArrayList&lt;&gt;();</span>
-<span class="nc bnc" id="L98" title="All 2 branches missed.">        for (int i = 0; i &lt; specialties.size(); i++) {</span>
-<span class="nc" id="L99">            int index = i;</span>
-<span class="nc" id="L100">            String cmp = &quot;DEV-CMP-%04d&quot;.formatted(index + 1);</span>
-<span class="nc" id="L101">            Doctor doctor = doctorRepository.findByCmpIgnoreCase(cmp)</span>
-<span class="nc" id="L102">                    .orElseGet(() -&gt; new Doctor(doctorNames.get(index), cmp, Set.of(specialties.get(index))));</span>
-<span class="nc" id="L103">            doctor.actualizar(doctorNames.get(index), cmp, Set.of(specialties.get(index)));</span>
-<span class="nc" id="L104">            doctors.add(doctorRepository.save(doctor));</span>
+
+<span class="fc" id="L143">        List&lt;LocalTime&gt; morningHours = List.of(</span>
+<span class="fc" id="L144">                LocalTime.of(8, 0), LocalTime.of(9, 0), LocalTime.of(10, 0),</span>
+<span class="fc" id="L145">                LocalTime.of(11, 0), LocalTime.of(12, 0)</span>
+        );
+<span class="fc" id="L147">        List&lt;LocalTime&gt; afternoonHours = List.of(</span>
+<span class="fc" id="L148">                LocalTime.of(14, 0), LocalTime.of(15, 0), LocalTime.of(16, 0),</span>
+<span class="fc" id="L149">                LocalTime.of(17, 0), LocalTime.of(18, 0), LocalTime.of(19, 0)</span>
+        );
+<span class="fc" id="L151">        List&lt;LocalTime&gt; fullHours = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L152">        fullHours.addAll(morningHours);</span>
+<span class="fc" id="L153">        fullHours.addAll(afternoonHours);</span>
+
+<span class="fc" id="L155">        List&lt;Doctor&gt; doctors = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L156">        List&lt;List&lt;LocalTime&gt;&gt; doctorShiftHours = new ArrayList&lt;&gt;();</span>
+
+        // Mantener los 6 CMP base (0001-0006) para el primer médico de cada especialidad
+<span class="fc bfc" id="L159" title="All 2 branches covered.">        for (int specIdx = 0; specIdx &lt; specialties.size(); specIdx++) {</span>
+<span class="fc" id="L160">            String cmp = &quot;DEV-CMP-%04d&quot;.formatted(specIdx + 1);</span>
+<span class="fc" id="L161">            DoctorSeed seed = doctorsPerSpecialty.get(specIdx).get(0);</span>
+<span class="fc" id="L162">            Especialidad spec = specialties.get(specIdx);</span>
+<span class="fc" id="L163">            Doctor doctor = doctorRepository.findByCmpIgnoreCase(cmp)</span>
+<span class="fc" id="L164">                    .orElseGet(() -&gt; new Doctor(seed.name(), cmp, Set.of(spec)));</span>
+<span class="fc" id="L165">            doctor.actualizar(seed.name(), cmp, Set.of(spec));</span>
+<span class="fc" id="L166">            doctor.asignarImagen(seed.image());</span>
+<span class="fc" id="L167">            doctors.add(doctorRepository.save(doctor));</span>
+<span class="fc" id="L168">            doctorShiftHours.add(morningHours);</span>
         }
 
-<span class="nc" id="L107">        remapLegacySpecialties();</span>
-
-<span class="nc" id="L109">        LocalDate firstDay = LocalDate.now(clock).plusDays(1);</span>
-<span class="nc" id="L110">        List&lt;ServicioComplementario&gt; services = servicioRepository.findAllByOrderByNombreAsc();</span>
-<span class="nc bnc" id="L111" title="All 2 branches missed.">        for (int day = 0; day &lt; 7; day++) {</span>
-<span class="nc" id="L112">            LocalDate date = firstDay.plusDays(day);</span>
-<span class="nc bnc" id="L113" title="All 2 branches missed.">            for (Doctor doctor : doctors) {</span>
-<span class="nc bnc" id="L114" title="All 2 branches missed.">                for (LocalTime time : List.of(LocalTime.of(9, 0), LocalTime.of(10, 0))) {</span>
-<span class="nc bnc" id="L115" title="All 2 branches missed.">                    if (!horarioRepository.existsByDoctor_IdAndFechaAndHora(doctor.getId(), date, time)) {</span>
-<span class="nc" id="L116">                        horarioRepository.save(new Horario(doctor, date, time));</span>
-                    }
-<span class="nc" id="L118">                }</span>
-<span class="nc" id="L119">            }</span>
-<span class="nc bnc" id="L120" title="All 2 branches missed.">            for (ServicioComplementario service : services) {</span>
-<span class="nc bnc" id="L121" title="All 2 branches missed.">                for (LocalTime time : List.of(LocalTime.of(9, 0), LocalTime.of(10, 0))) {</span>
-<span class="nc bnc" id="L122" title="All 2 branches missed.">                    if (!horarioRepository.existsByServicioComplementario_IdAndFechaAndHora(</span>
-<span class="nc" id="L123">                            service.getId(), date, time)) {</span>
-<span class="nc" id="L124">                        horarioRepository.save(new Horario(service, date, time));</span>
-                    }
-<span class="nc" id="L126">                }</span>
-<span class="nc" id="L127">            }</span>
+        // Mantener 0007-0018 para el 2.º y 3.º médico de cada especialidad, y 0019-0036 para los 3 adicionales
+<span class="fc" id="L172">        int nextCmpIndex = 7;</span>
+<span class="fc bfc" id="L173" title="All 2 branches covered.">        for (int specIdx = 0; specIdx &lt; specialties.size(); specIdx++) {</span>
+<span class="fc" id="L174">            Especialidad spec = specialties.get(specIdx);</span>
+<span class="fc bfc" id="L175" title="All 2 branches covered.">            for (int tier = 1; tier &lt;= 2; tier++) {</span>
+<span class="fc" id="L176">                String cmp = &quot;DEV-CMP-%04d&quot;.formatted(nextCmpIndex++);</span>
+<span class="fc" id="L177">                DoctorSeed seed = doctorsPerSpecialty.get(specIdx).get(tier);</span>
+<span class="fc" id="L178">                Doctor doctor = doctorRepository.findByCmpIgnoreCase(cmp)</span>
+<span class="fc" id="L179">                        .orElseGet(() -&gt; new Doctor(seed.name(), cmp, Set.of(spec)));</span>
+<span class="fc" id="L180">                doctor.actualizar(seed.name(), cmp, Set.of(spec));</span>
+<span class="fc" id="L181">                doctor.asignarImagen(seed.image());</span>
+<span class="fc" id="L182">                doctors.add(doctorRepository.save(doctor));</span>
+<span class="fc bfc" id="L183" title="All 2 branches covered.">                doctorShiftHours.add(tier == 1 ? afternoonHours : fullHours);</span>
+            }
         }
-<span class="nc" id="L129">    }</span>
+<span class="fc bfc" id="L186" title="All 2 branches covered.">        for (int specIdx = 0; specIdx &lt; specialties.size(); specIdx++) {</span>
+<span class="fc" id="L187">            Especialidad spec = specialties.get(specIdx);</span>
+<span class="fc bfc" id="L188" title="All 2 branches covered.">            for (int tier = 3; tier &lt; 6; tier++) {</span>
+<span class="fc" id="L189">                String cmp = &quot;DEV-CMP-%04d&quot;.formatted(nextCmpIndex++);</span>
+<span class="fc" id="L190">                DoctorSeed seed = doctorsPerSpecialty.get(specIdx).get(tier);</span>
+<span class="fc" id="L191">                Doctor doctor = doctorRepository.findByCmpIgnoreCase(cmp)</span>
+<span class="fc" id="L192">                        .orElseGet(() -&gt; new Doctor(seed.name(), cmp, Set.of(spec)));</span>
+<span class="fc" id="L193">                doctor.actualizar(seed.name(), cmp, Set.of(spec));</span>
+<span class="fc" id="L194">                doctor.asignarImagen(seed.image());</span>
+<span class="fc" id="L195">                doctors.add(doctorRepository.save(doctor));</span>
+<span class="fc bfc" id="L196" title="All 4 branches covered.">                doctorShiftHours.add(tier == 3 ? morningHours : (tier == 4 ? afternoonHours : fullHours));</span>
+            }
+        }
+
+<span class="fc" id="L200">        remapLegacySpecialties();</span>
+
+<span class="fc" id="L202">        LocalDate firstDay = LocalDate.now(clock).plusDays(1);</span>
+<span class="fc" id="L203">        LocalDate lastDay = firstDay.plusDays(6);</span>
+<span class="fc" id="L204">        List&lt;ServicioComplementario&gt; services = servicioRepository.findAllByOrderByNombreAsc();</span>
+<span class="fc" id="L205">        List&lt;Horario&gt; existingWeek = horarioRepository.findAllByFechaBetweenOrderByFechaAscHoraAsc(firstDay, lastDay);</span>
+<span class="fc" id="L206">        Set&lt;String&gt; existingKeys = new HashSet&lt;&gt;();</span>
+<span class="pc bpc" id="L207" title="1 of 2 branches missed.">        for (Horario h : existingWeek) {</span>
+<span class="nc bnc" id="L208" title="All 2 branches missed.">            if (h.getDoctor() != null) {</span>
+<span class="nc" id="L209">                existingKeys.add(&quot;D:&quot; + h.getDoctor().getId() + &quot;:&quot; + h.getFecha() + &quot;:&quot; + h.getHora());</span>
+<span class="nc bnc" id="L210" title="All 2 branches missed.">            } else if (h.getServicioComplementario() != null) {</span>
+<span class="nc" id="L211">                existingKeys.add(&quot;S:&quot; + h.getServicioComplementario().getId() + &quot;:&quot; + h.getFecha() + &quot;:&quot; + h.getHora());</span>
+            }
+<span class="nc" id="L213">        }</span>
+
+<span class="fc" id="L215">        List&lt;Horario&gt; pendingSchedules = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L216" title="All 2 branches covered.">        for (int day = 0; day &lt; 7; day++) {</span>
+<span class="fc" id="L217">            LocalDate date = firstDay.plusDays(day);</span>
+<span class="fc bfc" id="L218" title="All 2 branches covered.">            if (date.getDayOfWeek() == DayOfWeek.SUNDAY) continue;</span>
+<span class="fc bfc" id="L219" title="All 2 branches covered.">            for (int d = 0; d &lt; doctors.size(); d++) {</span>
+<span class="fc" id="L220">                Doctor doctor = doctors.get(d);</span>
+<span class="fc bfc" id="L221" title="All 2 branches covered.">                for (LocalTime time : doctorShiftHours.get(d)) {</span>
+<span class="fc" id="L222">                    String key = &quot;D:&quot; + doctor.getId() + &quot;:&quot; + date + &quot;:&quot; + time;</span>
+<span class="pc bpc" id="L223" title="1 of 2 branches missed.">                    if (!existingKeys.contains(key)) {</span>
+<span class="fc" id="L224">                        pendingSchedules.add(new Horario(doctor, date, time));</span>
+                    }
+<span class="fc" id="L226">                }</span>
+            }
+<span class="fc bfc" id="L228" title="All 2 branches covered.">            for (ServicioComplementario service : services) {</span>
+<span class="fc bfc" id="L229" title="All 2 branches covered.">                for (LocalTime time : fullHours) {</span>
+<span class="fc" id="L230">                    String key = &quot;S:&quot; + service.getId() + &quot;:&quot; + date + &quot;:&quot; + time;</span>
+<span class="pc bpc" id="L231" title="1 of 2 branches missed.">                    if (!existingKeys.contains(key)) {</span>
+<span class="fc" id="L232">                        pendingSchedules.add(new Horario(service, date, time));</span>
+                    }
+<span class="fc" id="L234">                }</span>
+<span class="fc" id="L235">            }</span>
+        }
+<span class="pc bpc" id="L237" title="1 of 2 branches missed.">        if (!pendingSchedules.isEmpty()) {</span>
+<span class="fc" id="L238">            horarioRepository.saveAll(pendingSchedules);</span>
+        }
+<span class="fc" id="L240">    }</span>
 
     private void seedDemoAccountsIfConfigured() {
-<span class="nc bnc" id="L132" title="All 6 branches missed.">        boolean anyPassword = !adminPassword.isBlank() || !receptionistPassword.isBlank() || !patientPassword.isBlank();</span>
-<span class="nc bnc" id="L133" title="All 6 branches missed.">        boolean allPasswords = !adminPassword.isBlank() &amp;&amp; !receptionistPassword.isBlank() &amp;&amp; !patientPassword.isBlank();</span>
-<span class="nc bnc" id="L134" title="All 4 branches missed.">        if (anyPassword &amp;&amp; !allPasswords) {</span>
-<span class="nc" id="L135">            throw new IllegalStateException(&quot;Defina las tres variables SIGESMED_DEV_*_PASSWORD o ninguna.&quot;);</span>
+<span class="pc bpc" id="L243" title="3 of 4 branches missed.">        boolean anyPassword = !adminPassword.isBlank() || !receptionistPassword.isBlank();</span>
+<span class="pc bpc" id="L244" title="2 of 4 branches missed.">        boolean allPasswords = !adminPassword.isBlank() &amp;&amp; !receptionistPassword.isBlank();</span>
+<span class="pc bpc" id="L245" title="2 of 4 branches missed.">        if (anyPassword &amp;&amp; !allPasswords) {</span>
+<span class="nc" id="L246">            throw new IllegalStateException(&quot;Defina SIGESMED_DEV_ADMIN_PASSWORD y SIGESMED_DEV_RECEPCIONISTA_PASSWORD o ninguna.&quot;);</span>
         }
 
-<span class="nc bnc" id="L138" title="All 2 branches missed.">        boolean allAccountsExist = usuarioRepository.findByDni(&quot;90000001&quot;).isPresent()</span>
-<span class="nc bnc" id="L139" title="All 2 branches missed.">                &amp;&amp; usuarioRepository.findByDni(&quot;90000002&quot;).isPresent()</span>
-<span class="nc bnc" id="L140" title="All 2 branches missed.">                &amp;&amp; usuarioRepository.findByDni(&quot;90000003&quot;).isPresent();</span>
-<span class="nc bnc" id="L141" title="All 4 branches missed.">        if (!allPasswords &amp;&amp; !allAccountsExist) return;</span>
+<span class="pc bpc" id="L249" title="1 of 2 branches missed.">        boolean staffAccountsExist = usuarioRepository.findByDni(&quot;74829105&quot;).isPresent()</span>
+<span class="pc bpc" id="L250" title="1 of 2 branches missed.">                &amp;&amp; usuarioRepository.findByDni(&quot;48291637&quot;).isPresent();</span>
+<span class="pc bpc" id="L251" title="3 of 4 branches missed.">        if (!allPasswords &amp;&amp; !staffAccountsExist) return;</span>
 
-<span class="nc" id="L143">        asegurarCuenta(&quot;90000001&quot;, RolUsuario.ADMINISTRADOR, adminPassword, &quot;SIGESMED_DEV_ADMIN_PASSWORD&quot;);</span>
-<span class="nc" id="L144">        asegurarCuenta(&quot;90000002&quot;, RolUsuario.RECEPCIONISTA, receptionistPassword,</span>
+<span class="fc" id="L253">        asegurarCuenta(&quot;74829105&quot;, RolUsuario.ADMINISTRADOR, adminPassword, &quot;SIGESMED_DEV_ADMIN_PASSWORD&quot;);</span>
+<span class="fc" id="L254">        asegurarCuenta(&quot;48291637&quot;, RolUsuario.RECEPCIONISTA, receptionistPassword,</span>
                 &quot;SIGESMED_DEV_RECEPCIONISTA_PASSWORD&quot;);
-<span class="nc" id="L146">        asegurarCuenta(&quot;90000003&quot;, RolUsuario.PACIENTE, patientPassword, &quot;SIGESMED_DEV_PACIENTE_PASSWORD&quot;);</span>
 
-<span class="nc" id="L148">        Usuario admin = usuarioRepository.findByDni(&quot;90000001&quot;).orElseThrow();</span>
-<span class="nc" id="L149">        administradorRepository.findByUsuario_Id(admin.getId())</span>
-<span class="nc" id="L150">                .orElseGet(() -&gt; administradorRepository.save(new Administrador(admin, &quot;90000001&quot;, &quot;admin@example.test&quot;)));</span>
-<span class="nc" id="L151">        Usuario receptionist = usuarioRepository.findByDni(&quot;90000002&quot;).orElseThrow();</span>
-<span class="nc" id="L152">        recepcionistaRepository.findByUsuario_Id(receptionist.getId())</span>
-<span class="nc" id="L153">                .orElseGet(() -&gt; recepcionistaRepository.save(new Recepcionista(receptionist, &quot;Rosa&quot;, &quot;Recepción&quot;, &quot;Demo&quot;,</span>
-                        &quot;90000002&quot;, &quot;recepcion@example.test&quot;)));
-<span class="nc" id="L155">        Usuario patientUser = usuarioRepository.findByDni(&quot;90000003&quot;).orElseThrow();</span>
-<span class="nc" id="L156">        pacienteRepository.findByUsuario_Id(patientUser.getId())</span>
-<span class="nc" id="L157">                .orElseGet(() -&gt; pacienteRepository.save(new Paciente(patientUser, &quot;Paciente&quot;, &quot;Prueba&quot;, &quot;Demo&quot;, &quot;90000003&quot;,</span>
-<span class="nc" id="L158">                        LocalDate.of(2000, 1, 1), &quot;paciente@example.test&quot;)));</span>
-<span class="nc" id="L159">    }</span>
+<span class="fc" id="L257">        Usuario admin = usuarioRepository.findByDni(&quot;74829105&quot;).orElseThrow();</span>
+<span class="fc" id="L258">        administradorRepository.findByUsuario_Id(admin.getId())</span>
+<span class="fc" id="L259">                .orElseGet(() -&gt; administradorRepository.save(new Administrador(admin, &quot;74829105&quot;, &quot;admin@policlinico.pe&quot;)));</span>
+<span class="fc" id="L260">        Usuario receptionist = usuarioRepository.findByDni(&quot;48291637&quot;).orElseThrow();</span>
+<span class="fc" id="L261">        recepcionistaRepository.findByUsuario_Id(receptionist.getId())</span>
+<span class="fc" id="L262">                .orElseGet(() -&gt; recepcionistaRepository.save(new Recepcionista(receptionist, &quot;Rosa&quot;, &quot;Mendoza&quot;, &quot;Díaz&quot;,</span>
+                        &quot;48291637&quot;, &quot;recep@policlinico.pe&quot;)));
+
+        // Vincular cuenta de acceso para Dra. Carmen Rosa Salazar (Portal del Médico)
+<span class="fc" id="L266">        doctorRepository.findByCmpIgnoreCase(&quot;DEV-CMP-0001&quot;).ifPresent(doc -&gt; {</span>
+<span class="nc bnc" id="L267" title="All 4 branches missed.">            if (doc.getUsuario() == null &amp;&amp; usuarioRepository.findByDni(&quot;62948173&quot;).isEmpty()) {</span>
+<span class="nc" id="L268">                Usuario docUser = usuarioRepository.save(</span>
+<span class="nc" id="L269">                        new Usuario(&quot;62948173&quot;, passwordEncoder.encode(&quot;doc123&quot;), RolUsuario.DOCTOR));</span>
+<span class="nc" id="L270">                doc.vincularUsuario(docUser, &quot;carmen.salazar@policlinico.pe&quot;);</span>
+<span class="nc" id="L271">                doctorRepository.save(doc);</span>
+            }
+<span class="nc" id="L273">        });</span>
+<span class="fc" id="L274">    }</span>
 
     private Usuario asegurarCuenta(String dni, RolUsuario rol, String password, String variable) {
-<span class="nc" id="L162">        Optional&lt;Usuario&gt; existing = usuarioRepository.findByDni(dni);</span>
-<span class="nc bnc" id="L163" title="All 2 branches missed.">        if (existing.isPresent()) {</span>
-<span class="nc bnc" id="L164" title="All 4 branches missed.">            if (password != null &amp;&amp; !password.isBlank()) {</span>
-<span class="nc" id="L165">                Usuario u = existing.get();</span>
-<span class="nc" id="L166">                u.setPasswordHash(passwordEncoder.encode(password));</span>
-<span class="nc" id="L167">                return usuarioRepository.save(u);</span>
+<span class="fc" id="L277">        Optional&lt;Usuario&gt; existing = usuarioRepository.findByDni(dni);</span>
+<span class="pc bpc" id="L278" title="1 of 2 branches missed.">        if (existing.isPresent()) {</span>
+<span class="pc bpc" id="L279" title="2 of 4 branches missed.">            if (password != null &amp;&amp; !password.isBlank()) {</span>
+<span class="fc" id="L280">                Usuario u = existing.get();</span>
+<span class="fc" id="L281">                u.setPasswordHash(passwordEncoder.encode(password));</span>
+<span class="fc" id="L282">                return usuarioRepository.save(u);</span>
             }
-<span class="nc" id="L169">            return existing.get();</span>
+<span class="nc" id="L284">            return existing.get();</span>
         }
-<span class="nc" id="L171">        requirePassword(password, variable);</span>
-<span class="nc" id="L172">        return usuarioRepository.save(new Usuario(dni, passwordEncoder.encode(password), rol));</span>
+<span class="nc" id="L286">        requirePassword(password, variable);</span>
+<span class="nc" id="L287">        return usuarioRepository.save(new Usuario(dni, passwordEncoder.encode(password), rol));</span>
     }
 
     private Especialidad asegurarEspecialidad(String nombre) {
-<span class="nc" id="L176">        return especialidadRepository.findByNombreIgnoreCase(nombre)</span>
-<span class="nc" id="L177">                .orElseGet(() -&gt; especialidadRepository.save(new Especialidad(nombre)));</span>
+<span class="fc" id="L291">        return especialidadRepository.findByNombreIgnoreCase(nombre)</span>
+<span class="pc" id="L292">                .orElseGet(() -&gt; especialidadRepository.save(new Especialidad(nombre)));</span>
     }
 
     private void remapLegacySpecialties() {
-<span class="nc" id="L181">        remapLegacySpecialty(&quot;Pediatría&quot;, &quot;Pediatría general&quot;);</span>
-<span class="nc" id="L182">        remapLegacySpecialty(&quot;Medicina General&quot;, &quot;Medicina familiar&quot;);</span>
-<span class="nc" id="L183">        remapLegacySpecialty(&quot;Odontología&quot;, &quot;Odontología pediátrica&quot;);</span>
+<span class="fc" id="L296">        remapLegacySpecialty(&quot;Pediatría&quot;, &quot;Pediatría general&quot;);</span>
+<span class="fc" id="L297">        remapLegacySpecialty(&quot;Medicina General&quot;, &quot;Medicina familiar&quot;);</span>
+<span class="fc" id="L298">        remapLegacySpecialty(&quot;Odontología&quot;, &quot;Odontología pediátrica&quot;);</span>
 
-<span class="nc" id="L185">        List&lt;String&gt; toClean = List.of(&quot;Cardiología&quot;, &quot;Medicina Interna&quot;, &quot;Traumatología&quot;,</span>
+<span class="fc" id="L300">        List&lt;String&gt; toClean = List.of(&quot;Cardiología&quot;, &quot;Medicina Interna&quot;, &quot;Traumatología&quot;,</span>
                 &quot;Pediatría&quot;, &quot;Medicina General&quot;, &quot;Odontología&quot;);
-<span class="nc bnc" id="L187" title="All 2 branches missed.">        for (String legacy : toClean) {</span>
-<span class="nc" id="L188">            especialidadRepository.findByNombreIgnoreCase(legacy).ifPresent(oldSpecialty -&gt; {</span>
-<span class="nc bnc" id="L189" title="All 2 branches missed.">                if (!doctorRepository.existsByEspecialidades_Id(oldSpecialty.getId())</span>
-<span class="nc bnc" id="L190" title="All 2 branches missed.">                        &amp;&amp; !citaRepository.existsByEspecialidad_Id(oldSpecialty.getId())) {</span>
-<span class="nc" id="L191">                    especialidadRepository.delete(oldSpecialty);</span>
+<span class="fc bfc" id="L302" title="All 2 branches covered.">        for (String legacy : toClean) {</span>
+<span class="fc" id="L303">            especialidadRepository.findByNombreIgnoreCase(legacy).ifPresent(oldSpecialty -&gt; {</span>
+<span class="pc bpc" id="L304" title="1 of 2 branches missed.">                if (!doctorRepository.existsByEspecialidades_Id(oldSpecialty.getId())</span>
+<span class="pc bpc" id="L305" title="1 of 2 branches missed.">                        &amp;&amp; !citaRepository.existsByEspecialidad_Id(oldSpecialty.getId())) {</span>
+<span class="fc" id="L306">                    especialidadRepository.delete(oldSpecialty);</span>
                 }
-<span class="nc" id="L193">            });</span>
-<span class="nc" id="L194">        }</span>
-<span class="nc" id="L195">    }</span>
+<span class="fc" id="L308">            });</span>
+<span class="fc" id="L309">        }</span>
+<span class="fc" id="L310">    }</span>
 
     private void remapLegacySpecialty(String legacyName, String officialName) {
-<span class="nc" id="L198">        especialidadRepository.findByNombreIgnoreCase(legacyName).ifPresent(oldSpecialty -&gt; {</span>
-<span class="nc" id="L199">            Especialidad target = asegurarEspecialidad(officialName);</span>
-<span class="nc" id="L200">            List&lt;Cita&gt; citas = citaRepository.findAll().stream()</span>
-<span class="nc bnc" id="L201" title="All 4 branches missed.">                    .filter(c -&gt; c.getEspecialidad() != null &amp;&amp; c.getEspecialidad().getId().equals(oldSpecialty.getId()))</span>
-<span class="nc" id="L202">                    .toList();</span>
-<span class="nc bnc" id="L203" title="All 2 branches missed.">            for (Cita c : citas) {</span>
-<span class="nc" id="L204">                c.setEspecialidad(target);</span>
-<span class="nc" id="L205">                citaRepository.save(c);</span>
-<span class="nc" id="L206">            }</span>
-<span class="nc bnc" id="L207" title="All 2 branches missed.">            if (!doctorRepository.existsByEspecialidades_Id(oldSpecialty.getId())) {</span>
-<span class="nc" id="L208">                especialidadRepository.delete(oldSpecialty);</span>
+<span class="fc" id="L313">        especialidadRepository.findByNombreIgnoreCase(legacyName).ifPresent(oldSpecialty -&gt; {</span>
+<span class="fc" id="L314">            Especialidad target = asegurarEspecialidad(officialName);</span>
+<span class="fc" id="L315">            List&lt;Cita&gt; citas = citaRepository.findAll().stream()</span>
+<span class="pc bnc" id="L316" title="All 4 branches missed.">                    .filter(c -&gt; c.getEspecialidad() != null &amp;&amp; c.getEspecialidad().getId().equals(oldSpecialty.getId()))</span>
+<span class="fc" id="L317">                    .collect(Collectors.toList());</span>
+<span class="pc bpc" id="L318" title="1 of 2 branches missed.">            for (Cita c : citas) {</span>
+<span class="nc" id="L319">                c.setEspecialidad(target);</span>
+<span class="nc" id="L320">                citaRepository.save(c);</span>
+<span class="nc" id="L321">            }</span>
+<span class="pc bpc" id="L322" title="1 of 2 branches missed.">            if (!doctorRepository.existsByEspecialidades_Id(oldSpecialty.getId())) {</span>
+<span class="fc" id="L323">                especialidadRepository.delete(oldSpecialty);</span>
             }
-<span class="nc" id="L210">        });</span>
-<span class="nc" id="L211">    }</span>
+<span class="fc" id="L325">        });</span>
+<span class="fc" id="L326">    }</span>
 
     private void requirePassword(String password, String variable) {
-<span class="nc bnc" id="L214" title="All 4 branches missed.">        if (password == null || password.isBlank()) {</span>
-<span class="nc" id="L215">            throw new IllegalStateException(&quot;Defina &quot; + variable + &quot; para activar datos de desarrollo&quot;);</span>
+<span class="nc bnc" id="L329" title="All 4 branches missed.">        if (password == null || password.isBlank()) {</span>
+<span class="nc" id="L330">            throw new IllegalStateException(&quot;Defina &quot; + variable + &quot; para activar datos de desarrollo&quot;);</span>
         }
-<span class="nc" id="L217">    }</span>
+<span class="nc" id="L332">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

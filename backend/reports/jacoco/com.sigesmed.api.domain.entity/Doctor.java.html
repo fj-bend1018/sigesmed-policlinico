@@ -12,6 +12,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.JoinTable;
 import jakarta.persistence.ManyToMany;
+import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 
 @Entity
@@ -19,31 +20,43 @@ import jakarta.persistence.Table;
 public class Doctor {
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+    @OneToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = &quot;usuario_id&quot;, unique = true)
+    private Usuario usuario;
     @Column(nullable = false, length = 160) private String nombre;
     @Column(nullable = false, unique = true, length = 40) private String cmp;
+    @Column(unique = true, length = 254) private String correo;
     @Column(length = 500) private String imagen;
-<span class="fc" id="L25">    @Column(nullable = false, length = 10) private String estado = &quot;ACTIVO&quot;;</span>
-<span class="fc" id="L26">    @ManyToMany(fetch = FetchType.LAZY)</span>
+<span class="pc" id="L30">    @Column(nullable = false, length = 10) private String estado = &quot;ACTIVO&quot;;</span>
+<span class="pc" id="L31">    @ManyToMany(fetch = FetchType.LAZY)</span>
     @JoinTable(name = &quot;doctor_especialidad&quot;,
             joinColumns = @JoinColumn(name = &quot;doctor_id&quot;),
             inverseJoinColumns = @JoinColumn(name = &quot;especialidad_id&quot;))
     private Set&lt;Especialidad&gt; especialidades = new HashSet&lt;&gt;();
 
-<span class="fc" id="L32">    protected Doctor() { }</span>
-<span class="fc" id="L33">    public Doctor(String nombre, String cmp, Set&lt;Especialidad&gt; especialidades) {</span>
-<span class="fc" id="L34">        this.nombre = nombre; this.cmp = cmp; this.especialidades = new HashSet&lt;&gt;(especialidades);</span>
-<span class="fc" id="L35">    }</span>
-<span class="fc" id="L36">    public Long getId() { return id; }</span>
-<span class="fc" id="L37">    public String getNombre() { return nombre; }</span>
-<span class="fc" id="L38">    public String getCmp() { return cmp; }</span>
-<span class="fc" id="L39">    public String getEstado() { return estado; }</span>
-<span class="fc" id="L40">    public Set&lt;Especialidad&gt; getEspecialidades() { return especialidades; }</span>
-<span class="nc" id="L41">    public String getImagen() { return imagen; }</span>
+<span class="nc" id="L37">    protected Doctor() { }</span>
+<span class="fc" id="L38">    public Doctor(String nombre, String cmp, Set&lt;Especialidad&gt; especialidades) {</span>
+<span class="fc" id="L39">        this.nombre = nombre; this.cmp = cmp; this.especialidades = new HashSet&lt;&gt;(especialidades);</span>
+<span class="fc" id="L40">    }</span>
+<span class="fc" id="L41">    public Long getId() { return id; }</span>
+<span class="fc" id="L42">    public Usuario getUsuario() { return usuario; }</span>
+<span class="fc" id="L43">    public String getNombre() { return nombre; }</span>
+<span class="fc" id="L44">    public String getCmp() { return cmp; }</span>
+<span class="fc" id="L45">    public String getCorreo() { return correo; }</span>
+<span class="fc" id="L46">    public String getEstado() { return estado; }</span>
+<span class="fc" id="L47">    public Set&lt;Especialidad&gt; getEspecialidades() { return especialidades; }</span>
+<span class="fc" id="L48">    public String getImagen() { return imagen; }</span>
+    public void vincularUsuario(Usuario usuario, String correo) {
+<span class="fc" id="L50">        this.usuario = usuario;</span>
+<span class="fc" id="L51">        this.correo = correo;</span>
+<span class="fc" id="L52">    }</span>
+<span class="fc" id="L53">    public void actualizarCorreo(String correo) { this.correo = correo; }</span>
     public void actualizar(String nombre, String cmp, Set&lt;Especialidad&gt; especialidades) {
-<span class="fc" id="L43">        this.nombre = nombre;</span>
-<span class="fc" id="L44">        this.cmp = cmp;</span>
-<span class="fc" id="L45">        this.especialidades = new HashSet&lt;&gt;(especialidades);</span>
-<span class="fc" id="L46">    }</span>
-<span class="fc" id="L47">    public void cambiarEstado(String estado) { this.estado = estado; }</span>
+<span class="fc" id="L55">        this.nombre = nombre;</span>
+<span class="fc" id="L56">        this.cmp = cmp;</span>
+<span class="fc" id="L57">        this.especialidades = new HashSet&lt;&gt;(especialidades);</span>
+<span class="fc" id="L58">    }</span>
+<span class="fc" id="L59">    public void asignarImagen(String imagen) { this.imagen = imagen; }</span>
+<span class="fc" id="L60">    public void cambiarEstado(String estado) { this.estado = estado; }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

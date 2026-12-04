@@ -16,5 +16,11 @@ import jakarta.validation.constraints.Size;
         @NotBlank @Pattern(regexp = &quot;^[0-9]{8}$&quot;, message = &quot;El DNI debe tener 8 dígitos numéricos&quot;) String dni,
         @NotNull @Past LocalDate fechaNacimiento,
         @NotBlank @Email @Size(max = 254) String correo,
-        @NotBlank @Size(max = 72, message = &quot;La contraseña excede el máximo admitido por BCrypt&quot;) String clave) { }
+        @NotBlank @Size(max = 18, message = &quot;La contraseña no puede superar los 18 caracteres&quot;) String clave,
+        @Pattern(regexp = &quot;^$|^[0-9]{9}$&quot;, message = &quot;El celular debe tener 9 dígitos numéricos&quot;) String celular) {
+    public RegistroPacienteRequest(String nombre, String apellidoPaterno, String apellidoMaterno,
+            String dni, LocalDate fechaNacimiento, String correo, String clave) {
+<span class="fc" id="L23">        this(nombre, apellidoPaterno, apellidoMaterno, dni, fechaNacimiento, correo, clave, null);</span>
+<span class="fc" id="L24">    }</span>
+}
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

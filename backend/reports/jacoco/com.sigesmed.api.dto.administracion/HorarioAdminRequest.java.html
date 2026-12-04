@@ -11,7 +11,7 @@ import jakarta.validation.constraints.AssertTrue;
         @NotNull LocalDate fecha, @NotNull LocalTime hora) {
     @AssertTrue(message = &quot;Selecciona un médico o un servicio complementario, no ambos&quot;)
     public boolean isRecursoValido() {
-<span class="nc bnc" id="L14" title="All 6 branches missed.">        return (doctorId == null) != (servicioId == null);</span>
+<span class="pc bpc" id="L14" title="3 of 6 branches missed.">        return (doctorId == null) != (servicioId == null);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

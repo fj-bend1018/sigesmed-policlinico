@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DoctorClinicoController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">sigesmed-api</a> &gt; <a href="index.source.html" class="el_package">com.sigesmed.api.controller</a> &gt; <span class="el_source">DoctorClinicoController.java</span></div><h1>DoctorClinicoController.java</h1><pre class="source lang-java linenums">package com.sigesmed.api.controller;
+
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.Map;
+
+import com.sigesmed.api.domain.entity.*;
+import com.sigesmed.api.domain.enums.EstadoCita;
+import com.sigesmed.api.repository.*;
+import com.sigesmed.api.security.UsuarioPrincipal;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
+
+@RestController
+@RequestMapping(&quot;/api/v1/doctor&quot;)
+public class DoctorClinicoController {
+    private final ConsultaClinicaRepository consultaRepo;
+    private final RecetaRepository recetaRepo;
+    private final MedicamentoRepository medRepo;
+    private final CitaRepository citaRepo;
+    private final DoctorRepository doctorRepo;
+
+    public DoctorClinicoController(ConsultaClinicaRepository consultaRepo, RecetaRepository recetaRepo,
+<span class="fc" id="L27">            MedicamentoRepository medRepo, CitaRepository citaRepo, DoctorRepository doctorRepo) {</span>
+<span class="fc" id="L28">        this.consultaRepo = consultaRepo;</span>
+<span class="fc" id="L29">        this.recetaRepo = recetaRepo;</span>
+<span class="fc" id="L30">        this.medRepo = medRepo;</span>
+<span class="fc" id="L31">        this.citaRepo = citaRepo;</span>
+<span class="fc" id="L32">        this.doctorRepo = doctorRepo;</span>
+<span class="fc" id="L33">    }</span>
+
+<span class="fc" id="L35">    public record FichaInput(String motivoConsulta, String notasClinicas, String diagnostico, boolean finalizar) { }</span>
+<span class="fc" id="L36">    public record ItemInput(Long medicamentoId, String nombreMedicamento, String rxcui, String dosis, String frecuencia, String duracion, String indicaciones) { }</span>
+<span class="fc" id="L37">    public record RecetaInput(Long citaId, String diagnostico, String indicacionesGenerales, String estado, List&lt;ItemInput&gt; items) { }</span>
+
+    @GetMapping(&quot;/consultas/{citaId}&quot;)
+    @Transactional(readOnly = true)
+    public Map&lt;String, Object&gt; verFicha(@PathVariable Long citaId, @AuthenticationPrincipal UsuarioPrincipal u) {
+<span class="fc" id="L42">        Doctor doc = obtenerDoctorAutenticado(u);</span>
+<span class="fc" id="L43">        Cita c = obtenerCitaPropia(citaId, doc);</span>
+<span class="fc" id="L44">        ConsultaClinica f = consultaRepo.findByCita_Id(citaId).orElse(null);</span>
+<span class="fc" id="L45">        return Map.of(</span>
+<span class="fc" id="L46">                &quot;citaId&quot;, c.getId(),</span>
+<span class="fc" id="L47">                &quot;paciente&quot;, c.getPaciente().getNombre() + &quot; &quot; + c.getPaciente().getApellidoPaterno(),</span>
+<span class="fc" id="L48">                &quot;dni&quot;, c.getPaciente().getDni(),</span>
+<span class="pc bpc" id="L49" title="1 of 4 branches missed.">                &quot;motivoConsulta&quot;, f != null &amp;&amp; f.getMotivoConsulta() != null ? f.getMotivoConsulta() : &quot;&quot;,</span>
+<span class="pc bpc" id="L50" title="1 of 4 branches missed.">                &quot;notasClinicas&quot;, f != null &amp;&amp; f.getNotasClinicas() != null ? f.getNotasClinicas() : &quot;&quot;,</span>
+<span class="pc bpc" id="L51" title="1 of 6 branches missed.">                &quot;diagnostico&quot;, f != null &amp;&amp; f.getDiagnostico() != null ? f.getDiagnostico() : &quot;&quot;,</span>
+<span class="pc bpc" id="L52" title="1 of 2 branches missed.">                &quot;finalizada&quot;, f != null &amp;&amp; f.isFinalizada()</span>
+        );
+    }
+
+    @PutMapping(&quot;/consultas/{citaId}&quot;)
+    @Transactional
+    public Map&lt;String, Object&gt; guardarFicha(@PathVariable Long citaId, @RequestBody FichaInput in,
+            @AuthenticationPrincipal UsuarioPrincipal u) {
+<span class="fc" id="L60">        Doctor doc = obtenerDoctorAutenticado(u);</span>
+<span class="fc" id="L61">        Cita c = obtenerCitaPropia(citaId, doc);</span>
+<span class="fc" id="L62">        ConsultaClinica f = consultaRepo.findByCita_Id(citaId).orElseGet(() -&gt; new ConsultaClinica(c));</span>
+<span class="fc" id="L63">        f.setMotivoConsulta(in.motivoConsulta());</span>
+<span class="fc" id="L64">        f.setNotasClinicas(in.notasClinicas());</span>
+<span class="fc" id="L65">        f.setDiagnostico(in.diagnostico());</span>
+<span class="fc" id="L66">        f.setFinalizada(in.finalizar());</span>
+<span class="fc" id="L67">        f.setActualizadoEn(OffsetDateTime.now());</span>
+<span class="fc" id="L68">        consultaRepo.save(f);</span>
+<span class="fc bfc" id="L69" title="All 2 branches covered.">        if (in.finalizar()) {</span>
+<span class="fc" id="L70">            c.setEstado(EstadoCita.ATENDIDA);</span>
+<span class="fc" id="L71">            citaRepo.save(c);</span>
+        }
+<span class="fc" id="L73">        return Map.of(&quot;citaId&quot;, c.getId(), &quot;finalizada&quot;, f.isFinalizada());</span>
+    }
+
+    @GetMapping(&quot;/medicamentos-stock&quot;)
+    public List&lt;Medicamento&gt; stockPoli() {
+<span class="fc" id="L78">        return medRepo.findAllByOrderByNombreAsc();</span>
+    }
+
+    @PostMapping(&quot;/recetas&quot;)
+    @Transactional
+    public Map&lt;String, Object&gt; emitir(@RequestBody RecetaInput in, @AuthenticationPrincipal UsuarioPrincipal u) {
+<span class="fc" id="L84">        Doctor doc = obtenerDoctorAutenticado(u);</span>
+<span class="pc bpc" id="L85" title="2 of 4 branches missed.">        if (in == null || in.citaId() == null) {</span>
+<span class="nc" id="L86">            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;Debe indicar la cita asociada a la receta.&quot;);</span>
+        }
+<span class="pc bpc" id="L88" title="1 of 4 branches missed.">        if (in.items() == null || in.items().isEmpty()) {</span>
+<span class="fc" id="L89">            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;La receta debe incluir al menos un medicamento.&quot;);</span>
+        }
+<span class="fc" id="L91">        Cita c = obtenerCitaPropia(in.citaId(), doc);</span>
+<span class="fc" id="L92">        Receta r = new Receta(c, doc, c.getPaciente(), in.diagnostico(), in.indicacionesGenerales(), in.estado());</span>
+<span class="fc bfc" id="L93" title="All 2 branches covered.">        for (ItemInput it : in.items()) {</span>
+<span class="fc bfc" id="L94" title="All 2 branches covered.">            Medicamento m = it.medicamentoId() != null ? medRepo.findById(it.medicamentoId()).orElse(null) : null;</span>
+<span class="fc" id="L95">            r.addItem(new RecetaItem(m, it.nombreMedicamento(), it.rxcui(), it.dosis(), it.frecuencia(), it.duracion(), it.indicaciones()));</span>
+<span class="fc" id="L96">        }</span>
+<span class="fc" id="L97">        Receta saved = recetaRepo.save(r);</span>
+<span class="fc" id="L98">        return Map.of(&quot;id&quot;, saved.getId(), &quot;estado&quot;, saved.getEstado());</span>
+    }
+
+    private Doctor obtenerDoctorAutenticado(UsuarioPrincipal u) {
+<span class="pc bpc" id="L102" title="1 of 2 branches missed.">        if (u == null) {</span>
+<span class="nc" id="L103">            throw new ResponseStatusException(HttpStatus.FORBIDDEN, &quot;Acceso denegado.&quot;);</span>
+        }
+<span class="fc" id="L105">        return doctorRepo.findByUsuario_Id(u.getId())</span>
+<span class="pc" id="L106">                .orElseThrow(() -&gt; new ResponseStatusException(HttpStatus.FORBIDDEN, &quot;Perfil de médico no vinculado.&quot;));</span>
+    }
+
+    private Cita obtenerCitaPropia(Long citaId, Doctor doc) {
+<span class="fc" id="L110">        Cita c = citaRepo.findById(citaId)</span>
+<span class="fc" id="L111">                .orElseThrow(() -&gt; new ResponseStatusException(HttpStatus.NOT_FOUND, &quot;Cita no encontrada.&quot;));</span>
+<span class="pc bpc" id="L112" title="2 of 4 branches missed.">        if (c.getHorario() == null || c.getHorario().getDoctor() == null</span>
+<span class="fc bfc" id="L113" title="All 2 branches covered.">                || !c.getHorario().getDoctor().getId().equals(doc.getId())) {</span>
+<span class="fc" id="L114">            throw new ResponseStatusException(HttpStatus.FORBIDDEN, &quot;No puedes acceder a citas de otro médico.&quot;);</span>
+        }
+<span class="fc" id="L116">        return c;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

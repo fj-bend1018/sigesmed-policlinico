@@ -25,10 +25,10 @@ import jakarta.servlet.http.HttpServletResponse;
 
     @Override
     public String resolveCsrfTokenValue(HttpServletRequest request, CsrfToken csrfToken) {
-<span class="nc" id="L28">        String headerValue = request.getHeader(csrfToken.getHeaderName());</span>
-<span class="nc bnc" id="L29" title="All 2 branches missed.">        return StringUtils.hasText(headerValue)</span>
+<span class="fc" id="L28">        String headerValue = request.getHeader(csrfToken.getHeaderName());</span>
+<span class="pc bpc" id="L29" title="1 of 2 branches missed.">        return StringUtils.hasText(headerValue)</span>
 <span class="nc" id="L30">                ? plain.resolveCsrfTokenValue(request, csrfToken)</span>
-<span class="nc" id="L31">                : xor.resolveCsrfTokenValue(request, csrfToken);</span>
+<span class="fc" id="L31">                : xor.resolveCsrfTokenValue(request, csrfToken);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

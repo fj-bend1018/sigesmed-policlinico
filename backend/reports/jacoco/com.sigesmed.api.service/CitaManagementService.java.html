@@ -1,16 +1,19 @@
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CitaManagementService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">sigesmed-api</a> &gt; <a href="index.source.html" class="el_package">com.sigesmed.api.service</a> &gt; <span class="el_source">CitaManagementService.java</span></div><h1>CitaManagementService.java</h1><pre class="source lang-java linenums">package com.sigesmed.api.service;
 
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -19,235 +22,293 @@ import org.springframework.transaction.annotation.Transactional;
 import com.sigesmed.api.domain.entity.Cita;
 import com.sigesmed.api.domain.entity.Horario;
 import com.sigesmed.api.domain.entity.Paciente;
+import com.sigesmed.api.domain.entity.Pago;
+import com.sigesmed.api.domain.entity.Usuario;
 import com.sigesmed.api.domain.enums.EstadoCita;
 import com.sigesmed.api.domain.enums.EstadoHorario;
+import com.sigesmed.api.domain.enums.EstadoPago;
 import com.sigesmed.api.dto.cita.CitaResponse;
+import com.sigesmed.api.dto.cita.ComprobantePagoResponse;
 import com.sigesmed.api.exception.ApiException;
 import com.sigesmed.api.repository.CitaRepository;
 import com.sigesmed.api.repository.HorarioRepository;
 import com.sigesmed.api.repository.PacienteRepository;
+import com.sigesmed.api.repository.PagoRepository;
+import com.sigesmed.api.repository.UsuarioRepository;
 
 @Service
 public class CitaManagementService {
-<span class="fc" id="L32">    private static final Set&lt;EstadoCita&gt; PATIENT_ACTIVE = Set.of(EstadoCita.RESERVADA, EstadoCita.CONFIRMADA);</span>
-<span class="fc" id="L33">    private static final Set&lt;EstadoCita&gt; HISTORY = Set.of(EstadoCita.ATENDIDA, EstadoCita.NO_ASISTIO);</span>
-<span class="fc" id="L34">    private static final Set&lt;EstadoCita&gt; CANCELLED = Set.of(EstadoCita.CANCELADA);</span>
+<span class="fc" id="L41">    private static final Set&lt;EstadoCita&gt; PATIENT_ACTIVE = Set.of(EstadoCita.RESERVADA, EstadoCita.CONFIRMADA);</span>
+<span class="fc" id="L42">    private static final Set&lt;EstadoCita&gt; HISTORY = Set.of(EstadoCita.ATENDIDA, EstadoCita.NO_ASISTIO);</span>
+<span class="fc" id="L43">    private static final Set&lt;EstadoCita&gt; CANCELLED = Set.of(EstadoCita.CANCELADA);</span>
 
     private final PacienteRepository pacienteRepository;
     private final CitaRepository citaRepository;
     private final HorarioRepository horarioRepository;
+    private final PagoRepository pagoRepository;
+    private final UsuarioRepository usuarioRepository;
     private final Clock clock;
     private final Duration plazoCancelacion;
 
     public CitaManagementService(PacienteRepository pacienteRepository, CitaRepository citaRepository,
             HorarioRepository horarioRepository, Clock clock,
-<span class="fc" id="L44">            @Value(&quot;${sigesmed.cita.plazo-cancelacion:PT2H}&quot;) Duration plazoCancelacion) {</span>
-<span class="pc bpc" id="L45" title="3 of 6 branches missed.">        if (plazoCancelacion == null || plazoCancelacion.isNegative() || plazoCancelacion.isZero()) {</span>
-<span class="nc" id="L46">            throw new IllegalArgumentException(&quot;sigesmed.cita.plazo-cancelacion debe ser positivo&quot;);</span>
+            @Value(&quot;${sigesmed.cita.plazo-cancelacion:PT2H}&quot;) Duration plazoCancelacion) {
+<span class="fc" id="L56">        this(pacienteRepository, citaRepository, horarioRepository, null, null, clock, plazoCancelacion);</span>
+<span class="fc" id="L57">    }</span>
+
+    @Autowired
+    public CitaManagementService(PacienteRepository pacienteRepository, CitaRepository citaRepository,
+            HorarioRepository horarioRepository, PagoRepository pagoRepository,
+            UsuarioRepository usuarioRepository, Clock clock,
+<span class="fc" id="L63">            @Value(&quot;${sigesmed.cita.plazo-cancelacion:PT2H}&quot;) Duration plazoCancelacion) {</span>
+<span class="pc bpc" id="L64" title="3 of 6 branches missed.">        if (plazoCancelacion == null || plazoCancelacion.isNegative() || plazoCancelacion.isZero()) {</span>
+<span class="nc" id="L65">            throw new IllegalArgumentException(&quot;sigesmed.cita.plazo-cancelacion debe ser positivo&quot;);</span>
         }
-<span class="fc" id="L48">        this.pacienteRepository = pacienteRepository;</span>
-<span class="fc" id="L49">        this.citaRepository = citaRepository;</span>
-<span class="fc" id="L50">        this.horarioRepository = horarioRepository;</span>
-<span class="fc" id="L51">        this.clock = clock;</span>
-<span class="fc" id="L52">        this.plazoCancelacion = plazoCancelacion;</span>
-<span class="fc" id="L53">    }</span>
+<span class="fc" id="L67">        this.pacienteRepository = pacienteRepository;</span>
+<span class="fc" id="L68">        this.citaRepository = citaRepository;</span>
+<span class="fc" id="L69">        this.horarioRepository = horarioRepository;</span>
+<span class="fc" id="L70">        this.pagoRepository = pagoRepository;</span>
+<span class="fc" id="L71">        this.usuarioRepository = usuarioRepository;</span>
+<span class="fc" id="L72">        this.clock = clock;</span>
+<span class="fc" id="L73">        this.plazoCancelacion = plazoCancelacion;</span>
+<span class="fc" id="L74">    }</span>
 
-    @Transactional(readOnly = true)
+    @Transactional
+    public ComprobantePagoResponse registrarPagoPresencial(Long citaId, Long usuarioId, String metodo, BigDecimal monto) {
+<span class="pc bpc" id="L78" title="1 of 4 branches missed.">        if (monto == null || monto.compareTo(BigDecimal.ZERO) &lt;= 0) {</span>
+<span class="fc" id="L79">            throw new ApiException(HttpStatus.BAD_REQUEST, &quot;El monto debe ser mayor a cero&quot;);</span>
+        }
+<span class="pc bpc" id="L81" title="1 of 4 branches missed.">        if (metodo == null || metodo.isBlank()) {</span>
+<span class="fc" id="L82">            throw new ApiException(HttpStatus.BAD_REQUEST, &quot;Selecciona un método de pago&quot;);</span>
+        }
+<span class="fc" id="L84">        Cita cita = citaRepository.findById(citaId)</span>
+<span class="fc" id="L85">                .orElseThrow(() -&gt; new ApiException(HttpStatus.NOT_FOUND, &quot;Cita no encontrada&quot;));</span>
+<span class="fc bfc" id="L86" title="All 2 branches covered.">        if (cita.getPago() != null) {</span>
+<span class="fc" id="L87">            throw new ApiException(HttpStatus.CONFLICT, &quot;La cita ya tiene un pago registrado&quot;);</span>
+        }
+<span class="fc bfc" id="L89" title="All 2 branches covered.">        if (cita.getEstado() != EstadoCita.RESERVADA) {</span>
+<span class="fc" id="L90">            throw new ApiException(HttpStatus.CONFLICT, &quot;Solo se pueden pagar citas en estado RESERVADA&quot;);</span>
+        }
+<span class="fc" id="L92">        Usuario recepcionista = usuarioRepository.findById(usuarioId)</span>
+<span class="fc" id="L93">                .orElseThrow(() -&gt; new ApiException(HttpStatus.NOT_FOUND, &quot;Usuario no encontrado&quot;));</span>
+<span class="fc" id="L94">        Pago pago = pagoRepository.save(new Pago(</span>
+<span class="fc" id="L95">                metodo.trim().toUpperCase(Locale.ROOT), monto, EstadoPago.PAGADO, recepcionista));</span>
+<span class="fc" id="L96">        cita.confirmarConPago(pago);</span>
+<span class="fc" id="L97">        citaRepository.save(cita);</span>
+<span class="fc" id="L98">        return ComprobantePagoResponse.from(cita, pago, recepcionista.getDni());</span>
+    }
+
+    @Transactional
+    public int sincronizarCitasVencidas() {
+<span class="fc" id="L103">        return citaRepository.marcarCitasVencidas(</span>
+<span class="fc" id="L104">                PATIENT_ACTIVE, EstadoCita.NO_ASISTIO, LocalDate.now(clock), LocalTime.now(clock));</span>
+    }
+
+    @Transactional
     public List&lt;CitaResponse&gt; listarPropias(Long usuarioId, String vista) {
-<span class="fc" id="L57">        Paciente paciente = pacienteRepository.findByUsuario_Id(usuarioId)</span>
-<span class="fc" id="L58">                .orElseThrow(() -&gt; new ApiException(HttpStatus.NOT_FOUND, &quot;Perfil de paciente no encontrado&quot;));</span>
-<span class="pc bpc" id="L59" title="3 of 6 branches missed.">        Collection&lt;EstadoCita&gt; estados = switch (vista == null ? &quot;PROXIMAS&quot; : vista.toUpperCase(Locale.ROOT)) {</span>
-<span class="fc" id="L60">            case &quot;PROXIMAS&quot; -&gt; PATIENT_ACTIVE;</span>
-<span class="nc" id="L61">            case &quot;HISTORIAL&quot; -&gt; HISTORY;</span>
-<span class="nc" id="L62">            case &quot;CANCELADAS&quot; -&gt; CANCELLED;</span>
-<span class="fc" id="L63">            default -&gt; throw new ApiException(HttpStatus.BAD_REQUEST, &quot;La vista de citas no es válida&quot;);</span>
+<span class="fc" id="L109">        sincronizarCitasVencidas();</span>
+<span class="fc" id="L110">        Paciente paciente = pacienteRepository.findByUsuario_Id(usuarioId)</span>
+<span class="fc" id="L111">                .orElseThrow(() -&gt; new ApiException(HttpStatus.NOT_FOUND, &quot;Perfil de paciente no encontrado&quot;));</span>
+<span class="pc bpc" id="L112" title="3 of 6 branches missed.">        Collection&lt;EstadoCita&gt; estados = switch (vista == null ? &quot;PROXIMAS&quot; : vista.toUpperCase(Locale.ROOT)) {</span>
+<span class="fc" id="L113">            case &quot;PROXIMAS&quot; -&gt; PATIENT_ACTIVE;</span>
+<span class="nc" id="L114">            case &quot;HISTORIAL&quot; -&gt; HISTORY;</span>
+<span class="nc" id="L115">            case &quot;CANCELADAS&quot; -&gt; CANCELLED;</span>
+<span class="fc" id="L116">            default -&gt; throw new ApiException(HttpStatus.BAD_REQUEST, &quot;La vista de citas no es válida&quot;);</span>
         };
-<span class="fc" id="L65">        return citaRepository.findPatientCitas(paciente.getId(), estados).stream().map(CitaResponse::from).toList();</span>
+<span class="fc" id="L118">        return citaRepository.findPatientCitas(paciente.getId(), estados).stream().map(CitaResponse::from).toList();</span>
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public List&lt;CitaResponse&gt; listarAgenda(EstadoCita estado, LocalDate fecha, String busqueda) {
-<span class="fc" id="L70">        List&lt;Cita&gt; citas = citaRepository.findAgenda(estado, fecha);</span>
-<span class="pc bpc" id="L71" title="1 of 4 branches missed.">        if (busqueda == null || busqueda.isBlank()) return citas.stream().map(CitaResponse::from).toList();</span>
-<span class="fc" id="L72">        String query = busqueda.trim().toLowerCase(Locale.ROOT);</span>
-<span class="fc" id="L73">        return citas.stream().filter(cita -&gt; matches(cita, query)).map(CitaResponse::from).toList();</span>
+<span class="fc" id="L123">        sincronizarCitasVencidas();</span>
+<span class="pc bpc" id="L124" title="1 of 4 branches missed.">        if (busqueda != null &amp;&amp; !busqueda.isBlank()) {</span>
+<span class="fc" id="L125">            String trimmed = busqueda.trim();</span>
+<span class="fc bfc" id="L126" title="All 6 branches covered.">            if (trimmed.chars().anyMatch(Character::isDigit) &amp;&amp; !trimmed.contains(&quot;@&quot;) &amp;&amp; !trimmed.matches(&quot;\\d{8}&quot;)) {</span>
+<span class="fc" id="L127">                throw new ApiException(HttpStatus.BAD_REQUEST, &quot;El DNI debe tener 8 dígitos numéricos.&quot;);</span>
+            }
+        }
+<span class="fc" id="L130">        List&lt;Cita&gt; citas = citaRepository.findAgenda(estado, fecha);</span>
+<span class="pc bpc" id="L131" title="1 of 4 branches missed.">        if (busqueda == null || busqueda.isBlank()) return citas.stream().map(CitaResponse::from).toList();</span>
+<span class="fc" id="L132">        String query = busqueda.trim().toLowerCase(Locale.ROOT);</span>
+<span class="fc" id="L133">        return citas.stream().filter(cita -&gt; matches(cita, query)).map(CitaResponse::from).toList();</span>
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public CitaResponse obtenerParaRecepcion(Long citaId) {
-<span class="fc" id="L78">        Cita cita = citaRepository.findById(citaId)</span>
-<span class="fc" id="L79">                .orElseThrow(() -&gt; new ApiException(HttpStatus.NOT_FOUND, &quot;Cita no encontrada&quot;));</span>
-<span class="fc" id="L80">        return CitaResponse.from(cita);</span>
+<span class="fc" id="L138">        sincronizarCitasVencidas();</span>
+<span class="fc" id="L139">        Cita cita = citaRepository.findById(citaId)</span>
+<span class="fc" id="L140">                .orElseThrow(() -&gt; new ApiException(HttpStatus.NOT_FOUND, &quot;Cita no encontrada&quot;));</span>
+<span class="fc" id="L141">        return CitaResponse.from(cita);</span>
     }
 
     @Transactional
     public CitaResponse cancelarPropia(Long usuarioId, Long citaId, String motivo) {
-<span class="fc" id="L85">        Paciente paciente = pacienteRepository.findByUsuario_Id(usuarioId)</span>
-<span class="pc" id="L86">                .orElseThrow(() -&gt; new ApiException(HttpStatus.NOT_FOUND, &quot;Perfil de paciente no encontrado&quot;));</span>
-<span class="fc" id="L87">        Cita cita = citaRepository.findByIdAndPaciente_IdForUpdate(citaId, paciente.getId())</span>
-<span class="pc" id="L88">                .orElseThrow(() -&gt; new ApiException(HttpStatus.NOT_FOUND, &quot;Cita no encontrada&quot;));</span>
-<span class="fc" id="L89">        verificarAnticipacion(cita);</span>
-<span class="fc" id="L90">        return cancelarBloqueada(cita, motivo);</span>
+<span class="fc" id="L146">        Paciente paciente = pacienteRepository.findByUsuario_Id(usuarioId)</span>
+<span class="pc" id="L147">                .orElseThrow(() -&gt; new ApiException(HttpStatus.NOT_FOUND, &quot;Perfil de paciente no encontrado&quot;));</span>
+<span class="fc" id="L148">        Cita cita = citaRepository.findByIdAndPaciente_IdForUpdate(citaId, paciente.getId())</span>
+<span class="pc" id="L149">                .orElseThrow(() -&gt; new ApiException(HttpStatus.NOT_FOUND, &quot;Cita no encontrada&quot;));</span>
+<span class="fc" id="L150">        verificarAnticipacion(cita);</span>
+<span class="fc" id="L151">        return cancelarBloqueada(cita, motivo);</span>
     }
 
     @Transactional
     public CitaResponse cancelarPorRecepcion(Long citaId, String motivo) {
-<span class="fc" id="L95">        return cancelar(citaId, motivo, true);</span>
+<span class="fc" id="L156">        return cancelar(citaId, motivo, true);</span>
     }
 
     @Transactional
     public CitaResponse reprogramarPropia(Long usuarioId, Long citaId, Long horarioId) {
-<span class="fc" id="L100">        Paciente paciente = pacienteRepository.findByUsuario_Id(usuarioId)</span>
-<span class="pc" id="L101">                .orElseThrow(() -&gt; new ApiException(HttpStatus.NOT_FOUND, &quot;Perfil de paciente no encontrado&quot;));</span>
-<span class="fc" id="L102">        Cita cita = citaRepository.findByIdAndPaciente_IdForUpdate(citaId, paciente.getId())</span>
-<span class="fc" id="L103">                .orElseThrow(() -&gt; new ApiException(HttpStatus.NOT_FOUND, &quot;Cita no encontrada&quot;));</span>
-<span class="fc" id="L104">        return reprogramar(cita, horarioId);</span>
+<span class="fc" id="L161">        Paciente paciente = pacienteRepository.findByUsuario_Id(usuarioId)</span>
+<span class="pc" id="L162">                .orElseThrow(() -&gt; new ApiException(HttpStatus.NOT_FOUND, &quot;Perfil de paciente no encontrado&quot;));</span>
+<span class="fc" id="L163">        Cita cita = citaRepository.findByIdAndPaciente_IdForUpdate(citaId, paciente.getId())</span>
+<span class="fc" id="L164">                .orElseThrow(() -&gt; new ApiException(HttpStatus.NOT_FOUND, &quot;Cita no encontrada&quot;));</span>
+<span class="fc" id="L165">        return reprogramar(cita, horarioId);</span>
     }
 
     @Transactional
     public CitaResponse reprogramarPorRecepcion(Long citaId, Long horarioId) {
-<span class="fc" id="L109">        return reprogramar(citaId, horarioId);</span>
+<span class="fc" id="L170">        return reprogramar(citaId, horarioId);</span>
     }
 
     @Transactional
     public CitaResponse cambiarEstadoPorRecepcion(Long citaId, EstadoCita nuevoEstado) {
-<span class="fc" id="L114">        Cita cita = citaRepository.findByIdForUpdate(citaId)</span>
-<span class="fc" id="L115">                .orElseThrow(() -&gt; new ApiException(HttpStatus.NOT_FOUND, &quot;Cita no encontrada&quot;));</span>
-<span class="pc bpc" id="L116" title="1 of 2 branches missed.">        if (nuevoEstado == EstadoCita.CANCELADA) {</span>
-<span class="nc" id="L117">            verificarAnticipacion(cita);</span>
-<span class="nc" id="L118">            return cancelarBloqueada(cita, null);</span>
+<span class="fc" id="L175">        Cita cita = citaRepository.findByIdForUpdate(citaId)</span>
+<span class="fc" id="L176">                .orElseThrow(() -&gt; new ApiException(HttpStatus.NOT_FOUND, &quot;Cita no encontrada&quot;));</span>
+<span class="pc bpc" id="L177" title="1 of 2 branches missed.">        if (nuevoEstado == EstadoCita.CANCELADA) {</span>
+<span class="nc" id="L178">            verificarAnticipacion(cita);</span>
+<span class="nc" id="L179">            return cancelarBloqueada(cita, null);</span>
         }
-<span class="fc bfc" id="L120" title="All 4 branches covered.">        if (nuevoEstado != EstadoCita.ATENDIDA &amp;&amp; nuevoEstado != EstadoCita.NO_ASISTIO) {</span>
-<span class="fc" id="L121">            throw new ApiException(HttpStatus.BAD_REQUEST,</span>
+<span class="fc bfc" id="L181" title="All 4 branches covered.">        if (nuevoEstado != EstadoCita.ATENDIDA &amp;&amp; nuevoEstado != EstadoCita.NO_ASISTIO) {</span>
+<span class="fc" id="L182">            throw new ApiException(HttpStatus.BAD_REQUEST,</span>
                     &quot;Recepción solo puede marcar una cita como atendida, inasistencia o cancelada&quot;);
         }
-<span class="fc bfc" id="L124" title="All 2 branches covered.">        if (!PATIENT_ACTIVE.contains(cita.getEstado())) {</span>
-<span class="fc" id="L125">            throw new ApiException(HttpStatus.CONFLICT, &quot;La cita ya no está activa&quot;);</span>
+<span class="fc bfc" id="L185" title="All 2 branches covered.">        if (!PATIENT_ACTIVE.contains(cita.getEstado())) {</span>
+<span class="fc" id="L186">            throw new ApiException(HttpStatus.CONFLICT, &quot;La cita ya no está activa&quot;);</span>
         }
-<span class="fc bfc" id="L127" title="All 2 branches covered.">        if (instante(cita.getHorario()).isAfter(clock.instant())) {</span>
-<span class="fc" id="L128">            throw new ApiException(HttpStatus.CONFLICT, &quot;No se puede cerrar una cita antes de su horario&quot;);</span>
+<span class="fc bfc" id="L188" title="All 2 branches covered.">        if (instante(cita.getHorario()).isAfter(clock.instant())) {</span>
+<span class="fc" id="L189">            throw new ApiException(HttpStatus.CONFLICT, &quot;No se puede cerrar una cita antes de su horario&quot;);</span>
         }
-<span class="fc" id="L130">        cita.setEstado(nuevoEstado);</span>
-<span class="fc" id="L131">        return CitaResponse.from(citaRepository.save(cita));</span>
+<span class="fc" id="L191">        cita.setEstado(nuevoEstado);</span>
+<span class="fc" id="L192">        return CitaResponse.from(citaRepository.save(cita));</span>
     }
 
     private CitaResponse cancelar(Long citaId, String motivo, boolean validarAnticipacion) {
-<span class="fc" id="L135">        Cita cita = citaRepository.findByIdForUpdate(citaId)</span>
-<span class="pc" id="L136">                .orElseThrow(() -&gt; new ApiException(HttpStatus.NOT_FOUND, &quot;Cita no encontrada&quot;));</span>
-<span class="pc bpc" id="L137" title="1 of 2 branches missed.">        if (validarAnticipacion) verificarAnticipacion(cita);</span>
-<span class="fc" id="L138">        return cancelarBloqueada(cita, motivo);</span>
+<span class="fc" id="L196">        Cita cita = citaRepository.findByIdForUpdate(citaId)</span>
+<span class="pc" id="L197">                .orElseThrow(() -&gt; new ApiException(HttpStatus.NOT_FOUND, &quot;Cita no encontrada&quot;));</span>
+<span class="pc bpc" id="L198" title="1 of 2 branches missed.">        if (validarAnticipacion) verificarAnticipacion(cita);</span>
+<span class="fc" id="L199">        return cancelarBloqueada(cita, motivo);</span>
     }
 
     private CitaResponse cancelarBloqueada(Cita cita, String motivo) {
-<span class="pc bpc" id="L142" title="1 of 2 branches missed.">        if (cita.getEstado() != EstadoCita.RESERVADA) {</span>
-<span class="nc bnc" id="L143" title="All 2 branches missed.">            if (cita.getEstado() == EstadoCita.CONFIRMADA) {</span>
-<span class="nc" id="L144">                throw new ApiException(HttpStatus.CONFLICT,</span>
+<span class="pc bpc" id="L203" title="1 of 2 branches missed.">        if (cita.getEstado() != EstadoCita.RESERVADA) {</span>
+<span class="nc bnc" id="L204" title="All 2 branches missed.">            if (cita.getEstado() == EstadoCita.CONFIRMADA) {</span>
+<span class="nc" id="L205">                throw new ApiException(HttpStatus.CONFLICT,</span>
                         &quot;La cita está confirmada con pago; la cancelación requiere una política de devolución&quot;);
             }
-<span class="nc" id="L147">            throw new ApiException(HttpStatus.CONFLICT, &quot;La cita ya no se puede cancelar&quot;);</span>
+<span class="nc" id="L208">            throw new ApiException(HttpStatus.CONFLICT, &quot;La cita ya no se puede cancelar&quot;);</span>
         }
-<span class="fc" id="L149">        Horario horario = horarioRepository.findByIdForUpdate(cita.getHorario().getId())</span>
-<span class="pc" id="L150">                .orElseThrow(() -&gt; new ApiException(HttpStatus.CONFLICT, &quot;El horario asociado ya no existe&quot;));</span>
-<span class="fc" id="L151">        horario.liberar();</span>
-<span class="fc" id="L152">        cita.cancelar(blankToNull(motivo));</span>
-<span class="fc" id="L153">        horarioRepository.save(horario);</span>
-<span class="fc" id="L154">        return CitaResponse.from(citaRepository.save(cita));</span>
+<span class="fc" id="L210">        Horario horario = horarioRepository.findByIdForUpdate(cita.getHorario().getId())</span>
+<span class="pc" id="L211">                .orElseThrow(() -&gt; new ApiException(HttpStatus.CONFLICT, &quot;El horario asociado ya no existe&quot;));</span>
+<span class="fc" id="L212">        horario.liberar();</span>
+<span class="fc" id="L213">        cita.cancelar(blankToNull(motivo));</span>
+<span class="fc" id="L214">        horarioRepository.save(horario);</span>
+<span class="fc" id="L215">        return CitaResponse.from(citaRepository.save(cita));</span>
     }
 
     private CitaResponse reprogramar(Long citaId, Long horarioId) {
-<span class="fc" id="L158">        Cita cita = citaRepository.findByIdForUpdate(citaId)</span>
-<span class="pc" id="L159">                .orElseThrow(() -&gt; new ApiException(HttpStatus.NOT_FOUND, &quot;Cita no encontrada&quot;));</span>
-<span class="fc" id="L160">        return reprogramar(cita, horarioId);</span>
+<span class="fc" id="L219">        Cita cita = citaRepository.findByIdForUpdate(citaId)</span>
+<span class="pc" id="L220">                .orElseThrow(() -&gt; new ApiException(HttpStatus.NOT_FOUND, &quot;Cita no encontrada&quot;));</span>
+<span class="fc" id="L221">        return reprogramar(cita, horarioId);</span>
     }
 
     private CitaResponse reprogramar(Cita cita, Long horarioId) {
-<span class="pc bpc" id="L164" title="1 of 2 branches missed.">        if (cita.getEstado() != EstadoCita.RESERVADA) {</span>
-<span class="nc" id="L165">            throw new ApiException(HttpStatus.CONFLICT,</span>
+<span class="pc bpc" id="L225" title="1 of 2 branches missed.">        if (cita.getEstado() != EstadoCita.RESERVADA) {</span>
+<span class="nc" id="L226">            throw new ApiException(HttpStatus.CONFLICT,</span>
                     &quot;Solo se pueden reprogramar citas reservadas sin pago confirmado&quot;);
         }
-<span class="fc" id="L168">        verificarAnticipacion(cita);</span>
-<span class="pc bpc" id="L169" title="1 of 2 branches missed.">        if (cita.getHorario().getId().equals(horarioId)) {</span>
-<span class="nc" id="L170">            throw new ApiException(HttpStatus.BAD_REQUEST, &quot;Selecciona un horario distinto al actual&quot;);</span>
+<span class="fc" id="L229">        verificarAnticipacion(cita);</span>
+<span class="pc bpc" id="L230" title="1 of 2 branches missed.">        if (cita.getHorario().getId().equals(horarioId)) {</span>
+<span class="nc" id="L231">            throw new ApiException(HttpStatus.BAD_REQUEST, &quot;Selecciona un horario distinto al actual&quot;);</span>
         }
-<span class="fc" id="L172">        Horario nuevo = horarioRepository.findByIdForUpdate(horarioId)</span>
-<span class="pc" id="L173">                .orElseThrow(() -&gt; new ApiException(HttpStatus.NOT_FOUND, &quot;Horario nuevo no encontrado&quot;));</span>
-<span class="pc bpc" id="L174" title="1 of 2 branches missed.">        if (cita.getServicioComplementario() != null) {</span>
-<span class="nc bnc" id="L175" title="All 2 branches missed.">            if (nuevo.getServicioComplementario() == null</span>
-<span class="nc bnc" id="L176" title="All 2 branches missed.">                    || !nuevo.getServicioComplementario().getId().equals(cita.getServicioComplementario().getId())</span>
-<span class="nc bnc" id="L177" title="All 2 branches missed.">                    || nuevo.getDoctor() != null) {</span>
-<span class="nc" id="L178">                throw new ApiException(HttpStatus.CONFLICT,</span>
+<span class="fc" id="L233">        Horario nuevo = horarioRepository.findByIdForUpdate(horarioId)</span>
+<span class="pc" id="L234">                .orElseThrow(() -&gt; new ApiException(HttpStatus.NOT_FOUND, &quot;Horario nuevo no encontrado&quot;));</span>
+<span class="pc bpc" id="L235" title="1 of 2 branches missed.">        if (cita.getServicioComplementario() != null) {</span>
+<span class="nc bnc" id="L236" title="All 2 branches missed.">            if (nuevo.getServicioComplementario() == null</span>
+<span class="nc bnc" id="L237" title="All 2 branches missed.">                    || !nuevo.getServicioComplementario().getId().equals(cita.getServicioComplementario().getId())</span>
+<span class="nc bnc" id="L238" title="All 2 branches missed.">                    || nuevo.getDoctor() != null) {</span>
+<span class="nc" id="L239">                throw new ApiException(HttpStatus.CONFLICT,</span>
                         &quot;La reprogramación debe conservar el servicio complementario de la cita&quot;);
             }
         } else {
-<span class="pc bpc" id="L182" title="2 of 4 branches missed.">            if (cita.getEspecialidad() == null || nuevo.getDoctor() == null) {</span>
-<span class="nc" id="L183">                throw new ApiException(HttpStatus.CONFLICT,</span>
+<span class="pc bpc" id="L243" title="2 of 4 branches missed.">            if (cita.getEspecialidad() == null || nuevo.getDoctor() == null) {</span>
+<span class="nc" id="L244">                throw new ApiException(HttpStatus.CONFLICT,</span>
                         &quot;La cita no tiene una especialidad confirmada; no se puede reprogramar&quot;);
             }
-<span class="fc" id="L186">            boolean mismaEspecialidad = nuevo.getDoctor().getEspecialidades().stream()</span>
-<span class="fc" id="L187">                    .anyMatch(especialidad -&gt; especialidad.getId().equals(cita.getEspecialidad().getId()));</span>
-<span class="pc bpc" id="L188" title="1 of 4 branches missed.">            if (!mismaEspecialidad || nuevo.getServicioComplementario() != null) {</span>
-<span class="fc" id="L189">                throw new ApiException(HttpStatus.CONFLICT,</span>
+<span class="fc" id="L247">            boolean mismaEspecialidad = nuevo.getDoctor().getEspecialidades().stream()</span>
+<span class="fc" id="L248">                    .anyMatch(especialidad -&gt; especialidad.getId().equals(cita.getEspecialidad().getId()));</span>
+<span class="pc bpc" id="L249" title="1 of 4 branches missed.">            if (!mismaEspecialidad || nuevo.getServicioComplementario() != null) {</span>
+<span class="fc" id="L250">                throw new ApiException(HttpStatus.CONFLICT,</span>
                         &quot;La reprogramación debe conservar la especialidad de la cita&quot;);
             }
         }
-<span class="pc bpc" id="L193" title="1 of 4 branches missed.">        if (!nuevo.isDisponible() || nuevo.getEstado() != EstadoHorario.DISPONIBLE) {</span>
-<span class="fc" id="L194">            throw new ApiException(HttpStatus.CONFLICT, &quot;El horario elegido ya no está disponible&quot;);</span>
+<span class="pc bpc" id="L254" title="1 of 4 branches missed.">        if (!nuevo.isDisponible() || nuevo.getEstado() != EstadoHorario.DISPONIBLE) {</span>
+<span class="fc" id="L255">            throw new ApiException(HttpStatus.CONFLICT, &quot;El horario elegido ya no está disponible&quot;);</span>
         }
-<span class="fc bfc" id="L196" title="All 2 branches covered.">        if (!instante(nuevo).isAfter(clock.instant())) {</span>
-<span class="fc" id="L197">            throw new ApiException(HttpStatus.CONFLICT, &quot;El nuevo horario debe estar en el futuro&quot;);</span>
+<span class="fc bfc" id="L257" title="All 2 branches covered.">        if (!instante(nuevo).isAfter(clock.instant())) {</span>
+<span class="fc" id="L258">            throw new ApiException(HttpStatus.CONFLICT, &quot;El nuevo horario debe estar en el futuro&quot;);</span>
         }
-<span class="pc bpc" id="L199" title="1 of 2 branches missed.">        if (citaRepository.existsActiveForPatientAt(cita.getPaciente().getId(), nuevo.getFecha(), nuevo.getHora(),</span>
+<span class="pc bpc" id="L260" title="1 of 2 branches missed.">        if (citaRepository.existsActiveForPatientAt(cita.getPaciente().getId(), nuevo.getFecha(), nuevo.getHora(),</span>
                 PATIENT_ACTIVE)) {
-<span class="nc" id="L201">            throw new ApiException(HttpStatus.CONFLICT, &quot;El paciente ya tiene una cita activa en esa fecha y hora&quot;);</span>
+<span class="nc" id="L262">            throw new ApiException(HttpStatus.CONFLICT, &quot;El paciente ya tiene una cita activa en esa fecha y hora&quot;);</span>
         }
 
-<span class="fc" id="L204">        Horario anterior = horarioRepository.findByIdForUpdate(cita.getHorario().getId())</span>
-<span class="pc" id="L205">                .orElseThrow(() -&gt; new ApiException(HttpStatus.CONFLICT, &quot;El horario actual ya no existe&quot;));</span>
-<span class="fc" id="L206">        anterior.liberar();</span>
-<span class="fc" id="L207">        nuevo.ocupar();</span>
-<span class="fc" id="L208">        cita.setHorario(nuevo);</span>
-<span class="fc" id="L209">        horarioRepository.save(anterior);</span>
-<span class="fc" id="L210">        horarioRepository.save(nuevo);</span>
+<span class="fc" id="L265">        Horario anterior = horarioRepository.findByIdForUpdate(cita.getHorario().getId())</span>
+<span class="pc" id="L266">                .orElseThrow(() -&gt; new ApiException(HttpStatus.CONFLICT, &quot;El horario actual ya no existe&quot;));</span>
+<span class="fc" id="L267">        anterior.liberar();</span>
+<span class="fc" id="L268">        nuevo.ocupar();</span>
+<span class="fc" id="L269">        cita.setHorario(nuevo);</span>
+<span class="fc" id="L270">        horarioRepository.save(anterior);</span>
+<span class="fc" id="L271">        horarioRepository.save(nuevo);</span>
         try {
-<span class="fc" id="L212">            return CitaResponse.from(citaRepository.saveAndFlush(cita));</span>
-<span class="nc" id="L213">        } catch (DataIntegrityViolationException exception) {</span>
-<span class="nc" id="L214">            throw new ApiException(HttpStatus.CONFLICT, &quot;No se pudo reservar el nuevo horario&quot;);</span>
+<span class="fc" id="L273">            return CitaResponse.from(citaRepository.saveAndFlush(cita));</span>
+<span class="nc" id="L274">        } catch (DataIntegrityViolationException exception) {</span>
+<span class="nc" id="L275">            throw new ApiException(HttpStatus.CONFLICT, &quot;No se pudo reservar el nuevo horario&quot;);</span>
         }
     }
 
     private void verificarAnticipacion(Cita cita) {
-<span class="fc bfc" id="L219" title="All 2 branches covered.">        if (instante(cita.getHorario()).isBefore(clock.instant().plus(plazoCancelacion))) {</span>
-<span class="fc" id="L220">            throw new ApiException(HttpStatus.CONFLICT,</span>
-<span class="fc" id="L221">                    &quot;Solo puedes cancelar o reprogramar con al menos &quot; + plazoCancelacion.toHours()</span>
+<span class="fc bfc" id="L280" title="All 2 branches covered.">        if (instante(cita.getHorario()).isBefore(clock.instant().plus(plazoCancelacion))) {</span>
+<span class="fc" id="L281">            throw new ApiException(HttpStatus.CONFLICT,</span>
+<span class="fc" id="L282">                    &quot;Solo puedes cancelar o reprogramar con al menos &quot; + plazoCancelacion.toHours()</span>
                             + &quot; horas de anticipación&quot;);
         }
-<span class="fc" id="L224">    }</span>
+<span class="fc" id="L285">    }</span>
 
     private Instant instante(Horario horario) {
-<span class="fc" id="L227">        return LocalDateTime.of(horario.getFecha(), horario.getHora()).atZone(clock.getZone()).toInstant();</span>
+<span class="fc" id="L288">        return LocalDateTime.of(horario.getFecha(), horario.getHora()).atZone(clock.getZone()).toInstant();</span>
     }
 
     private boolean matches(Cita cita, String query) {
-<span class="fc" id="L231">        String name = cita.getPaciente().getNombre() + &quot; &quot; + cita.getPaciente().getApellidoPaterno()</span>
-<span class="fc" id="L232">                + &quot; &quot; + String.valueOf(cita.getPaciente().getApellidoMaterno());</span>
-<span class="fc bfc" id="L233" title="All 2 branches covered.">        if (cita.getServicioComplementario() != null) {</span>
-<span class="pc bpc" id="L234" title="2 of 4 branches missed.">            return contains(name, query) || contains(cita.getPaciente().getDni(), query)</span>
-<span class="pc bpc" id="L235" title="1 of 2 branches missed.">                    || contains(cita.getPaciente().getCorreo(), query)</span>
-<span class="pc bpc" id="L236" title="1 of 2 branches missed.">                    || contains(cita.getServicioComplementario().getNombre(), query);</span>
+<span class="fc" id="L292">        String name = cita.getPaciente().getNombre() + &quot; &quot; + cita.getPaciente().getApellidoPaterno()</span>
+<span class="fc" id="L293">                + &quot; &quot; + String.valueOf(cita.getPaciente().getApellidoMaterno());</span>
+<span class="fc bfc" id="L294" title="All 2 branches covered.">        if (cita.getServicioComplementario() != null) {</span>
+<span class="pc bpc" id="L295" title="2 of 4 branches missed.">            return contains(name, query) || contains(cita.getPaciente().getDni(), query)</span>
+<span class="pc bpc" id="L296" title="1 of 2 branches missed.">                    || contains(cita.getPaciente().getCorreo(), query)</span>
+<span class="pc bpc" id="L297" title="1 of 2 branches missed.">                    || contains(cita.getServicioComplementario().getNombre(), query);</span>
         }
-<span class="fc bfc" id="L238" title="All 4 branches covered.">        return contains(name, query) || contains(cita.getPaciente().getDni(), query)</span>
-<span class="pc bpc" id="L239" title="1 of 2 branches missed.">                || contains(cita.getPaciente().getCorreo(), query)</span>
-<span class="pc bpc" id="L240" title="1 of 2 branches missed.">                || contains(cita.getHorario().getDoctor().getNombre(), query)</span>
-<span class="fc" id="L241">                || cita.getHorario().getDoctor().getEspecialidades().stream()</span>
-<span class="pc bpc" id="L242" title="1 of 2 branches missed.">                        .anyMatch(especialidad -&gt; contains(especialidad.getNombre(), query));</span>
+<span class="fc bfc" id="L299" title="All 4 branches covered.">        return contains(name, query) || contains(cita.getPaciente().getDni(), query)</span>
+<span class="fc bfc" id="L300" title="All 2 branches covered.">                || contains(cita.getPaciente().getCorreo(), query)</span>
+<span class="fc bfc" id="L301" title="All 2 branches covered.">                || contains(cita.getHorario().getDoctor().getNombre(), query)</span>
+<span class="fc" id="L302">                || cita.getHorario().getDoctor().getEspecialidades().stream()</span>
+<span class="pc bpc" id="L303" title="1 of 2 branches missed.">                        .anyMatch(especialidad -&gt; contains(especialidad.getNombre(), query));</span>
     }
 
     private boolean contains(String value, String query) {
-<span class="pc bpc" id="L246" title="1 of 4 branches missed.">        return value != null &amp;&amp; value.toLowerCase(Locale.ROOT).contains(query);</span>
+<span class="pc bpc" id="L307" title="1 of 4 branches missed.">        return value != null &amp;&amp; value.toLowerCase(Locale.ROOT).contains(query);</span>
     }
 
     private String blankToNull(String value) {
-<span class="pc bpc" id="L250" title="2 of 4 branches missed.">        return value == null || value.isBlank() ? null : value.trim();</span>
+<span class="pc bpc" id="L311" title="2 of 4 branches missed.">        return value == null || value.isBlank() ? null : value.trim();</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

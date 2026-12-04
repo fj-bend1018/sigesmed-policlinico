@@ -3,6 +3,6 @@
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
-<span class="nc" id="L6">public record RestablecerRequest(@NotBlank String token,</span>
-        @NotBlank @Size(max = 72, message = &quot;La contraseña excede el máximo admitido por BCrypt&quot;) String nuevaClave) { }
+<span class="fc" id="L6">public record RestablecerRequest(@NotBlank String token,</span>
+        @NotBlank @Size(max = 18, message = &quot;La contraseña no puede superar los 18 caracteres&quot;) String nuevaClave) { }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

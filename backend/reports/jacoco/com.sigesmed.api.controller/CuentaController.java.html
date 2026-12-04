@@ -21,13 +21,13 @@ public class CuentaController {
 
     @GetMapping
     public PerfilResponse obtener(@AuthenticationPrincipal UsuarioPrincipal usuario) {
-<span class="nc" id="L24">        return cuentaService.obtener(usuario.getId());</span>
+<span class="fc" id="L24">        return cuentaService.obtener(usuario.getId());</span>
     }
 
     @PutMapping
     public PerfilResponse actualizar(@AuthenticationPrincipal UsuarioPrincipal usuario,
             @Valid @RequestBody ActualizarPerfilRequest request) {
-<span class="nc" id="L30">        return cuentaService.actualizar(usuario.getId(), request);</span>
+<span class="fc" id="L30">        return cuentaService.actualizar(usuario.getId(), request);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

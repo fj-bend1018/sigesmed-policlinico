@@ -7,11 +7,17 @@ import com.sigesmed.api.domain.enums.EstadoCita;
 import com.sigesmed.api.dto.cita.CambiarEstadoCitaRequest;
 import com.sigesmed.api.dto.cita.CancelarCitaRequest;
 import com.sigesmed.api.dto.cita.CitaResponse;
+import com.sigesmed.api.dto.cita.ComprobantePagoResponse;
+import com.sigesmed.api.dto.cita.RegistrarPagoRequest;
 import com.sigesmed.api.dto.cita.ReprogramarCitaRequest;
+import com.sigesmed.api.security.UsuarioPrincipal;
 import com.sigesmed.api.service.CitaManagementService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -29,34 +35,43 @@ import org.springframework.validation.annotation.Validated;
 public class RecepcionistaController {
     private final CitaManagementService service;
 
-<span class="fc" id="L32">    public RecepcionistaController(CitaManagementService service) { this.service = service; }</span>
+<span class="fc" id="L38">    public RecepcionistaController(CitaManagementService service) { this.service = service; }</span>
 
     @GetMapping
     public List&lt;CitaResponse&gt; listar(@RequestParam(required = false) EstadoCita estado,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha,
             @RequestParam(required = false) String buscar) {
-<span class="nc" id="L38">        return service.listarAgenda(estado, fecha, buscar);</span>
+<span class="fc" id="L44">        return service.listarAgenda(estado, fecha, buscar);</span>
     }
 
     @GetMapping(&quot;/{id}&quot;)
-<span class="nc" id="L42">    public CitaResponse obtener(@PathVariable @Positive Long id) { return service.obtenerParaRecepcion(id); }</span>
+<span class="fc" id="L48">    public CitaResponse obtener(@PathVariable @Positive Long id) { return service.obtenerParaRecepcion(id); }</span>
 
     @PostMapping(&quot;/{id}/cancelacion&quot;)
     public CitaResponse cancelar(@PathVariable @Positive Long id,
             @Valid @RequestBody(required = false) CancelarCitaRequest request) {
-<span class="nc bnc" id="L47" title="All 2 branches missed.">        return service.cancelarPorRecepcion(id, request == null ? null : request.motivo());</span>
+<span class="pc bpc" id="L53" title="1 of 2 branches missed.">        return service.cancelarPorRecepcion(id, request == null ? null : request.motivo());</span>
     }
 
     @PutMapping(&quot;/{id}/horario&quot;)
     public CitaResponse reprogramar(@PathVariable @Positive Long id,
             @Valid @RequestBody ReprogramarCitaRequest request) {
-<span class="nc" id="L53">        return service.reprogramarPorRecepcion(id, request.horarioId());</span>
+<span class="fc" id="L59">        return service.reprogramarPorRecepcion(id, request.horarioId());</span>
     }
 
     @PatchMapping(&quot;/{id}/estado&quot;)
     public CitaResponse estado(@PathVariable @Positive Long id,
             @Valid @RequestBody CambiarEstadoCitaRequest request) {
-<span class="nc" id="L59">        return service.cambiarEstadoPorRecepcion(id, request.estado());</span>
+<span class="fc" id="L65">        return service.cambiarEstadoPorRecepcion(id, request.estado());</span>
+    }
+
+    @PostMapping(&quot;/{id}/pago&quot;)
+    public ResponseEntity&lt;ComprobantePagoResponse&gt; registrarPago(
+            @AuthenticationPrincipal UsuarioPrincipal usuario,
+            @PathVariable @Positive Long id,
+            @Valid @RequestBody RegistrarPagoRequest request) {
+<span class="fc" id="L73">        return ResponseEntity.status(HttpStatus.CREATED)</span>
+<span class="fc" id="L74">                .body(service.registrarPagoPresencial(id, usuario.getId(), request.metodo(), request.monto()));</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

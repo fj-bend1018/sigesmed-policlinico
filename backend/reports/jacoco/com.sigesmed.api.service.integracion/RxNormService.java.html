@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>RxNormService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">sigesmed-api</a> &gt; <a href="index.source.html" class="el_package">com.sigesmed.api.service.integracion</a> &gt; <span class="el_source">RxNormService.java</span></div><h1>RxNormService.java</h1><pre class="source lang-java linenums">package com.sigesmed.api.service.integracion;
+
+import java.text.Normalizer;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
+import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestClient;
+
+@Service
+public class RxNormService {
+<span class="fc" id="L17">    public record RxNormMatch(String rxcui, String nombre, String tty) { }</span>
+
+<span class="fc" id="L19">    private static final Map&lt;String, String&gt; SPANISH_TO_INN = Map.ofEntries(</span>
+<span class="fc" id="L20">            Map.entry(&quot;paracetamol&quot;, &quot;acetaminophen&quot;),</span>
+<span class="fc" id="L21">            Map.entry(&quot;amoxicilina&quot;, &quot;amoxicillin&quot;),</span>
+<span class="fc" id="L22">            Map.entry(&quot;ibuprofeno&quot;, &quot;ibuprofen&quot;),</span>
+<span class="fc" id="L23">            Map.entry(&quot;azitromicina&quot;, &quot;azithromycin&quot;),</span>
+<span class="fc" id="L24">            Map.entry(&quot;salbutamol&quot;, &quot;albuterol&quot;),</span>
+<span class="fc" id="L25">            Map.entry(&quot;loratadina&quot;, &quot;loratadine&quot;),</span>
+<span class="fc" id="L26">            Map.entry(&quot;omeprazol&quot;, &quot;omeprazole&quot;),</span>
+<span class="fc" id="L27">            Map.entry(&quot;cetirizina&quot;, &quot;cetirizine&quot;),</span>
+<span class="fc" id="L28">            Map.entry(&quot;prednisona&quot;, &quot;prednisone&quot;),</span>
+<span class="fc" id="L29">            Map.entry(&quot;diclofenaco&quot;, &quot;diclofenac&quot;),</span>
+<span class="fc" id="L30">            Map.entry(&quot;naproxeno&quot;, &quot;naproxen&quot;),</span>
+<span class="fc" id="L31">            Map.entry(&quot;cefalexina&quot;, &quot;cephalexin&quot;),</span>
+<span class="fc" id="L32">            Map.entry(&quot;clorfenamina&quot;, &quot;chlorpheniramine&quot;),</span>
+<span class="fc" id="L33">            Map.entry(&quot;dexametasona&quot;, &quot;dexamethasone&quot;),</span>
+<span class="fc" id="L34">            Map.entry(&quot;metformina&quot;, &quot;metformin&quot;),</span>
+<span class="fc" id="L35">            Map.entry(&quot;aspirina&quot;, &quot;aspirin&quot;),</span>
+<span class="fc" id="L36">            Map.entry(&quot;losartan&quot;, &quot;losartan&quot;),</span>
+<span class="fc" id="L37">            Map.entry(&quot;enalapril&quot;, &quot;enalapril&quot;),</span>
+<span class="fc" id="L38">            Map.entry(&quot;atorvastatina&quot;, &quot;atorvastatin&quot;),</span>
+<span class="fc" id="L39">            Map.entry(&quot;ciprofloxacino&quot;, &quot;ciprofloxacin&quot;),</span>
+<span class="fc" id="L40">            Map.entry(&quot;metamizol&quot;, &quot;dipyrone&quot;)</span>
+    );
+
+<span class="fc" id="L43">    private static final List&lt;String&gt; PREFERRED_TTYS = List.of(&quot;SCD&quot;, &quot;SCDF&quot;, &quot;IN&quot;, &quot;PIN&quot;, &quot;SBD&quot;);</span>
+
+    private final RestClient restClient;
+
+<span class="fc" id="L47">    public RxNormService() {</span>
+<span class="fc" id="L48">        SimpleClientHttpRequestFactory rf = new SimpleClientHttpRequestFactory();</span>
+<span class="fc" id="L49">        rf.setConnectTimeout(3500);</span>
+<span class="fc" id="L50">        rf.setReadTimeout(5000);</span>
+<span class="fc" id="L51">        this.restClient = RestClient.builder().requestFactory(rf).build();</span>
+<span class="fc" id="L52">    }</span>
+
+    public List&lt;RxNormMatch&gt; buscar(String query) {
+<span class="fc bfc" id="L55" title="All 4 branches covered.">        if (query == null || query.trim().length() &lt; 2) {</span>
+<span class="fc" id="L56">            return List.of();</span>
+        }
+<span class="fc" id="L58">        String term = resolveSearchTerm(query.trim());</span>
+        try {
+<span class="fc" id="L60">            JsonNode root = restClient.get()</span>
+<span class="fc" id="L61">                    .uri(&quot;https://rxnav.nlm.nih.gov/REST/drugs.json?name={name}&quot;, term)</span>
+<span class="fc" id="L62">                    .retrieve()</span>
+<span class="fc" id="L63">                    .body(JsonNode.class);</span>
+<span class="pc bpc" id="L64" title="1 of 2 branches missed.">            JsonNode groups = root != null ? root.path(&quot;drugGroup&quot;).path(&quot;conceptGroup&quot;) : null;</span>
+<span class="pc bpc" id="L65" title="2 of 4 branches missed.">            if (groups == null || !groups.isArray()) {</span>
+<span class="nc" id="L66">                return List.of();</span>
+            }
+
+<span class="fc" id="L69">            Map&lt;String, List&lt;RxNormMatch&gt;&gt; byTty = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L70" title="All 2 branches covered.">            for (String tty : PREFERRED_TTYS) {</span>
+<span class="fc" id="L71">                byTty.put(tty, new ArrayList&lt;&gt;());</span>
+<span class="fc" id="L72">            }</span>
+
+<span class="fc bfc" id="L74" title="All 2 branches covered.">            for (JsonNode group : groups) {</span>
+<span class="fc" id="L75">                String tty = group.path(&quot;tty&quot;).asText(&quot;&quot;).trim().toUpperCase(Locale.ROOT);</span>
+<span class="fc bfc" id="L76" title="All 2 branches covered.">                if (!byTty.containsKey(tty)) {</span>
+<span class="fc" id="L77">                    continue;</span>
+                }
+<span class="fc" id="L79">                JsonNode props = group.path(&quot;conceptProperties&quot;);</span>
+<span class="pc bpc" id="L80" title="1 of 2 branches missed.">                if (props.isArray()) {</span>
+<span class="fc bfc" id="L81" title="All 2 branches covered.">                    for (JsonNode p : props) {</span>
+<span class="fc" id="L82">                        String rxcui = p.path(&quot;rxcui&quot;).asText(&quot;&quot;).trim();</span>
+<span class="fc" id="L83">                        String rawName = p.path(&quot;name&quot;).asText(&quot;&quot;).trim();</span>
+<span class="pc bpc" id="L84" title="1 of 4 branches missed.">                        if (!rxcui.isBlank() &amp;&amp; isCleanSinglePresentation(rawName)) {</span>
+<span class="fc" id="L85">                            byTty.get(tty).add(new RxNormMatch(rxcui, formatDisplayName(rawName), tty));</span>
+                        }
+<span class="fc" id="L87">                    }</span>
+                }
+<span class="fc" id="L89">            }</span>
+
+<span class="fc" id="L91">            Map&lt;String, RxNormMatch&gt; deduplicated = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L92" title="All 2 branches covered.">            for (String tty : PREFERRED_TTYS) {</span>
+<span class="fc bfc" id="L93" title="All 2 branches covered.">                for (RxNormMatch match : byTty.get(tty)) {</span>
+<span class="fc" id="L94">                    String dedupKey = normalizeDedupKey(match.nombre());</span>
+<span class="pc bpc" id="L95" title="1 of 4 branches missed.">                    if (!dedupKey.isBlank() &amp;&amp; !deduplicated.containsKey(dedupKey)) {</span>
+<span class="fc" id="L96">                        deduplicated.put(dedupKey, match);</span>
+<span class="pc bpc" id="L97" title="1 of 2 branches missed.">                        if (deduplicated.size() &gt;= 8) {</span>
+<span class="nc" id="L98">                            return new ArrayList&lt;&gt;(deduplicated.values());</span>
+                        }
+                    }
+<span class="fc" id="L101">                }</span>
+<span class="fc" id="L102">            }</span>
+<span class="fc" id="L103">            return new ArrayList&lt;&gt;(deduplicated.values());</span>
+<span class="fc" id="L104">        } catch (Exception ex) {</span>
+<span class="fc" id="L105">            return List.of();</span>
+        }
+    }
+
+    private String resolveSearchTerm(String raw) {
+<span class="fc" id="L110">        String normalized = Normalizer.normalize(raw, Normalizer.Form.NFD)</span>
+<span class="fc" id="L111">                .replaceAll(&quot;\\p{InCombiningDiacriticalMarks}+&quot;, &quot;&quot;)</span>
+<span class="fc" id="L112">                .toLowerCase(Locale.ROOT)</span>
+<span class="fc" id="L113">                .replaceAll(&quot;\\s+&quot;, &quot; &quot;)</span>
+<span class="fc" id="L114">                .trim();</span>
+<span class="fc" id="L115">        String firstWord = normalized.split(&quot;\\s+&quot;)[0];</span>
+<span class="fc bfc" id="L116" title="All 2 branches covered.">        if (SPANISH_TO_INN.containsKey(normalized)) {</span>
+<span class="fc" id="L117">            return SPANISH_TO_INN.get(normalized);</span>
+        }
+<span class="pc bpc" id="L119" title="1 of 2 branches missed.">        if (SPANISH_TO_INN.containsKey(firstWord)) {</span>
+<span class="nc" id="L120">            return normalized.replaceFirst(&quot;^&quot; + firstWord, SPANISH_TO_INN.get(firstWord));</span>
+        }
+<span class="fc" id="L122">        return raw;</span>
+    }
+
+    private boolean isCleanSinglePresentation(String rawName) {
+<span class="pc bpc" id="L126" title="2 of 4 branches missed.">        if (rawName.isBlank() || rawName.length() &gt; 85) {</span>
+<span class="nc" id="L127">            return false;</span>
+        }
+<span class="pc bpc" id="L129" title="2 of 6 branches missed.">        if (rawName.startsWith(&quot;{&quot;) || rawName.contains(&quot;}&quot;) || rawName.contains(&quot; / &quot;)) {</span>
+<span class="fc" id="L130">            return false;</span>
+        }
+<span class="fc" id="L132">        return true;</span>
+    }
+
+    private String formatDisplayName(String rawName) {
+<span class="fc" id="L136">        String clean = rawName</span>
+<span class="fc" id="L137">                .replaceAll(&quot;\\s*\\[[^\\]]*\\]&quot;, &quot;&quot;)</span>
+<span class="fc" id="L138">                .replaceAll(&quot;\\s+&quot;, &quot; &quot;)</span>
+<span class="fc" id="L139">                .trim();</span>
+<span class="pc bpc" id="L140" title="1 of 2 branches missed.">        if (clean.isEmpty()) {</span>
+<span class="nc" id="L141">            return rawName;</span>
+        }
+<span class="fc" id="L143">        return Character.toUpperCase(clean.charAt(0)) + clean.substring(1);</span>
+    }
+
+    private String normalizeDedupKey(String name) {
+<span class="fc" id="L147">        return Normalizer.normalize(name, Normalizer.Form.NFD)</span>
+<span class="fc" id="L148">                .replaceAll(&quot;\\p{InCombiningDiacriticalMarks}+&quot;, &quot;&quot;)</span>
+<span class="fc" id="L149">                .toLowerCase(Locale.ROOT)</span>
+<span class="fc" id="L150">                .replaceAll(&quot;\\s*\\[[^\\]]*\\]&quot;, &quot;&quot;)</span>
+<span class="fc" id="L151">                .replaceAll(&quot;\\s+&quot;, &quot; &quot;)</span>
+<span class="fc" id="L152">                .trim();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

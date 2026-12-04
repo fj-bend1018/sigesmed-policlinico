@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ComprobantePagoResponse.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">sigesmed-api</a> &gt; <a href="index.source.html" class="el_package">com.sigesmed.api.dto.cita</a> &gt; <span class="el_source">ComprobantePagoResponse.java</span></div><h1>ComprobantePagoResponse.java</h1><pre class="source lang-java linenums">package com.sigesmed.api.dto.cita;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalTime;
+
+import com.sigesmed.api.domain.entity.Cita;
+import com.sigesmed.api.domain.entity.Doctor;
+import com.sigesmed.api.domain.entity.Especialidad;
+import com.sigesmed.api.domain.entity.Pago;
+import com.sigesmed.api.domain.enums.EstadoCita;
+import com.sigesmed.api.domain.enums.EstadoPago;
+
+<span class="fc" id="L14">public record ComprobantePagoResponse(</span>
+        Long pagoId,
+        Long citaId,
+        String codigoComprobante,
+        String metodo,
+        BigDecimal monto,
+        EstadoPago estadoPago,
+        EstadoCita estadoCita,
+        String paciente,
+        String pacienteDni,
+        String atencion,
+        String doctor,
+        LocalDate fecha,
+        LocalTime hora,
+        String registradoPorDni) {
+
+    public static ComprobantePagoResponse from(Cita cita, Pago pago, String registradoPorDni) {
+<span class="fc" id="L31">        Doctor doctor = cita.getHorario().getDoctor();</span>
+<span class="pc bpc" id="L32" title="1 of 2 branches missed.">        String atencion = cita.getServicioComplementario() != null</span>
+<span class="nc" id="L33">                ? cita.getServicioComplementario().getNombre()</span>
+<span class="pc bpc" id="L34" title="1 of 2 branches missed.">                : cita.getEspecialidad() != null</span>
+<span class="fc" id="L35">                        ? cita.getEspecialidad().getNombre()</span>
+<span class="nc bnc" id="L36" title="All 2 branches missed.">                        : doctor == null ? &quot;&quot; : doctor.getEspecialidades().stream()</span>
+<span class="pc" id="L37">                                .map(Especialidad::getNombre).sorted().findFirst().orElse(&quot;&quot;);</span>
+<span class="fc" id="L38">        String paciente = cita.getPaciente().getNombre() + &quot; &quot; + cita.getPaciente().getApellidoPaterno();</span>
+<span class="pc bpc" id="L39" title="1 of 2 branches missed.">        String codigo = &quot;CMP-PAGO-&quot; + String.format(&quot;%06d&quot;, pago.getId() == null ? 0L : pago.getId());</span>
+<span class="fc" id="L40">        return new ComprobantePagoResponse(</span>
+<span class="fc" id="L41">                pago.getId(),</span>
+<span class="fc" id="L42">                cita.getId(),</span>
+                codigo,
+<span class="fc" id="L44">                pago.getMetodo(),</span>
+<span class="fc" id="L45">                pago.getMonto(),</span>
+<span class="fc" id="L46">                pago.getEstado(),</span>
+<span class="fc" id="L47">                cita.getEstado(),</span>
+                paciente,
+<span class="fc" id="L49">                cita.getPaciente().getDni(),</span>
+                atencion,
+<span class="pc bpc" id="L51" title="1 of 2 branches missed.">                doctor == null ? null : doctor.getNombre(),</span>
+<span class="fc" id="L52">                cita.getHorario().getFecha(),</span>
+<span class="fc" id="L53">                cita.getHorario().getHora(),</span>
+                registradoPorDni);
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>FarmaciaAdminController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">sigesmed-api</a> &gt; <a href="index.source.html" class="el_package">com.sigesmed.api.controller</a> &gt; <span class="el_source">FarmaciaAdminController.java</span></div><h1>FarmaciaAdminController.java</h1><pre class="source lang-java linenums">package com.sigesmed.api.controller;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
+
+import com.sigesmed.api.domain.entity.Cita;
+import com.sigesmed.api.domain.entity.Medicamento;
+import com.sigesmed.api.repository.CitaRepository;
+import com.sigesmed.api.repository.MedicamentoRepository;
+import com.sigesmed.api.repository.RecetaRepository;
+import com.sigesmed.api.service.integracion.DocumentoExportService;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
+
+@RestController
+@RequestMapping(&quot;/api/v1/administrador&quot;)
+public class FarmaciaAdminController {
+    private final MedicamentoRepository medRepo;
+    private final RecetaRepository recetaRepo;
+    private final CitaRepository citaRepo;
+    private final DocumentoExportService exportService;
+
+    public FarmaciaAdminController(MedicamentoRepository medRepo, RecetaRepository recetaRepo,
+<span class="fc" id="L38">            CitaRepository citaRepo, DocumentoExportService exportService) {</span>
+<span class="fc" id="L39">        this.medRepo = medRepo;</span>
+<span class="fc" id="L40">        this.recetaRepo = recetaRepo;</span>
+<span class="fc" id="L41">        this.citaRepo = citaRepo;</span>
+<span class="fc" id="L42">        this.exportService = exportService;</span>
+<span class="fc" id="L43">    }</span>
+
+<span class="fc" id="L45">    public record MedPayload(String codigo, String rxcui, String nombre, String presentacion,</span>
+                             Integer stock, BigDecimal precio, String imagenUrl) { }
+
+    @GetMapping(&quot;/medicamentos&quot;)
+    public List&lt;Medicamento&gt; listarMedicamentos() {
+<span class="fc" id="L50">        return medRepo.findAllByOrderByNombreAsc();</span>
+    }
+
+    @PostMapping(&quot;/medicamentos&quot;)
+    @Transactional
+    public Medicamento crearMedicamento(@RequestBody MedPayload p) {
+<span class="pc bpc" id="L56" title="3 of 8 branches missed.">        if (p.codigo() == null || p.codigo().isBlank() || p.nombre() == null || p.nombre().isBlank()) {</span>
+<span class="fc" id="L57">            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;Código y nombre son obligatorios.&quot;);</span>
+        }
+<span class="fc" id="L59">        String codigo = p.codigo().trim();</span>
+<span class="fc bfc" id="L60" title="All 2 branches covered.">        if (medRepo.findByCodigoIgnoreCase(codigo).isPresent()) {</span>
+<span class="fc" id="L61">            throw new ResponseStatusException(HttpStatus.CONFLICT, &quot;Ya existe un medicamento con ese código.&quot;);</span>
+        }
+<span class="fc" id="L63">        Medicamento m = new Medicamento(codigo, p.rxcui(), p.nombre().trim(),</span>
+<span class="pc bpc" id="L64" title="1 of 2 branches missed.">                p.presentacion() == null ? &quot;Unidad&quot; : p.presentacion().trim(),</span>
+<span class="fc" id="L65">                p.stock(), p.precio(), p.imagenUrl());</span>
+<span class="fc" id="L66">        return medRepo.save(m);</span>
+    }
+
+    @PutMapping(&quot;/medicamentos/{id}&quot;)
+    @Transactional
+    public Medicamento actualizarMedicamento(@PathVariable Long id, @RequestBody MedPayload p) {
+<span class="fc" id="L72">        Medicamento m = medRepo.findById(id)</span>
+<span class="fc" id="L73">                .orElseThrow(() -&gt; new ResponseStatusException(HttpStatus.NOT_FOUND, &quot;Medicamento no encontrado.&quot;));</span>
+<span class="pc bpc" id="L74" title="3 of 4 branches missed.">        if (p.nombre() != null &amp;&amp; !p.nombre().isBlank()) m.setNombre(p.nombre().trim());</span>
+<span class="pc bpc" id="L75" title="3 of 4 branches missed.">        if (p.presentacion() != null &amp;&amp; !p.presentacion().isBlank()) m.setPresentacion(p.presentacion().trim());</span>
+<span class="pc bpc" id="L76" title="1 of 2 branches missed.">        if (p.rxcui() != null) m.setRxcui(p.rxcui().trim());</span>
+<span class="pc bpc" id="L77" title="1 of 2 branches missed.">        if (p.stock() != null) m.setStock(p.stock());</span>
+<span class="pc bpc" id="L78" title="1 of 2 branches missed.">        if (p.precio() != null) m.setPrecio(p.precio());</span>
+<span class="pc bpc" id="L79" title="1 of 2 branches missed.">        if (p.imagenUrl() != null) m.setImagenUrl(p.imagenUrl().trim());</span>
+<span class="fc" id="L80">        return medRepo.save(m);</span>
+    }
+
+    @GetMapping(&quot;/recetas-recientes&quot;)
+    @Transactional(readOnly = true)
+    public List&lt;Map&lt;String, Object&gt;&gt; recetasRecientes() {
+<span class="fc" id="L86">        return recetaRepo.findTop20ByOrderByCreadoEnDesc().stream().map(r -&gt; Map.&lt;String, Object&gt;of(</span>
+<span class="fc" id="L87">                &quot;id&quot;, r.getId(),</span>
+<span class="fc" id="L88">                &quot;paciente&quot;, r.getPaciente().getNombre() + &quot; &quot; + r.getPaciente().getApellidoPaterno(),</span>
+<span class="fc" id="L89">                &quot;doctor&quot;, r.getDoctor().getNombre(),</span>
+<span class="fc" id="L90">                &quot;estado&quot;, r.getEstado(),</span>
+<span class="fc" id="L91">                &quot;fecha&quot;, r.getCreadoEn().toLocalDate().toString()</span>
+<span class="fc" id="L92">        )).toList();</span>
+    }
+
+    @GetMapping(&quot;/reportes/citas.xlsx&quot;)
+    @Transactional(readOnly = true)
+    public ResponseEntity&lt;byte[]&gt; exportarExcel(
+            @RequestParam(required = false) LocalDate desde,
+            @RequestParam(required = false) LocalDate hasta) {
+<span class="pc bpc" id="L100" title="2 of 6 branches missed.">        if (desde != null &amp;&amp; hasta != null &amp;&amp; desde.isAfter(hasta)) {</span>
+<span class="fc" id="L101">            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;La fecha 'desde' no puede ser posterior a 'hasta'.&quot;);</span>
+        }
+<span class="fc" id="L103">        List&lt;Cita&gt; citas = citaRepo.findAll().stream()</span>
+<span class="pc bpc" id="L104" title="1 of 4 branches missed.">                .filter(c -&gt; desde == null || !c.getHorario().getFecha().isBefore(desde))</span>
+<span class="pc bpc" id="L105" title="2 of 4 branches missed.">                .filter(c -&gt; hasta == null || !c.getHorario().getFecha().isAfter(hasta))</span>
+<span class="fc" id="L106">                .toList();</span>
+<span class="fc" id="L107">        byte[] bytes = exportService.generarReporteCitasExcel(citas);</span>
+<span class="fc" id="L108">        return ResponseEntity.ok()</span>
+<span class="fc" id="L109">                .contentType(MediaType.parseMediaType(&quot;application/vnd.openxmlformats-officedocument.spreadsheetml.sheet&quot;))</span>
+<span class="fc" id="L110">                .header(HttpHeaders.CONTENT_DISPOSITION, &quot;attachment; filename=\&quot;reporte-citas-sigesmed.xlsx\&quot;&quot;)</span>
+<span class="fc" id="L111">                .body(bytes);</span>
+    }
+
+    @GetMapping(&quot;/reportes/resumen&quot;)
+    @Transactional(readOnly = true)
+    public Map&lt;String, Object&gt; resumenReportes(
+            @RequestParam(required = false) LocalDate desde,
+            @RequestParam(required = false) LocalDate hasta) {
+<span class="pc bpc" id="L119" title="1 of 6 branches missed.">        if (desde != null &amp;&amp; hasta != null &amp;&amp; desde.isAfter(hasta)) {</span>
+<span class="fc" id="L120">            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;La fecha 'desde' no puede ser posterior a 'hasta'.&quot;);</span>
+        }
+<span class="fc" id="L122">        List&lt;Cita&gt; citas = citaRepo.findAll().stream()</span>
+<span class="fc bfc" id="L123" title="All 4 branches covered.">                .filter(c -&gt; desde == null || !c.getHorario().getFecha().isBefore(desde))</span>
+<span class="pc bpc" id="L124" title="1 of 4 branches missed.">                .filter(c -&gt; hasta == null || !c.getHorario().getFecha().isAfter(hasta))</span>
+<span class="fc" id="L125">                .toList();</span>
+<span class="fc" id="L126">        long atendidas = citas.stream().filter(c -&gt; &quot;ATENDIDA&quot;.equals(c.getEstado().name())).count();</span>
+<span class="fc" id="L127">        long ausencias = citas.stream().filter(c -&gt; &quot;NO_ASISTIO&quot;.equals(c.getEstado().name())).count();</span>
+<span class="fc bfc" id="L128" title="All 2 branches covered.">        long servicios = citas.stream().filter(c -&gt; c.getServicioComplementario() != null).count();</span>
+<span class="fc" id="L129">        return Map.of(&quot;total&quot;, citas.size(), &quot;atendidas&quot;, atendidas, &quot;ausencias&quot;, ausencias, &quot;servicios&quot;, servicios);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

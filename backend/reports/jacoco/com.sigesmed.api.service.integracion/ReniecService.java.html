@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ReniecService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">sigesmed-api</a> &gt; <a href="index.source.html" class="el_package">com.sigesmed.api.service.integracion</a> &gt; <span class="el_source">ReniecService.java</span></div><h1>ReniecService.java</h1><pre class="source lang-java linenums">package com.sigesmed.api.service.integracion;
+
+import java.text.Normalizer;
+import java.util.Set;
+import com.fasterxml.jackson.databind.JsonNode;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
+import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestClient;
+
+@Service
+public class ReniecService implements ProveedorDni {
+<span class="fc" id="L13">    private static final Set&lt;String&gt; MALE_NAMES = Set.of(</span>
+            &quot;aaron&quot;, &quot;abel&quot;, &quot;abraham&quot;, &quot;adrian&quot;, &quot;agustin&quot;, &quot;alan&quot;, &quot;alberto&quot;, &quot;alejandro&quot;, &quot;alex&quot;, &quot;alexander&quot;,
+            &quot;alexandro&quot;, &quot;alfonso&quot;, &quot;alfredo&quot;, &quot;alonso&quot;, &quot;alvaro&quot;, &quot;amadeo&quot;, &quot;andres&quot;, &quot;angel&quot;, &quot;anibal&quot;, &quot;anthony&quot;,
+            &quot;antonio&quot;, &quot;ariel&quot;, &quot;armando&quot;, &quot;arnold&quot;, &quot;arturo&quot;, &quot;augusto&quot;, &quot;axel&quot;, &quot;benjamin&quot;, &quot;bernardo&quot;, &quot;borja&quot;,
+            &quot;brandon&quot;, &quot;bryan&quot;, &quot;bruno&quot;, &quot;camilo&quot;, &quot;carlos&quot;, &quot;cesar&quot;, &quot;christian&quot;, &quot;claudio&quot;, &quot;clemente&quot;, &quot;cristian&quot;,
+            &quot;cristobal&quot;, &quot;daniel&quot;, &quot;danilo&quot;, &quot;dante&quot;, &quot;dario&quot;, &quot;david&quot;, &quot;diego&quot;, &quot;edgar&quot;, &quot;edgardo&quot;, &quot;edson&quot;,
+            &quot;eduardo&quot;, &quot;edward&quot;, &quot;edwin&quot;, &quot;elias&quot;, &quot;eliseo&quot;, &quot;elmer&quot;, &quot;elvis&quot;, &quot;emiliano&quot;, &quot;emilio&quot;, &quot;enrique&quot;,
+            &quot;enzo&quot;, &quot;erick&quot;, &quot;ernesto&quot;, &quot;esteban&quot;, &quot;eugenio&quot;, &quot;ezequiel&quot;, &quot;fabian&quot;, &quot;fabrizio&quot;, &quot;federico&quot;, &quot;felipe&quot;,
+            &quot;felix&quot;, &quot;fernando&quot;, &quot;francisco&quot;, &quot;franco&quot;, &quot;frank&quot;, &quot;freddy&quot;, &quot;gabriel&quot;, &quot;gael&quot;, &quot;gerardo&quot;, &quot;german&quot;,
+            &quot;giancarlo&quot;, &quot;gianluca&quot;, &quot;gonzalo&quot;, &quot;gregorio&quot;, &quot;guillermo&quot;, &quot;gustavo&quot;, &quot;hector&quot;, &quot;henry&quot;, &quot;hernan&quot;,
+            &quot;hugo&quot;, &quot;humberto&quot;, &quot;ian&quot;, &quot;ignacio&quot;, &quot;iker&quot;, &quot;ismael&quot;, &quot;israel&quot;, &quot;ivan&quot;, &quot;jaime&quot;, &quot;jairo&quot;,
+            &quot;javier&quot;, &quot;jean&quot;, &quot;jefferson&quot;, &quot;jeremias&quot;, &quot;jesus&quot;, &quot;jhon&quot;, &quot;jhordan&quot;, &quot;joaquin&quot;, &quot;joel&quot;, &quot;john&quot;,
+            &quot;jonathan&quot;, &quot;jordan&quot;, &quot;jorge&quot;, &quot;jose&quot;, &quot;joshua&quot;, &quot;josue&quot;, &quot;juan&quot;, &quot;julian&quot;, &quot;julio&quot;, &quot;junior&quot;,
+            &quot;kevin&quot;, &quot;leandro&quot;, &quot;leonardo&quot;, &quot;liam&quot;, &quot;lorenzo&quot;, &quot;luca&quot;, &quot;lucas&quot;, &quot;luciano&quot;, &quot;luis&quot;, &quot;manuel&quot;,
+            &quot;marcelo&quot;, &quot;marco&quot;, &quot;marcos&quot;, &quot;mariano&quot;, &quot;mario&quot;, &quot;martin&quot;, &quot;mateo&quot;, &quot;matias&quot;, &quot;mauricio&quot;, &quot;max&quot;,
+            &quot;maximo&quot;, &quot;michael&quot;, &quot;miguel&quot;, &quot;moises&quot;, &quot;nelson&quot;, &quot;nestor&quot;, &quot;nicolas&quot;, &quot;noah&quot;, &quot;octavio&quot;, &quot;oliver&quot;,
+            &quot;omar&quot;, &quot;orlando&quot;, &quot;oscar&quot;, &quot;osvaldo&quot;, &quot;pablo&quot;, &quot;patricio&quot;, &quot;paul&quot;, &quot;pedro&quot;, &quot;percy&quot;, &quot;piero&quot;,
+            &quot;rafael&quot;, &quot;ramiro&quot;, &quot;ramon&quot;, &quot;raul&quot;, &quot;renato&quot;, &quot;renzo&quot;, &quot;ricardo&quot;, &quot;roberto&quot;, &quot;rodolfo&quot;, &quot;rodrigo&quot;,
+            &quot;rogelio&quot;, &quot;roger&quot;, &quot;rolando&quot;, &quot;roman&quot;, &quot;ronald&quot;, &quot;ronaldo&quot;, &quot;ruben&quot;, &quot;salvador&quot;, &quot;samuel&quot;, &quot;sandro&quot;,
+            &quot;santiago&quot;, &quot;saul&quot;, &quot;sebastian&quot;, &quot;sergio&quot;, &quot;simon&quot;, &quot;steven&quot;, &quot;tadeo&quot;, &quot;thiago&quot;, &quot;tobias&quot;, &quot;tomas&quot;,
+            &quot;ulises&quot;, &quot;valentin&quot;, &quot;vicente&quot;, &quot;victor&quot;, &quot;walter&quot;, &quot;wilfredo&quot;, &quot;william&quot;, &quot;williams&quot;, &quot;wilmer&quot;, &quot;wilson&quot;,
+            &quot;xavier&quot;, &quot;yeremy&quot;, &quot;yerson&quot;, &quot;yohan&quot;, &quot;zahir&quot;
+    );
+
+<span class="fc" id="L37">    private static final Set&lt;String&gt; FEMALE_NAMES = Set.of(</span>
+            &quot;abigail&quot;, &quot;abril&quot;, &quot;ada&quot;, &quot;adela&quot;, &quot;adriana&quot;, &quot;agustina&quot;, &quot;aida&quot;, &quot;alessandra&quot;, &quot;alexandra&quot;, &quot;alicia&quot;,
+            &quot;alma&quot;, &quot;amparo&quot;, &quot;ana&quot;, &quot;andrea&quot;, &quot;angela&quot;, &quot;angelica&quot;, &quot;angie&quot;, &quot;antonella&quot;, &quot;araceli&quot;, &quot;aracely&quot;,
+            &quot;ariana&quot;, &quot;astrid&quot;, &quot;barbara&quot;, &quot;beatriz&quot;, &quot;belen&quot;, &quot;berenice&quot;, &quot;bianca&quot;, &quot;blanca&quot;, &quot;brenda&quot;, &quot;brigitte&quot;,
+            &quot;camila&quot;, &quot;carla&quot;, &quot;carmen&quot;, &quot;carolina&quot;, &quot;catalina&quot;, &quot;cecilia&quot;, &quot;celeste&quot;, &quot;cinthia&quot;, &quot;cindy&quot;, &quot;clara&quot;,
+            &quot;claudia&quot;, &quot;concepcion&quot;, &quot;consuelo&quot;, &quot;cristina&quot;, &quot;cynthia&quot;, &quot;daisy&quot;, &quot;daniela&quot;, &quot;dayana&quot;, &quot;deborah&quot;, &quot;diana&quot;,
+            &quot;dolores&quot;, &quot;doris&quot;, &quot;edith&quot;, &quot;elena&quot;, &quot;elisabeth&quot;, &quot;elizabeth&quot;, &quot;elsa&quot;, &quot;elvia&quot;, &quot;emilia&quot;, &quot;emily&quot;,
+            &quot;erika&quot;, &quot;esmeralda&quot;, &quot;esperanza&quot;, &quot;ester&quot;, &quot;esther&quot;, &quot;estrella&quot;, &quot;eugenia&quot;, &quot;eva&quot;, &quot;fabiola&quot;, &quot;fatima&quot;,
+            &quot;fernanda&quot;, &quot;fiorella&quot;, &quot;flor&quot;, &quot;florencia&quot;, &quot;francisca&quot;, &quot;gabriela&quot;, &quot;gema&quot;, &quot;genesis&quot;, &quot;georgina&quot;, &quot;gianella&quot;,
+            &quot;giovanna&quot;, &quot;gisela&quot;, &quot;gladys&quot;, &quot;gloria&quot;, &quot;gracia&quot;, &quot;graciela&quot;, &quot;guadalupe&quot;, &quot;helen&quot;, &quot;helena&quot;, &quot;hilda&quot;,
+            &quot;ines&quot;, &quot;ingrid&quot;, &quot;irene&quot;, &quot;iris&quot;, &quot;irma&quot;, &quot;isabel&quot;, &quot;isabella&quot;, &quot;ivette&quot;, &quot;ivonne&quot;, &quot;jacqueline&quot;,
+            &quot;janet&quot;, &quot;janeth&quot;, &quot;jazmin&quot;, &quot;jennifer&quot;, &quot;jessica&quot;, &quot;jimena&quot;, &quot;johanna&quot;, &quot;josefina&quot;, &quot;juana&quot;, &quot;judith&quot;,
+            &quot;julia&quot;, &quot;juliana&quot;, &quot;julieta&quot;, &quot;karen&quot;, &quot;karina&quot;, &quot;karla&quot;, &quot;katherine&quot;, &quot;kathy&quot;, &quot;katia&quot;, &quot;katty&quot;,
+            &quot;kelly&quot;, &quot;kiara&quot;, &quot;laura&quot;, &quot;leidy&quot;, &quot;leslie&quot;, &quot;lesly&quot;, &quot;leticia&quot;, &quot;lidia&quot;, &quot;liliana&quot;, &quot;lina&quot;,
+            &quot;linda&quot;, &quot;liz&quot;, &quot;lizeth&quot;, &quot;lizet&quot;, &quot;lorena&quot;, &quot;lourdes&quot;, &quot;lucero&quot;, &quot;lucia&quot;, &quot;luciana&quot;, &quot;lucy&quot;,
+            &quot;luisa&quot;, &quot;luz&quot;, &quot;magali&quot;, &quot;magaly&quot;, &quot;maite&quot;, &quot;manuela&quot;, &quot;marcela&quot;, &quot;margarita&quot;, &quot;maria&quot;, &quot;mariana&quot;,
+            &quot;maribel&quot;, &quot;mariela&quot;, &quot;marilu&quot;, &quot;marina&quot;, &quot;marisol&quot;, &quot;maritza&quot;, &quot;marta&quot;, &quot;martha&quot;, &quot;mary&quot;, &quot;mayra&quot;,
+            &quot;melanie&quot;, &quot;melissa&quot;, &quot;mercedes&quot;, &quot;micaela&quot;, &quot;michelle&quot;, &quot;milagros&quot;, &quot;miriam&quot;, &quot;monica&quot;, &quot;myriam&quot;, &quot;nadia&quot;,
+            &quot;nancy&quot;, &quot;naomi&quot;, &quot;natalia&quot;, &quot;natalie&quot;, &quot;nathaly&quot;, &quot;nayeli&quot;, &quot;nayla&quot;, &quot;nicole&quot;, &quot;nieves&quot;, &quot;noelia&quot;,
+            &quot;noemi&quot;, &quot;nora&quot;, &quot;norma&quot;, &quot;nuria&quot;, &quot;olga&quot;, &quot;paloma&quot;, &quot;pamela&quot;, &quot;paola&quot;, &quot;patricia&quot;, &quot;patty&quot;,
+            &quot;paula&quot;, &quot;paulina&quot;, &quot;pilar&quot;, &quot;priscila&quot;, &quot;raquel&quot;, &quot;rebeca&quot;, &quot;renata&quot;, &quot;rocio&quot;, &quot;romina&quot;, &quot;rosa&quot;,
+            &quot;rosario&quot;, &quot;roxana&quot;, &quot;ruth&quot;, &quot;sabrina&quot;, &quot;salome&quot;, &quot;samantha&quot;, &quot;sandra&quot;, &quot;sara&quot;, &quot;sharon&quot;, &quot;sheila&quot;,
+            &quot;silvia&quot;, &quot;socorro&quot;, &quot;sofia&quot;, &quot;soledad&quot;, &quot;solange&quot;, &quot;sonia&quot;, &quot;stefany&quot;, &quot;stephanie&quot;, &quot;susana&quot;, &quot;talia&quot;,
+            &quot;tamara&quot;, &quot;tania&quot;, &quot;tatiana&quot;, &quot;teresa&quot;, &quot;thalia&quot;, &quot;valentina&quot;, &quot;valeria&quot;, &quot;valerie&quot;, &quot;vanessa&quot;, &quot;veronica&quot;,
+            &quot;victoria&quot;, &quot;vilma&quot;, &quot;violeta&quot;, &quot;virginia&quot;, &quot;viviana&quot;, &quot;wendy&quot;, &quot;ximena&quot;, &quot;xiomara&quot;, &quot;yadira&quot;, &quot;yamile&quot;,
+            &quot;yanina&quot;, &quot;yasmin&quot;, &quot;yessenia&quot;, &quot;yolanda&quot;, &quot;yuliana&quot;, &quot;zulema&quot;
+    );
+
+    private final String provider;
+    private final String token;
+    private final RestClient restClient;
+
+    public ReniecService(
+            @Value(&quot;${sigesmed.reniec.provider:apisperu}&quot;) String provider,
+<span class="fc" id="L71">            @Value(&quot;${sigesmed.reniec.token:}&quot;) String token) {</span>
+<span class="pc bpc" id="L72" title="1 of 2 branches missed.">        this.provider = provider == null ? &quot;apisperu&quot; : provider.trim().toLowerCase();</span>
+<span class="pc bpc" id="L73" title="1 of 2 branches missed.">        this.token = token == null ? &quot;&quot; : token.trim();</span>
+<span class="fc" id="L74">        SimpleClientHttpRequestFactory rf = new SimpleClientHttpRequestFactory();</span>
+<span class="fc" id="L75">        rf.setConnectTimeout(4000);</span>
+<span class="fc" id="L76">        rf.setReadTimeout(5000);</span>
+<span class="fc" id="L77">        this.restClient = RestClient.builder().requestFactory(rf).build();</span>
+<span class="fc" id="L78">    }</span>
+
+    @Override
+    public boolean isConfigurado() {
+<span class="fc bfc" id="L82" title="All 2 branches covered.">        return !token.isBlank();</span>
+    }
+
+    @Override
+    public DniLookupResult consultar(String dni) {
+<span class="fc bfc" id="L87" title="All 4 branches covered.">        if (dni == null || !dni.matches(&quot;^[0-9]{8}$&quot;)) {</span>
+<span class="fc" id="L88">            throw new IllegalArgumentException(&quot;El DNI debe tener exactamente 8 dígitos numéricos.&quot;);</span>
+        }
+<span class="fc bfc" id="L90" title="All 2 branches covered.">        if (!isConfigurado()) {</span>
+<span class="fc" id="L91">            return new DniLookupResult(dni, &quot;&quot;, &quot;&quot;, &quot;&quot;, &quot;&quot;, provider, false,</span>
+                    &quot;Consulta RENIEC no configurada (define SIGESMED_RENIEC_TOKEN en .env para habilitarla).&quot;, &quot;&quot;);
+        }
+        try {
+<span class="pc bpc" id="L95" title="1 of 4 branches missed.">            if (&quot;endpoint&quot;.equals(provider) || &quot;endpoint.pe&quot;.equals(provider)) {</span>
+<span class="fc" id="L96">                JsonNode root = restClient.get()</span>
+<span class="fc" id="L97">                        .uri(&quot;https://api.endpoint.pe/v1/dni/{dni}&quot;, dni)</span>
+<span class="fc" id="L98">                        .header(&quot;Authorization&quot;, &quot;Bearer &quot; + token)</span>
+<span class="fc" id="L99">                        .retrieve()</span>
+<span class="fc" id="L100">                        .body(JsonNode.class);</span>
+<span class="pc bpc" id="L101" title="1 of 2 branches missed.">                JsonNode data = root != null ? root.path(&quot;data&quot;) : null;</span>
+<span class="pc bpc" id="L102" title="3 of 6 branches missed.">                if (data == null || data.isMissingNode() || data.path(&quot;nombres&quot;).asText(&quot;&quot;).isBlank()) {</span>
+<span class="nc" id="L103">                    return new DniLookupResult(dni, &quot;&quot;, &quot;&quot;, &quot;&quot;, &quot;&quot;, &quot;endpoint.pe&quot;, true, &quot;No se encontraron datos para el DNI.&quot;, &quot;&quot;);</span>
+                }
+<span class="fc" id="L105">                String nombres = data.path(&quot;nombres&quot;).asText(&quot;&quot;);</span>
+<span class="fc" id="L106">                String pat = data.path(&quot;apellido_paterno&quot;).asText(&quot;&quot;);</span>
+<span class="fc" id="L107">                String mat = data.path(&quot;apellido_materno&quot;).asText(&quot;&quot;);</span>
+<span class="fc" id="L108">                String full = data.path(&quot;nombre_completo&quot;).asText((nombres + &quot; &quot; + pat + &quot; &quot; + mat).trim());</span>
+<span class="fc" id="L109">                String genero = resolverGenero(data, nombres);</span>
+<span class="fc" id="L110">                return new DniLookupResult(dni, nombres, pat, mat, full, &quot;endpoint.pe&quot;, true, &quot;Consulta exitosa.&quot;, genero);</span>
+            }
+
+<span class="fc" id="L113">            JsonNode root = restClient.get()</span>
+<span class="fc" id="L114">                    .uri(&quot;https://dniruc.apisperu.com/api/v1/dni/{dni}?token={token}&quot;, dni, token)</span>
+<span class="fc" id="L115">                    .retrieve()</span>
+<span class="fc" id="L116">                    .body(JsonNode.class);</span>
+<span class="pc bpc" id="L117" title="2 of 4 branches missed.">            if (root == null || root.path(&quot;nombres&quot;).asText(&quot;&quot;).isBlank()) {</span>
+<span class="nc" id="L118">                return new DniLookupResult(dni, &quot;&quot;, &quot;&quot;, &quot;&quot;, &quot;&quot;, &quot;apisperu&quot;, true, &quot;No se encontraron datos para el DNI.&quot;, &quot;&quot;);</span>
+            }
+<span class="fc" id="L120">            String nombres = root.path(&quot;nombres&quot;).asText(&quot;&quot;);</span>
+<span class="fc" id="L121">            String pat = root.path(&quot;apellidoPaterno&quot;).asText(&quot;&quot;);</span>
+<span class="fc" id="L122">            String mat = root.path(&quot;apellidoMaterno&quot;).asText(&quot;&quot;);</span>
+<span class="fc" id="L123">            String full = (nombres + &quot; &quot; + pat + &quot; &quot; + mat).trim();</span>
+<span class="fc" id="L124">            String genero = resolverGenero(root, nombres);</span>
+<span class="fc" id="L125">            return new DniLookupResult(dni, nombres, pat, mat, full, &quot;apisperu&quot;, true, &quot;Consulta exitosa.&quot;, genero);</span>
+<span class="fc" id="L126">        } catch (Exception ex) {</span>
+<span class="fc" id="L127">            return new DniLookupResult(dni, &quot;&quot;, &quot;&quot;, &quot;&quot;, &quot;&quot;, provider, true,</span>
+                    &quot;No se pudo consultar el proveedor RENIEC en este momento.&quot;, &quot;&quot;);
+        }
+    }
+
+    private String resolverGenero(JsonNode node, String nombres) {
+<span class="pc bpc" id="L133" title="1 of 2 branches missed.">        if (node != null) {</span>
+<span class="fc" id="L134">            String raw = node.path(&quot;sexo&quot;).asText(&quot;&quot;).trim();</span>
+<span class="fc bfc" id="L135" title="All 2 branches covered.">            if (raw.isBlank()) {</span>
+<span class="fc" id="L136">                raw = node.path(&quot;genero&quot;).asText(&quot;&quot;).trim();</span>
+            }
+<span class="fc bfc" id="L138" title="All 2 branches covered.">            if (!raw.isBlank()) {</span>
+<span class="fc" id="L139">                String norm = raw.toUpperCase();</span>
+<span class="pc bpc" id="L140" title="4 of 8 branches missed.">                if (&quot;M&quot;.equals(norm) || &quot;MASCULINO&quot;.equals(norm) || &quot;HOMBRE&quot;.equals(norm) || &quot;1&quot;.equals(norm)) {</span>
+<span class="nc" id="L141">                    return &quot;MASCULINO&quot;;</span>
+                }
+<span class="pc bpc" id="L143" title="7 of 8 branches missed.">                if (&quot;F&quot;.equals(norm) || &quot;FEMENINO&quot;.equals(norm) || &quot;MUJER&quot;.equals(norm) || &quot;2&quot;.equals(norm)) {</span>
+<span class="fc" id="L144">                    return &quot;FEMENINO&quot;;</span>
+                }
+            }
+        }
+<span class="pc bpc" id="L148" title="2 of 4 branches missed.">        if (nombres == null || nombres.isBlank()) {</span>
+<span class="nc" id="L149">            return &quot;&quot;;</span>
+        }
+<span class="fc" id="L151">        String first = Normalizer.normalize(nombres.trim(), Normalizer.Form.NFD)</span>
+<span class="fc" id="L152">                .replaceAll(&quot;\\p{InCombiningDiacriticalMarks}+&quot;, &quot;&quot;)</span>
+<span class="fc" id="L153">                .toLowerCase()</span>
+<span class="fc" id="L154">                .split(&quot;\\s+&quot;)[0];</span>
+<span class="pc bpc" id="L155" title="1 of 2 branches missed.">        if (first.isBlank()) return &quot;&quot;;</span>
+<span class="pc bpc" id="L156" title="1 of 2 branches missed.">        if (MALE_NAMES.contains(first)) return &quot;MASCULINO&quot;;</span>
+<span class="nc bnc" id="L157" title="All 2 branches missed.">        if (FEMALE_NAMES.contains(first)) return &quot;FEMENINO&quot;;</span>
+<span class="nc bnc" id="L158" title="All 2 branches missed.">        if (first.endsWith(&quot;a&quot;)) return &quot;FEMENINO&quot;;</span>
+<span class="nc bnc" id="L159" title="All 2 branches missed.">        if (first.matches(&quot;.*[ornslz]$&quot;)) return &quot;MASCULINO&quot;;</span>
+<span class="nc" id="L160">        return &quot;&quot;;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

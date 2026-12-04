@@ -37,28 +37,31 @@ public class Usuario {
     private Recepcionista recepcionista;
     @OneToOne(mappedBy = &quot;usuario&quot;, fetch = FetchType.LAZY)
     private Administrador administrador;
+    @OneToOne(mappedBy = &quot;usuario&quot;, fetch = FetchType.LAZY)
+    private Doctor doctor;
 
-<span class="fc" id="L41">    protected Usuario() { }</span>
+<span class="nc" id="L43">    protected Usuario() { }</span>
 
-<span class="fc" id="L43">    public Usuario(String dni, String passwordHash, RolUsuario rol) {</span>
-<span class="fc" id="L44">        this.dni = dni;</span>
-<span class="fc" id="L45">        this.passwordHash = passwordHash;</span>
-<span class="fc" id="L46">        this.rol = rol;</span>
-<span class="fc" id="L47">    }</span>
+<span class="fc" id="L45">    public Usuario(String dni, String passwordHash, RolUsuario rol) {</span>
+<span class="fc" id="L46">        this.dni = dni;</span>
+<span class="fc" id="L47">        this.passwordHash = passwordHash;</span>
+<span class="fc" id="L48">        this.rol = rol;</span>
+<span class="fc" id="L49">    }</span>
 
-<span class="fc" id="L49">    public Long getId() { return id; }</span>
-<span class="fc" id="L50">    public String getDni() { return dni; }</span>
-<span class="nc" id="L51">    public void setDni(String dni) { this.dni = dni; }</span>
-<span class="fc" id="L52">    public String getPasswordHash() { return passwordHash; }</span>
-<span class="fc" id="L53">    public void setPasswordHash(String passwordHash) { this.passwordHash = passwordHash; }</span>
-<span class="fc" id="L54">    public RolUsuario getRol() { return rol; }</span>
-<span class="fc" id="L55">    public void setRol(RolUsuario rol) { this.rol = rol; }</span>
-<span class="fc" id="L56">    public int getIntentosFallidos() { return intentosFallidos; }</span>
-<span class="fc" id="L57">    public void setIntentosFallidos(int intentosFallidos) { this.intentosFallidos = intentosFallidos; }</span>
-<span class="fc" id="L58">    public OffsetDateTime getBloqueadoHasta() { return bloqueadoHasta; }</span>
-<span class="fc" id="L59">    public void setBloqueadoHasta(OffsetDateTime bloqueadoHasta) { this.bloqueadoHasta = bloqueadoHasta; }</span>
-<span class="fc" id="L60">    public Paciente getPaciente() { return paciente; }</span>
-<span class="fc" id="L61">    public Recepcionista getRecepcionista() { return recepcionista; }</span>
-<span class="fc" id="L62">    public Administrador getAdministrador() { return administrador; }</span>
+<span class="fc" id="L51">    public Long getId() { return id; }</span>
+<span class="fc" id="L52">    public String getDni() { return dni; }</span>
+<span class="nc" id="L53">    public void setDni(String dni) { this.dni = dni; }</span>
+<span class="fc" id="L54">    public String getPasswordHash() { return passwordHash; }</span>
+<span class="fc" id="L55">    public void setPasswordHash(String passwordHash) { this.passwordHash = passwordHash; }</span>
+<span class="fc" id="L56">    public RolUsuario getRol() { return rol; }</span>
+<span class="fc" id="L57">    public void setRol(RolUsuario rol) { this.rol = rol; }</span>
+<span class="fc" id="L58">    public int getIntentosFallidos() { return intentosFallidos; }</span>
+<span class="fc" id="L59">    public void setIntentosFallidos(int intentosFallidos) { this.intentosFallidos = intentosFallidos; }</span>
+<span class="fc" id="L60">    public OffsetDateTime getBloqueadoHasta() { return bloqueadoHasta; }</span>
+<span class="fc" id="L61">    public void setBloqueadoHasta(OffsetDateTime bloqueadoHasta) { this.bloqueadoHasta = bloqueadoHasta; }</span>
+<span class="fc" id="L62">    public Paciente getPaciente() { return paciente; }</span>
+<span class="fc" id="L63">    public Recepcionista getRecepcionista() { return recepcionista; }</span>
+<span class="fc" id="L64">    public Administrador getAdministrador() { return administrador; }</span>
+<span class="fc" id="L65">    public Doctor getDoctor() { return doctor; }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

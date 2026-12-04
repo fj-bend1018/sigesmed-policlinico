@@ -1,0 +1,189 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DocumentoExportService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">sigesmed-api</a> &gt; <a href="index.source.html" class="el_package">com.sigesmed.api.service.integracion</a> &gt; <span class="el_source">DocumentoExportService.java</span></div><h1>DocumentoExportService.java</h1><pre class="source lang-java linenums">package com.sigesmed.api.service.integracion;
+
+import java.awt.Color;
+import java.io.ByteArrayOutputStream;
+import java.util.List;
+
+import com.google.zxing.BarcodeFormat;
+import com.google.zxing.client.j2se.MatrixToImageWriter;
+import com.google.zxing.common.BitMatrix;
+import com.google.zxing.qrcode.QRCodeWriter;
+import com.lowagie.text.Document;
+import com.lowagie.text.Element;
+import com.lowagie.text.Font;
+import com.lowagie.text.FontFactory;
+import com.lowagie.text.Image;
+import com.lowagie.text.PageSize;
+import com.lowagie.text.Paragraph;
+import com.lowagie.text.Phrase;
+import com.lowagie.text.pdf.PdfPCell;
+import com.lowagie.text.pdf.PdfPTable;
+import com.lowagie.text.pdf.PdfWriter;
+import com.sigesmed.api.domain.entity.Cita;
+import com.sigesmed.api.domain.entity.Receta;
+import com.sigesmed.api.domain.entity.RecetaItem;
+import org.apache.poi.ss.usermodel.Row;
+import org.apache.poi.ss.usermodel.Sheet;
+import org.apache.poi.ss.usermodel.Workbook;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.springframework.stereotype.Service;
+
+@Service
+<span class="fc" id="L32">public class DocumentoExportService {</span>
+<span class="fc" id="L33">    private static final Color EMERALD = new Color(10, 77, 46);</span>
+<span class="fc" id="L34">    private static final Color GOLD = new Color(212, 175, 55);</span>
+
+    public byte[] generarTicketCitaPdf(Cita cita) {
+<span class="fc" id="L37">        try (ByteArrayOutputStream out = new ByteArrayOutputStream()) {</span>
+<span class="fc" id="L38">            Document doc = new Document(PageSize.A5, 28, 28, 28, 28);</span>
+<span class="fc" id="L39">            PdfWriter.getInstance(doc, out);</span>
+<span class="fc" id="L40">            doc.open();</span>
+
+<span class="fc" id="L42">            Font titleFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 14, EMERALD);</span>
+<span class="fc" id="L43">            Font subFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 9, GOLD);</span>
+<span class="fc" id="L44">            Font labelFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 10, Color.DARK_GRAY);</span>
+<span class="fc" id="L45">            Font valFont = FontFactory.getFont(FontFactory.HELVETICA, 10, Color.BLACK);</span>
+
+<span class="fc" id="L47">            doc.add(new Paragraph(&quot;POLICLÍNICO INFANTIL NUESTRA SEÑORA DEL SAGRADO CORAZÓN&quot;, subFont));</span>
+<span class="fc" id="L48">            doc.add(new Paragraph(&quot;TICKET DE ATENCIÓN · SIGESMED&quot;, titleFont));</span>
+<span class="fc" id="L49">            doc.add(new Paragraph(&quot; &quot;));</span>
+
+<span class="fc" id="L51">            PdfPTable table = new PdfPTable(2);</span>
+<span class="fc" id="L52">            table.setWidthPercentage(100);</span>
+<span class="fc" id="L53">            addRow(table, &quot;Código de Cita&quot;, &quot;#&quot; + cita.getId(), labelFont, valFont);</span>
+<span class="fc" id="L54">            addRow(table, &quot;Paciente&quot;, cita.getPaciente().getNombre() + &quot; &quot; + cita.getPaciente().getApellidoPaterno(), labelFont, valFont);</span>
+<span class="fc" id="L55">            addRow(table, &quot;DNI&quot;, cita.getPaciente().getDni(), labelFont, valFont);</span>
+<span class="pc bpc" id="L56" title="1 of 2 branches missed.">            String area = cita.getServicioComplementario() != null</span>
+<span class="nc" id="L57">                    ? cita.getServicioComplementario().getNombre()</span>
+<span class="pc bpc" id="L58" title="1 of 2 branches missed.">                    : (cita.getEspecialidad() != null ? cita.getEspecialidad().getNombre() : &quot;Consulta&quot;);</span>
+<span class="fc" id="L59">            addRow(table, &quot;Atención&quot;, area, labelFont, valFont);</span>
+<span class="pc bpc" id="L60" title="1 of 2 branches missed.">            if (cita.getHorario().getDoctor() != null) {</span>
+<span class="fc" id="L61">                addRow(table, &quot;Profesional&quot;, cita.getHorario().getDoctor().getNombre(), labelFont, valFont);</span>
+            }
+<span class="fc" id="L63">            addRow(table, &quot;Fecha y Hora&quot;, cita.getHorario().getFecha() + &quot; · &quot; + cita.getHorario().getHora().toString().substring(0, 5), labelFont, valFont);</span>
+<span class="fc" id="L64">            addRow(table, &quot;Estado&quot;, cita.getEstado().name(), labelFont, valFont);</span>
+<span class="fc" id="L65">            doc.add(table);</span>
+
+<span class="fc" id="L67">            byte[] qrBytes = generarQrPng(&quot;SIGESMED-CITA-&quot; + cita.getId(), 150, 150);</span>
+<span class="fc" id="L68">            Image qrImg = Image.getInstance(qrBytes);</span>
+<span class="fc" id="L69">            qrImg.setAlignment(Element.ALIGN_CENTER);</span>
+<span class="fc" id="L70">            doc.add(new Paragraph(&quot; &quot;));</span>
+<span class="fc" id="L71">            doc.add(qrImg);</span>
+
+<span class="fc" id="L73">            Paragraph foot = new Paragraph(&quot;Presenta este ticket 15 minutos antes en recepción · San Gregorio, Ate&quot;,</span>
+<span class="fc" id="L74">                    FontFactory.getFont(FontFactory.HELVETICA, 8, Color.GRAY));</span>
+<span class="fc" id="L75">            foot.setAlignment(Element.ALIGN_CENTER);</span>
+<span class="fc" id="L76">            doc.add(foot);</span>
+<span class="fc" id="L77">            doc.close();</span>
+<span class="fc" id="L78">            return out.toByteArray();</span>
+<span class="nc" id="L79">        } catch (Exception ex) {</span>
+<span class="nc" id="L80">            throw new IllegalStateException(&quot;No se pudo generar el ticket PDF.&quot;, ex);</span>
+        }
+    }
+
+    public byte[] generarRecetaPdf(Receta receta) {
+<span class="fc" id="L85">        try (ByteArrayOutputStream out = new ByteArrayOutputStream()) {</span>
+<span class="fc" id="L86">            Document doc = new Document(PageSize.A4, 36, 36, 36, 36);</span>
+<span class="fc" id="L87">            PdfWriter.getInstance(doc, out);</span>
+<span class="fc" id="L88">            doc.open();</span>
+
+<span class="fc" id="L90">            Font titleFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 16, EMERALD);</span>
+<span class="fc" id="L91">            Font subFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 9, GOLD);</span>
+<span class="fc" id="L92">            Font labelFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 10, Color.DARK_GRAY);</span>
+<span class="fc" id="L93">            Font valFont = FontFactory.getFont(FontFactory.HELVETICA, 10, Color.BLACK);</span>
+
+<span class="fc" id="L95">            doc.add(new Paragraph(&quot;POLICLÍNICO INFANTIL NUESTRA SEÑORA DEL SAGRADO CORAZÓN&quot;, subFont));</span>
+<span class="fc" id="L96">            doc.add(new Paragraph(&quot;RECETA MÉDICA #&quot; + receta.getId(), titleFont));</span>
+<span class="fc" id="L97">            doc.add(new Paragraph(&quot;Paciente: &quot; + receta.getPaciente().getNombre() + &quot; &quot; + receta.getPaciente().getApellidoPaterno()</span>
+<span class="fc" id="L98">                    + &quot; (DNI &quot; + receta.getPaciente().getDni() + &quot;)&quot;, valFont));</span>
+<span class="fc" id="L99">            doc.add(new Paragraph(&quot;Médico: &quot; + receta.getDoctor().getNombre() + &quot; (&quot; + receta.getDoctor().getCmp() + &quot;)&quot;, valFont));</span>
+<span class="pc bpc" id="L100" title="2 of 4 branches missed.">            if (receta.getDiagnostico() != null &amp;&amp; !receta.getDiagnostico().isBlank()) {</span>
+<span class="fc" id="L101">                doc.add(new Paragraph(&quot;Diagnóstico: &quot; + receta.getDiagnostico(), labelFont));</span>
+            }
+<span class="fc" id="L103">            doc.add(new Paragraph(&quot; &quot;));</span>
+
+<span class="fc" id="L105">            PdfPTable table = new PdfPTable(new float[]{3f, 1.5f, 1.8f, 1.5f, 2.5f});</span>
+<span class="fc" id="L106">            table.setWidthPercentage(100);</span>
+<span class="fc bfc" id="L107" title="All 2 branches covered.">            for (String h : List.of(&quot;Medicamento&quot;, &quot;Dosis&quot;, &quot;Frecuencia&quot;, &quot;Duración&quot;, &quot;Indicaciones&quot;)) {</span>
+<span class="fc" id="L108">                PdfPCell c = new PdfPCell(new Phrase(h, FontFactory.getFont(FontFactory.HELVETICA_BOLD, 9, Color.WHITE)));</span>
+<span class="fc" id="L109">                c.setBackgroundColor(EMERALD);</span>
+<span class="fc" id="L110">                c.setPadding(6);</span>
+<span class="fc" id="L111">                table.addCell(c);</span>
+<span class="fc" id="L112">            }</span>
+<span class="fc bfc" id="L113" title="All 2 branches covered.">            for (RecetaItem item : receta.getItems()) {</span>
+<span class="fc" id="L114">                table.addCell(new Phrase(item.getNombreMedicamento(), valFont));</span>
+<span class="fc" id="L115">                table.addCell(new Phrase(item.getDosis(), valFont));</span>
+<span class="fc" id="L116">                table.addCell(new Phrase(item.getFrecuencia(), valFont));</span>
+<span class="fc" id="L117">                table.addCell(new Phrase(item.getDuracion(), valFont));</span>
+<span class="fc bfc" id="L118" title="All 2 branches covered.">                table.addCell(new Phrase(item.getIndicaciones() == null ? &quot;—&quot; : item.getIndicaciones(), valFont));</span>
+<span class="fc" id="L119">            }</span>
+<span class="fc" id="L120">            doc.add(table);</span>
+
+<span class="pc bpc" id="L122" title="2 of 4 branches missed.">            if (receta.getIndicacionesGenerales() != null &amp;&amp; !receta.getIndicacionesGenerales().isBlank()) {</span>
+<span class="fc" id="L123">                doc.add(new Paragraph(&quot; &quot;));</span>
+<span class="fc" id="L124">                doc.add(new Paragraph(&quot;Indicaciones generales: &quot; + receta.getIndicacionesGenerales(), valFont));</span>
+            }
+
+<span class="fc" id="L127">            byte[] qrBytes = generarQrPng(&quot;SIGESMED-RECETA-&quot; + receta.getId(), 120, 120);</span>
+<span class="fc" id="L128">            Image qrImg = Image.getInstance(qrBytes);</span>
+<span class="fc" id="L129">            qrImg.setAlignment(Element.ALIGN_RIGHT);</span>
+<span class="fc" id="L130">            doc.add(qrImg);</span>
+<span class="fc" id="L131">            doc.close();</span>
+<span class="fc" id="L132">            return out.toByteArray();</span>
+<span class="nc" id="L133">        } catch (Exception ex) {</span>
+<span class="nc" id="L134">            throw new IllegalStateException(&quot;No se pudo generar la receta PDF.&quot;, ex);</span>
+        }
+    }
+
+    public byte[] generarReporteCitasExcel(List&lt;Cita&gt; citas) {
+<span class="fc" id="L139">        try (Workbook wb = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {</span>
+<span class="fc" id="L140">            Sheet sheet = wb.createSheet(&quot;Citas SIGESMED&quot;);</span>
+<span class="fc" id="L141">            Row head = sheet.createRow(0);</span>
+<span class="fc" id="L142">            String[] cols = {&quot;ID&quot;, &quot;Fecha&quot;, &quot;Hora&quot;, &quot;Paciente&quot;, &quot;DNI&quot;, &quot;Atención&quot;, &quot;Profesional&quot;, &quot;Estado&quot;};</span>
+<span class="fc bfc" id="L143" title="All 2 branches covered.">            for (int i = 0; i &lt; cols.length; i++) {</span>
+<span class="fc" id="L144">                head.createCell(i).setCellValue(cols[i]);</span>
+            }
+<span class="fc" id="L146">            int rowIdx = 1;</span>
+<span class="fc bfc" id="L147" title="All 2 branches covered.">            for (Cita c : citas) {</span>
+<span class="fc" id="L148">                Row r = sheet.createRow(rowIdx++);</span>
+<span class="fc" id="L149">                r.createCell(0).setCellValue(c.getId());</span>
+<span class="fc" id="L150">                r.createCell(1).setCellValue(c.getHorario().getFecha().toString());</span>
+<span class="fc" id="L151">                r.createCell(2).setCellValue(c.getHorario().getHora().toString().substring(0, 5));</span>
+<span class="fc" id="L152">                r.createCell(3).setCellValue(c.getPaciente().getNombre() + &quot; &quot; + c.getPaciente().getApellidoPaterno());</span>
+<span class="fc" id="L153">                r.createCell(4).setCellValue(c.getPaciente().getDni());</span>
+<span class="fc bfc" id="L154" title="All 2 branches covered.">                String area = c.getServicioComplementario() != null</span>
+<span class="fc" id="L155">                        ? c.getServicioComplementario().getNombre()</span>
+<span class="pc bpc" id="L156" title="1 of 2 branches missed.">                        : (c.getEspecialidad() != null ? c.getEspecialidad().getNombre() : &quot;—&quot;);</span>
+<span class="fc" id="L157">                r.createCell(5).setCellValue(area);</span>
+<span class="fc bfc" id="L158" title="All 2 branches covered.">                r.createCell(6).setCellValue(c.getHorario().getDoctor() != null ? c.getHorario().getDoctor().getNombre() : &quot;Servicio&quot;);</span>
+<span class="fc" id="L159">                r.createCell(7).setCellValue(c.getEstado().name());</span>
+<span class="fc" id="L160">            }</span>
+<span class="fc bfc" id="L161" title="All 2 branches covered.">            for (int i = 0; i &lt; cols.length; i++) {</span>
+<span class="fc" id="L162">                sheet.autoSizeColumn(i);</span>
+            }
+<span class="fc" id="L164">            wb.write(out);</span>
+<span class="fc" id="L165">            return out.toByteArray();</span>
+<span class="nc" id="L166">        } catch (Exception ex) {</span>
+<span class="nc" id="L167">            throw new IllegalStateException(&quot;No se pudo generar el reporte Excel.&quot;, ex);</span>
+        }
+    }
+
+    private void addRow(PdfPTable table, String k, String v, Font kf, Font vf) {
+<span class="fc" id="L172">        PdfPCell c1 = new PdfPCell(new Phrase(k, kf));</span>
+<span class="fc" id="L173">        c1.setPadding(5);</span>
+<span class="fc" id="L174">        c1.setBackgroundColor(new Color(238, 244, 240));</span>
+<span class="fc" id="L175">        PdfPCell c2 = new PdfPCell(new Phrase(v, vf));</span>
+<span class="fc" id="L176">        c2.setPadding(5);</span>
+<span class="fc" id="L177">        table.addCell(c1);</span>
+<span class="fc" id="L178">        table.addCell(c2);</span>
+<span class="fc" id="L179">    }</span>
+
+    private byte[] generarQrPng(String content, int width, int height) throws Exception {
+<span class="fc" id="L182">        BitMatrix matrix = new QRCodeWriter().encode(content, BarcodeFormat.QR_CODE, width, height);</span>
+<span class="fc" id="L183">        try (ByteArrayOutputStream png = new ByteArrayOutputStream()) {</span>
+<span class="fc" id="L184">            MatrixToImageWriter.writeToStream(matrix, &quot;PNG&quot;, png);</span>
+<span class="fc" id="L185">            return png.toByteArray();</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>
