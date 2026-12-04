@@ -19,9 +19,12 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -125,7 +128,10 @@ class MercadoPagoServiceTest {
 
     @Test
     void crearPreferencia_conMockExitoso_retornaCheckoutYGuardaPendiente() {
-        MercadoPagoService service = buildService("TOKEN_MOCK", "", "https://sigesmed.pe");
+        MercadoPagoService service = new MercadoPagoService(
+                "TOKEN_MOCK", "", false, "https://sigesmed.pe",
+                "https://sigesmed.pe", "sigesmed.pe,localhost",
+                Clock.systemUTC(), citaRepo, pagoRepo, txRepo);
         MockRestServiceServer server = attachMockServer(service);
         Cita c = buildCita(10L, 50L);
         when(citaRepo.findById(10L)).thenReturn(Optional.of(c));
@@ -169,6 +175,16 @@ class MercadoPagoServiceTest {
         server.verify();
     }
 
+    private String signWebhook(String secret, String dataId, String requestId, String ts) throws Exception {
+        String manifest = "id:" + dataId + ";request-id:" + requestId + ";ts:" + ts + ";";
+        Mac mac = Mac.getInstance("HmacSHA256");
+        mac.init(new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+        byte[] raw = mac.doFinal(manifest.getBytes(StandardCharsets.UTF_8));
+        StringBuilder hex = new StringBuilder();
+        for (byte b : raw) hex.append(String.format("%02x", b));
+        return "ts=" + ts + ",v1=" + hex;
+    }
+
     @Test
     void validarFirmaWebhook_validaHmacCorrectamenteYRechazaAlteradas() throws Exception {
         String secret = "mi-secreto-webhook-test";
@@ -176,20 +192,69 @@ class MercadoPagoServiceTest {
 
         String dataId = "987654";
         String requestId = "req-abc-123";
-        String ts = "1733200000";
-        String manifest = "id:" + dataId + ";request-id:" + requestId + ";ts:" + ts + ";";
-
-        Mac mac = Mac.getInstance("HmacSHA256");
-        mac.init(new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
-        byte[] raw = mac.doFinal(manifest.getBytes(StandardCharsets.UTF_8));
-        StringBuilder hex = new StringBuilder();
-        for (byte b : raw) hex.append(String.format("%02x", b));
-        String sig = "ts=" + ts + ",v1=" + hex;
+        String ts = String.valueOf(Instant.now().getEpochSecond());
+        String sig = signWebhook(secret, dataId, requestId, ts);
 
         assertTrue(service.validarFirmaWebhook(sig, requestId, dataId));
         assertFalse(service.validarFirmaWebhook("ts=" + ts + ",v1=0000deadbeef", requestId, dataId));
         assertFalse(service.validarFirmaWebhook(null, requestId, dataId));
-        assertFalse(service.validarFirmaWebhook("ts=123", requestId, dataId));
+        assertFalse(service.validarFirmaWebhook("ts=" + ts, requestId, dataId));
+    }
+
+    @Test
+    void validarFirmaWebhook_validaDesfaseTimestamp300sYFormatoNumerico() throws Exception {
+        String secret = "mi-secreto-webhook-test";
+        Instant fixedNow = Instant.parse("2026-12-04T20:00:00Z");
+        Clock fixedClock = Clock.fixed(fixedNow, ZoneOffset.UTC);
+        MercadoPagoService service = new MercadoPagoService(
+                "TOKEN_MOCK", secret, false, "http://localhost:4200",
+                "http://localhost:4200", "localhost,127.0.0.1",
+                fixedClock, citaRepo, pagoRepo, txRepo);
+
+        long nowSec = fixedNow.getEpochSecond();
+        String dataId = "PAY-TS-1";
+        String reqId = "req-ts-1";
+
+        // 1. ts actual -> válido
+        assertTrue(service.validarFirmaWebhook(signWebhook(secret, dataId, reqId, String.valueOf(nowSec)), reqId, dataId));
+        // Límite exacto +/- 300s -> válido
+        assertTrue(service.validarFirmaWebhook(signWebhook(secret, dataId, reqId, String.valueOf(nowSec - 300)), reqId, dataId));
+        // 2. ts de hace 10 min (600s) con firma HMAC válida -> rechazado (false)
+        assertFalse(service.validarFirmaWebhook(signWebhook(secret, dataId, reqId, String.valueOf(nowSec - 600)), reqId, dataId));
+        // 3. ts futuro (600s adelante) con firma HMAC válida -> rechazado (false)
+        assertFalse(service.validarFirmaWebhook(signWebhook(secret, dataId, reqId, String.valueOf(nowSec + 600)), reqId, dataId));
+        // 4. ts ausente -> rechazado
+        assertFalse(service.validarFirmaWebhook("v1=abcdef1234", reqId, dataId));
+        // 5. ts no numérico -> rechazado
+        assertFalse(service.validarFirmaWebhook(signWebhook(secret, dataId, reqId, "no-numerico"), reqId, dataId));
+    }
+
+    @Test
+    void returnUrl_soloPermiteHostsAutorizados_yUsaConfiguracionFija() {
+        MercadoPagoService hostAjeno = new MercadoPagoService(
+                "TOKEN_MOCK", "", false, "http://localhost:4200",
+                "https://evil.attacker.com", "localhost,127.0.0.1",
+                Clock.systemUTC(), citaRepo, pagoRepo, txRepo);
+        Cita c = buildCita(90L, 50L);
+        when(citaRepo.findByIdForUpdate(90L)).thenReturn(Optional.of(c));
+        assertThrows(IllegalArgumentException.class,
+                () -> hostAjeno.crearPreferenciaParaUsuario(90L, new BigDecimal("40.00"), 50L));
+
+        MercadoPagoService hostPermitido = new MercadoPagoService(
+                "TOKEN_MOCK", "", false, "http://localhost:4200",
+                "http://localhost:4200", "localhost,127.0.0.1",
+                Clock.systemUTC(), citaRepo, pagoRepo, txRepo);
+        MockRestServiceServer server = attachMockServer(hostPermitido);
+        when(txRepo.findByCita_IdOrderByCreadoEnDesc(90L)).thenReturn(List.of());
+        server.expect(requestTo("https://api.mercadopago.com/checkout/preferences"))
+                .andExpect(method(HttpMethod.POST))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("\"success\":\"http://localhost:4200/citas/90/pago?mp=success\"")))
+                .andRespond(withSuccess("{\"id\":\"PREF-RET\",\"init_point\":\"https://mp/i\",\"sandbox_init_point\":\"https://mp/s\"}", MediaType.APPLICATION_JSON));
+
+        MercadoPagoService.PreferenciaResult res = hostPermitido.crearPreferenciaParaUsuario(90L, new BigDecimal("40.00"), 50L);
+        assertTrue(res.configurado());
+        assertEquals("PREF-RET", res.preferenceId());
+        server.verify();
     }
 
     @Test

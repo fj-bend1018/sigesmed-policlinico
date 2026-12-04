@@ -7,6 +7,7 @@ import java.util.stream.Collectors;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.sigesmed.api.repository.EspecialidadRepository;
 import com.sigesmed.api.repository.ServicioComplementarioRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
@@ -22,17 +23,30 @@ public class AsistenteService {
     private final ServicioComplementarioRepository servicioRepository;
     private final RestClient restClient;
 
+    @Autowired
     public AsistenteService(
             @Value("${sigesmed.gemini.api-key:}") String geminiApiKey,
             EspecialidadRepository especialidadRepository,
             ServicioComplementarioRepository servicioRepository) {
+        this(geminiApiKey, especialidadRepository, servicioRepository, defaultRestClient());
+    }
+
+    AsistenteService(
+            String geminiApiKey,
+            EspecialidadRepository especialidadRepository,
+            ServicioComplementarioRepository servicioRepository,
+            RestClient restClient) {
         this.geminiApiKey = geminiApiKey == null ? "" : geminiApiKey.trim();
         this.especialidadRepository = especialidadRepository;
         this.servicioRepository = servicioRepository;
+        this.restClient = restClient == null ? defaultRestClient() : restClient;
+    }
+
+    private static RestClient defaultRestClient() {
         SimpleClientHttpRequestFactory rf = new SimpleClientHttpRequestFactory();
         rf.setConnectTimeout(4500);
         rf.setReadTimeout(9000);
-        this.restClient = RestClient.builder().requestFactory(rf).build();
+        return RestClient.builder().requestFactory(rf).build();
     }
 
     public boolean isConfigurado() {

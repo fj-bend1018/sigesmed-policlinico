@@ -1,12 +1,18 @@
 package com.sigesmed.api.service.integracion;
 
 import java.math.BigDecimal;
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.time.Clock;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Collectors;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 
@@ -34,10 +40,15 @@ public class MercadoPagoService {
     public record PreferenciaResult(boolean configurado, String preferenceId, String initPoint, String sandboxInitPoint, String mensaje) { }
     public record VerificacionResult(String estado, String paymentId, Long citaId, String detalle) { }
 
+    private static final long MAX_WEBHOOK_SKEW_SECONDS = 300L;
+
     private final String accessToken;
     private final String webhookSecret;
     private final boolean permitirWebhookSinFirma;
     private final String frontendOrigin;
+    private final String returnUrl;
+    private final Set<String> allowedReturnHosts;
+    private final Clock clock;
     private final CitaRepository citaRepository;
     private final PagoRepository pagoRepository;
     private final PagoTransaccionRepository transaccionRepository;
@@ -51,7 +62,20 @@ public class MercadoPagoService {
             CitaRepository citaRepository,
             PagoRepository pagoRepository,
             PagoTransaccionRepository transaccionRepository) {
-        this(accessToken, webhookSecret, false, frontendOrigin, citaRepository, pagoRepository, transaccionRepository);
+        this(accessToken, webhookSecret, false, frontendOrigin, frontendOrigin, "localhost,127.0.0.1",
+                Clock.systemUTC(), citaRepository, pagoRepository, transaccionRepository);
+    }
+
+    public MercadoPagoService(
+            String accessToken,
+            String webhookSecret,
+            boolean permitirWebhookSinFirma,
+            String frontendOrigin,
+            CitaRepository citaRepository,
+            PagoRepository pagoRepository,
+            PagoTransaccionRepository transaccionRepository) {
+        this(accessToken, webhookSecret, permitirWebhookSinFirma, frontendOrigin, frontendOrigin, "localhost,127.0.0.1",
+                Clock.systemUTC(), citaRepository, pagoRepository, transaccionRepository);
     }
 
     @Autowired
@@ -60,13 +84,34 @@ public class MercadoPagoService {
             @Value("${sigesmed.mercadopago.webhook-secret:}") String webhookSecret,
             @Value("${sigesmed.mp.permitir-webhook-sin-firma:false}") boolean permitirWebhookSinFirma,
             @Value("${sigesmed.frontend-origin:http://localhost:4200}") String frontendOrigin,
+            @Value("${sigesmed.mp.return-url:${sigesmed.frontend-origin:http://localhost:4200}}") String returnUrl,
+            @Value("${sigesmed.mp.allowed-return-hosts:localhost,127.0.0.1}") String allowedReturnHostsRaw,
+            CitaRepository citaRepository,
+            PagoRepository pagoRepository,
+            PagoTransaccionRepository transaccionRepository) {
+        this(accessToken, webhookSecret, permitirWebhookSinFirma, frontendOrigin, returnUrl, allowedReturnHostsRaw,
+                Clock.systemUTC(), citaRepository, pagoRepository, transaccionRepository);
+    }
+
+    public MercadoPagoService(
+            String accessToken,
+            String webhookSecret,
+            boolean permitirWebhookSinFirma,
+            String frontendOrigin,
+            String returnUrl,
+            String allowedReturnHostsRaw,
+            Clock clock,
             CitaRepository citaRepository,
             PagoRepository pagoRepository,
             PagoTransaccionRepository transaccionRepository) {
         this.accessToken = accessToken == null ? "" : accessToken.trim();
         this.webhookSecret = webhookSecret == null ? "" : webhookSecret.trim();
         this.permitirWebhookSinFirma = permitirWebhookSinFirma;
-        this.frontendOrigin = frontendOrigin;
+        this.frontendOrigin = frontendOrigin == null ? "" : frontendOrigin.trim();
+        String effectiveReturn = (returnUrl == null || returnUrl.isBlank()) ? this.frontendOrigin : returnUrl.trim();
+        this.returnUrl = stripTrailingSlash(effectiveReturn);
+        this.allowedReturnHosts = parseAllowedHosts(allowedReturnHostsRaw);
+        this.clock = clock == null ? Clock.systemUTC() : clock;
         this.citaRepository = citaRepository;
         this.pagoRepository = pagoRepository;
         this.transaccionRepository = transaccionRepository;
@@ -137,6 +182,7 @@ public class MercadoPagoService {
             return new PreferenciaResult(true, existingPrefId, "", "", "Preferencia pendiente ya registrada.");
         }
 
+        String validatedReturnBase = validarReturnUrlBase(returnUrl, allowedReturnHosts);
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("items", List.of(Map.of(
                 "title", titulo + " · Cita #" + cita.getId(),
@@ -146,11 +192,11 @@ public class MercadoPagoService {
         )));
         body.put("external_reference", String.valueOf(cita.getId()));
         body.put("back_urls", Map.of(
-                "success", frontendOrigin + "/citas/" + cita.getId() + "/pago?mp=success",
-                "pending", frontendOrigin + "/citas/" + cita.getId() + "/pago?mp=pending",
-                "failure", frontendOrigin + "/citas/" + cita.getId() + "/pago?mp=failure"
+                "success", validatedReturnBase + "/citas/" + cita.getId() + "/pago?mp=success",
+                "pending", validatedReturnBase + "/citas/" + cita.getId() + "/pago?mp=pending",
+                "failure", validatedReturnBase + "/citas/" + cita.getId() + "/pago?mp=failure"
         ));
-        if (frontendOrigin != null && frontendOrigin.trim().toLowerCase().startsWith("https://")) {
+        if (validatedReturnBase.toLowerCase(Locale.ROOT).startsWith("https://")) {
             body.put("auto_return", "approved");
         }
         try {
@@ -196,7 +242,17 @@ public class MercadoPagoService {
                 if ("v1".equals(kv[0].trim())) v1 = kv[1].trim();
             }
         }
-        if (ts.isBlank() || v1.isBlank()) return false;
+        if (ts.isBlank() || v1.isBlank() || !ts.matches("^[0-9]+$")) return false;
+        long tsSeconds;
+        try {
+            tsSeconds = Long.parseLong(ts);
+        } catch (NumberFormatException ex) {
+            return false;
+        }
+        long nowSeconds = clock.instant().getEpochSecond();
+        if (Math.abs(nowSeconds - tsSeconds) > MAX_WEBHOOK_SKEW_SECONDS) {
+            return false;
+        }
         try {
             String manifest = "id:" + dataId + ";request-id:" + xRequestId + ";ts:" + ts + ";";
             Mac mac = Mac.getInstance("HmacSHA256");
@@ -209,6 +265,46 @@ public class MercadoPagoService {
         } catch (Exception ex) {
             return false;
         }
+    }
+
+    public static String validarReturnUrlBase(String candidateUrl, Set<String> allowedHosts) {
+        if (candidateUrl == null || candidateUrl.isBlank()) {
+            throw new IllegalArgumentException("URL de retorno de Mercado Pago no configurada.");
+        }
+        URI uri;
+        try {
+            uri = URI.create(candidateUrl.trim());
+        } catch (IllegalArgumentException ex) {
+            throw new IllegalArgumentException("URL de retorno de Mercado Pago inválida.");
+        }
+        String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase(Locale.ROOT);
+        if ((!"http".equals(scheme) && !"https".equals(scheme))
+                || uri.getUserInfo() != null
+                || uri.getRawFragment() != null
+                || uri.getHost() == null) {
+            throw new IllegalArgumentException("URL de retorno de Mercado Pago no permitida.");
+        }
+        String host = uri.getHost().toLowerCase(Locale.ROOT);
+        if (allowedHosts == null || !allowedHosts.contains(host)) {
+            throw new IllegalArgumentException("Host de retorno de Mercado Pago no autorizado: " + host);
+        }
+        return stripTrailingSlash(uri.toString());
+    }
+
+    private static Set<String> parseAllowedHosts(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return Set.of();
+        }
+        return Arrays.stream(raw.split(","))
+                .map(String::trim)
+                .filter(s -> !s.isBlank())
+                .map(s -> s.toLowerCase(Locale.ROOT))
+                .collect(Collectors.toUnmodifiableSet());
+    }
+
+    private static String stripTrailingSlash(String value) {
+        if (value == null) return "";
+        return value.endsWith("/") ? value.substring(0, value.length() - 1) : value;
     }
 
     @Transactional

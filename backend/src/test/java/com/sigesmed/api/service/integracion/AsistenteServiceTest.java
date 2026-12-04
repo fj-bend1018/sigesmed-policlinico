@@ -8,17 +8,24 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withServerError;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
+import java.net.SocketTimeoutException;
 import java.util.List;
 
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import com.sigesmed.api.domain.entity.Especialidad;
 import com.sigesmed.api.domain.entity.ServicioComplementario;
 import com.sigesmed.api.repository.EspecialidadRepository;
 import com.sigesmed.api.repository.ServicioComplementarioRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.client.MockRestServiceServer;
@@ -120,5 +127,71 @@ class AsistenteServiceTest {
         assertFalse(res.geminiActivo());
         assertEquals("FAQ SIGESMED", res.fuente());
         server.verify();
+    }
+
+    @Test
+    void consultar_respaldoFaqAnte429_5xx_yTimeout_sinRegistrarClaveEnLogs() {
+        String fakeSecret = "FAKE-GEMINI-SECRET-98765";
+        Logger svcLogger = (Logger) LoggerFactory.getLogger(AsistenteService.class);
+        Logger httpLogger = (Logger) LoggerFactory.getLogger("org.springframework.web.client");
+        ListAppender<ILoggingEvent> appender = new ListAppender<>();
+        appender.start();
+        svcLogger.addAppender(appender);
+        httpLogger.addAppender(appender);
+        try {
+            // 1. HTTP 429 Too Many Requests en ambos modelos -> cae a FAQ local
+            RestClient.Builder b429 = RestClient.builder();
+            MockRestServiceServer s429 = MockRestServiceServer.bindTo(b429).build();
+            AsistenteService svc429 = new AsistenteService(fakeSecret, espRepo, srvRepo, b429.build());
+            s429.expect(requestTo("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" + fakeSecret))
+                    .andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS));
+            s429.expect(requestTo("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=" + fakeSecret))
+                    .andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS));
+
+            AsistenteService.AsistenteResponse r429 = svc429.consultar("¿Cómo reprogramo mi cita?");
+            assertFalse(r429.geminiActivo());
+            assertEquals("FAQ SIGESMED", r429.fuente());
+            assertTrue(r429.respuesta().contains("2 horas antes"));
+            assertFalse(r429.respuesta().contains(fakeSecret));
+            s429.verify();
+
+            // 2. HTTP 500 y 503 (5xx) -> cae a FAQ local
+            RestClient.Builder b5xx = RestClient.builder();
+            MockRestServiceServer s5xx = MockRestServiceServer.bindTo(b5xx).build();
+            AsistenteService svc5xx = new AsistenteService(fakeSecret, espRepo, srvRepo, b5xx.build());
+            s5xx.expect(requestTo("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" + fakeSecret))
+                    .andRespond(withStatus(HttpStatus.INTERNAL_SERVER_ERROR));
+            s5xx.expect(requestTo("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=" + fakeSecret))
+                    .andRespond(withStatus(HttpStatus.SERVICE_UNAVAILABLE));
+
+            AsistenteService.AsistenteResponse r5xx = svc5xx.consultar("¿Cuál es la ubicación?");
+            assertFalse(r5xx.geminiActivo());
+            assertEquals("FAQ SIGESMED", r5xx.fuente());
+            assertTrue(r5xx.respuesta().contains("Alfonso Ugarte"));
+            assertFalse(r5xx.respuesta().contains(fakeSecret));
+            s5xx.verify();
+
+            // 3. Timeout (SocketTimeoutException) -> cae a FAQ local sin filtrar clave
+            RestClient timeoutClient = RestClient.builder()
+                    .requestFactory((uri, method) -> {
+                        throw new SocketTimeoutException("Read timed out calling " + uri);
+                    })
+                    .build();
+            AsistenteService svcTimeout = new AsistenteService(fakeSecret, espRepo, srvRepo, timeoutClient);
+            AsistenteService.AsistenteResponse rTimeout = svcTimeout.consultar("horario");
+            assertFalse(rTimeout.geminiActivo());
+            assertEquals("FAQ SIGESMED", rTimeout.fuente());
+            assertTrue(rTimeout.respuesta().contains("351-6775"));
+            assertFalse(rTimeout.respuesta().contains(fakeSecret));
+
+            // Ningún log debe exponer la API key ficticia
+            for (ILoggingEvent ev : appender.list) {
+                assertFalse(ev.getFormattedMessage().contains(fakeSecret),
+                        "La clave secreta no debe aparecer en logs");
+            }
+        } finally {
+            svcLogger.detachAppender(appender);
+            httpLogger.detachAppender(appender);
+        }
     }
 }
