@@ -69,26 +69,44 @@ public interface CitaRepository extends JpaRepository<Cita, Long> {
 
     @Query("""
         select c from Cita c
+        join fetch c.horario h
+        left join fetch h.doctor d
+        left join fetch d.especialidades
+        join fetch c.paciente
+        left join fetch c.especialidad
+        left join fetch c.servicioComplementario
         where c.paciente.id = :patientId and c.estado in :states
-        order by c.horario.fecha desc, c.horario.hora desc
+        order by h.fecha desc, h.hora desc
         """)
     List<Cita> findPatientCitas(@Param("patientId") Long patientId,
             @Param("states") Collection<EstadoCita> states);
 
     @Query("""
         select c from Cita c
+        join fetch c.horario h
+        left join fetch h.doctor d
+        left join fetch d.especialidades
+        join fetch c.paciente
+        left join fetch c.especialidad
+        left join fetch c.servicioComplementario
         where (:estado is null or c.estado = :estado)
-          and (:fecha is null or c.horario.fecha = :fecha)
-        order by c.horario.fecha desc, c.horario.hora desc
+          and (:fecha is null or h.fecha = :fecha)
+        order by h.fecha desc, h.hora desc
         """)
     List<Cita> findAgenda(@Param("estado") EstadoCita estado, @Param("fecha") LocalDate fecha);
 
     @Query("""
         select c from Cita c
-        where c.horario.doctor.id = :doctorId
+        join fetch c.horario h
+        left join fetch h.doctor d
+        left join fetch d.especialidades
+        join fetch c.paciente
+        left join fetch c.especialidad
+        left join fetch c.servicioComplementario
+        where h.doctor.id = :doctorId
           and (:estado is null or c.estado = :estado)
-          and (:fecha is null or c.horario.fecha = :fecha)
-        order by c.horario.fecha desc, c.horario.hora desc
+          and (:fecha is null or h.fecha = :fecha)
+        order by h.fecha desc, h.hora desc
         """)
     List<Cita> findByDoctor(@Param("doctorId") Long doctorId,
             @Param("estado") EstadoCita estado, @Param("fecha") LocalDate fecha);

@@ -24,8 +24,7 @@ import com.sigesmed.api.domain.entity.Receta;
 import com.sigesmed.api.domain.entity.RecetaItem;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
-import org.apache.poi.ss.usermodel.Workbook;
-import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.apache.poi.xssf.streaming.SXSSFWorkbook;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -136,12 +135,15 @@ public class DocumentoExportService {
     }
 
     public byte[] generarReporteCitasExcel(List<Cita> citas) {
-        try (Workbook wb = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+        try (SXSSFWorkbook wb = new SXSSFWorkbook(200); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            wb.setCompressTempFiles(false);
             Sheet sheet = wb.createSheet("Citas SIGESMED");
             Row head = sheet.createRow(0);
             String[] cols = {"ID", "Fecha", "Hora", "Paciente", "DNI", "Atención", "Profesional", "Estado"};
+            int[] widths = {10, 14, 10, 28, 12, 24, 28, 16};
             for (int i = 0; i < cols.length; i++) {
                 head.createCell(i).setCellValue(cols[i]);
+                sheet.setColumnWidth(i, widths[i] * 256);
             }
             int rowIdx = 1;
             for (Cita c : citas) {
@@ -158,9 +160,6 @@ public class DocumentoExportService {
                 r.createCell(6).setCellValue(sanitizeExcelCell(
                         c.getHorario().getDoctor() != null ? c.getHorario().getDoctor().getNombre() : "Servicio"));
                 r.createCell(7).setCellValue(sanitizeExcelCell(c.getEstado().name()));
-            }
-            for (int i = 0; i < cols.length; i++) {
-                sheet.autoSizeColumn(i);
             }
             wb.write(out);
             return out.toByteArray();

@@ -67,7 +67,7 @@ class FlywayMigrationV6Test {
                     .load()
                     .migrate();
 
-            assertEquals(6, result.migrationsExecuted, "Deben ejecutarse exactamente las 6 migraciones V1..V6");
+            assertEquals(7, result.migrationsExecuted, "Deben ejecutarse exactamente las 7 migraciones V1..V7");
 
             String tableCountSql = """
                     SELECT COUNT(*)
@@ -116,6 +116,18 @@ class FlywayMigrationV6Test {
             assertEquals("Ibuprofeno 400 mg|DISPONIBLE", medicamentos.get("MED-003"));
             assertEquals("Loratadina 10 mg|AGOTADO", medicamentos.get("MED-004"));
             assertEquals("Salbutamol 100 mcg|DISPONIBLE", medicamentos.get("MED-005"));
+
+            String idxSql = """
+                    SELECT COUNT(*) FROM pg_indexes
+                    WHERE schemaname = ? AND indexname IN ('ix_cita_horario_id', 'ix_pago_transaccion_creado_en', 'ix_receta_paciente_creado')
+                    """;
+            try (PreparedStatement ps = adminConn.prepareStatement(idxSql)) {
+                ps.setString(1, schema);
+                try (ResultSet rs = ps.executeQuery()) {
+                    assertTrue(rs.next());
+                    assertEquals(3, rs.getInt(1), "V7 debe crear los índices de rendimiento esperados");
+                }
+            }
         } finally {
             try (Connection cleanup = DriverManager.getConnection(url, username, password);
                  Statement st = cleanup.createStatement()) {
@@ -175,7 +187,7 @@ class FlywayMigrationV6Test {
                     .locations("classpath:db/migration")
                     .load()
                     .migrate();
-            assertEquals(1, upgradeResult.migrationsExecuted, "Al migrar sobre V5 existente solo debe ejecutarse V6");
+            assertEquals(2, upgradeResult.migrationsExecuted, "Al migrar sobre V5 existente deben ejecutarse V6 y V7");
 
             try (Statement st = adminConn.createStatement()) {
                 st.execute("SET search_path TO " + schema);

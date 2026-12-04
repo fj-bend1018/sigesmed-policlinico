@@ -5,9 +5,17 @@ import java.util.Optional;
 
 import com.sigesmed.api.domain.entity.PagoTransaccion;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 
 public interface PagoTransaccionRepository extends JpaRepository<PagoTransaccion, Long> {
     Optional<PagoTransaccion> findByExternalId(String externalId);
     List<PagoTransaccion> findByCita_IdOrderByCreadoEnDesc(Long citaId);
+
+    @Query("""
+        select tx from PagoTransaccion tx
+        join fetch tx.cita c
+        join fetch c.paciente
+        order by tx.creadoEn desc
+        """)
     List<PagoTransaccion> findAllByOrderByCreadoEnDesc();
 }

@@ -72,7 +72,7 @@ public class DevDataInitializer implements ApplicationRunner {
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
-        seedDemoAccountsIfConfigured();
+        boolean seedDemoAccounts = seedDemoAccountsIfConfigured();
 
         List<String> names = List.of(
                 "Pediatría general",
@@ -198,6 +198,9 @@ public class DevDataInitializer implements ApplicationRunner {
         }
 
         remapLegacySpecialties();
+        if (seedDemoAccounts) {
+            vincularDoctorDemo();
+        }
 
         LocalDate firstDay = LocalDate.now(clock).plusDays(1);
         LocalDate lastDay = firstDay.plusDays(6);
@@ -239,7 +242,7 @@ public class DevDataInitializer implements ApplicationRunner {
         }
     }
 
-    private void seedDemoAccountsIfConfigured() {
+    private boolean seedDemoAccountsIfConfigured() {
         boolean anyPassword = !adminPassword.isBlank() || !receptionistPassword.isBlank();
         boolean allPasswords = !adminPassword.isBlank() && !receptionistPassword.isBlank();
         if (anyPassword && !allPasswords) {
@@ -248,7 +251,7 @@ public class DevDataInitializer implements ApplicationRunner {
 
         boolean staffAccountsExist = usuarioRepository.findByDni("74829105").isPresent()
                 && usuarioRepository.findByDni("48291637").isPresent();
-        if (!allPasswords && !staffAccountsExist) return;
+        if (!allPasswords && !staffAccountsExist) return false;
 
         asegurarCuenta("74829105", RolUsuario.ADMINISTRADOR, adminPassword, "SIGESMED_DEV_ADMIN_PASSWORD");
         asegurarCuenta("48291637", RolUsuario.RECEPCIONISTA, receptionistPassword,
@@ -262,7 +265,11 @@ public class DevDataInitializer implements ApplicationRunner {
                 .orElseGet(() -> recepcionistaRepository.save(new Recepcionista(receptionist, "Rosa", "Mendoza", "Díaz",
                         "48291637", "recep@policlinico.pe")));
 
-        // Vincular cuenta de acceso para Dra. Carmen Rosa Salazar (Portal del Médico)
+        return true;
+    }
+
+    private void vincularDoctorDemo() {
+        // Vincular cuenta de acceso para Dra. Carmen Rosa Salazar (Portal del Médico) tras crear DEV-CMP-0001
         doctorRepository.findByCmpIgnoreCase("DEV-CMP-0001").ifPresent(doc -> {
             if (doc.getUsuario() == null && usuarioRepository.findByDni("62948173").isEmpty()) {
                 Usuario docUser = usuarioRepository.save(
