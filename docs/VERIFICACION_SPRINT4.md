@@ -1,75 +1,71 @@
-# Verificación de QA y Cobertura — Sprint 4 (SIGESMED)
+# Verificación de QA y Cobertura — Sprint 4 (Cierre en `fix/sprint4-cierre`)
 
-- **Fecha de verificación:** 2026-12-03
-- **Rama de trabajo:** `test/sprint4-verificacion` (creada desde `feat/portal-redesign` `c3f9571`)
+- **Fecha de cierre:** 2026-12-04
+- **Rama de cierre:** `fix/sprint4-cierre` (creada desde `test/sprint4-verificacion`)
 - **Ramas/tags protegidos (sin modificar):** `master` (`c3f9571`), `avance3-entrega-final` (`8a7991a`)
-- **Alcance:** Seguridad (IDOR), pruebas automatizadas de backend (`JUnit 5` + `MockMvc` + `Mockito` + `MockRestServiceServer` + `Flyway`), pruebas de frontend (`Karma` + `Jasmine`) y medición real de cobertura con `JaCoCo`.
+- **Alcance:** Cierre TDD de los 3 hallazgos abiertos (`BUG-06`, `BUG-07`, `BUG-08`), validación IDOR, pruebas automatizadas de backend (`JUnit 5` + `MockMvc` + `Mockito` + `MockRestServiceServer` + `Flyway`), pruebas de frontend (`Karma` + `Jasmine`), revisión de pantallas Sprint 4, prueba manual E2E en local y reporte `JaCoCo`.
 
 ---
 
 ## 1. Resumen Antes vs. Después (Pruebas y Cobertura)
 
-> **Nota sobre línea base:** Antes de añadir pruebas al Sprint 4, la referencia documentada del Avance 3 (previa a los módulos nuevos) era **164 pruebas backend** (162 unitarias/MockMvc + 2 `@Tag("integration")`), **4 pruebas frontend** y **88,4 % líneas / 68,6 % ramas**. Al medir el código ya fusionado del Sprint 4 sobre las clases nuevas sin pruebas, la línea base real medida con JaCoCo antes de nuestros cambios era **54,41 % líneas / 38,91 % ramas**.
+> **Nota sobre línea base:** Antes de añadir pruebas al Sprint 4, la referencia documentada del Avance 3 (previa a los módulos nuevos) era **164 pruebas backend** (162 unitarias/MockMvc + 2 `@Tag("integration")`), **4 pruebas frontend** y **88,4 % líneas / 68,6 % ramas**. Al medir el código ya fusionado del Sprint 4 sobre las clases nuevas sin pruebas, la línea base real medida con JaCoCo antes de los cambios de QA era **54,41 % líneas / 38,91 % ramas**.
 
 ### 1.1 Pruebas automatizadas
 
-| Suite | Antes (Sprint 4 sin pruebas) | Después (`test/sprint4-verificacion`) | Variación | Estado |
+| Suite | Antes (Sprint 4 sin pruebas) | En `test/sprint4-verificacion` | Cierre (`fix/sprint4-cierre`) | Estado |
 |---|---:|---:|---:|---|
-| Backend (`mvn test` / `mvn verify`, grupo por defecto) | 162 | 231 | +69 | 231 aprobadas, 0 fallos, 0 errores, 0 omitidas |
-| Backend `@Tag("integration")` (`-Pintegration`) | 2 | 2 | 0 | Excluidas por defecto en `pom.xml` (total repo: 233) |
-| Frontend (`ng test --watch=false --browsers=ChromeHeadless`) | 4 | 10 | +6 | 10 aprobadas, 0 fallos |
+| Backend (`mvn test` / `mvn verify`, grupo por defecto) | 162 | 231 | **238** | 238 aprobadas, 0 fallos, 0 errores, 0 omitidas |
+| Backend `@Tag("integration")` (`-Pintegration`) | 2 | 2 | **2** | Excluidas por defecto en `pom.xml` (total repo: 240) |
+| Frontend (`ng test --watch=false --browsers=ChromeHeadless`) | 4 | 10 | **11** | 11 aprobadas, 0 fallos |
 
 ### 1.2 Cobertura JaCoCo (Global y paquetes/controladores nuevos)
 
-| Ámbito | Líneas (Antes → Después) | Instrucciones (Antes → Después) | Ramas (Antes → Después) |
+| Ámbito | Líneas (Antes → Cierre) | Instrucciones (Antes → Cierre) | Ramas (Antes → Cierre) |
 |---|---|---|---|
-| **Global proyecto (`sigesmed-api`)** | `54,41 %` (1160/2132) → **`90,48 %` (1959/2165)** | `46,96 %` (6712/14293) → **`90,74 %` (13119/14458)** | `38,91 %` (351/902) → **`67,97 %` (643/946)** |
-| **Paquete `com.sigesmed.api.service.integracion`** | `0,00 %` (0/491) → **`93,69 %` (460/491)** | `0,00 %` (0/4837) → **`96,07 %` (4647/4837)** | `0,00 %` (0/274) → **`66,79 %` (183/274)** |
-| **Controladores nuevos Sprint 4 (5 clases)** | `0,00 %` (0/193) → **`99,09 %` (217/219)** | `0,00 %` (0/1245) → **`94,37 %` (1291/1368)** | `0,00 %` (0/102) → **`69,57 %` (96/138)** |
+| **Global proyecto (`sigesmed-api`)** | `54,41 %` (1160/2132) → **`90,51 %` (1964/2170)** | `46,96 %` (6712/14293) → **`90,76 %` (13113/14448)** | `38,91 %` (351/902) → **`68,10 %` (632/928)** |
+| **Paquete `com.sigesmed.api.service.integracion`** | `0,00 %` (0/491) → **`93,74 %` (464/495)** | `0,00 %` (0/4837) → **`96,12 %` (4663/4851)** | `0,00 %` (0/274) → **`67,15 %` (184/274)** |
+| **Controladores nuevos Sprint 4 (6 clases)** | `0,00 %` (0/193) → **`99,09 %` (218/220)** | `0,00 %` (0/1245) → **`94,42 %` (1269/1344)** | `0,00 %` (0/102) → **`70,00 %` (84/120)** |
 
-### 1.3 Desglose JaCoCo por clase nueva (medido tras `mvn verify`)
+### 1.3 Desglose JaCoCo por clase nueva (medido tras cierre)
 
-| Paquete | Clase | Líneas cubiertas | Ramas cubiertas | Instrucciones cubiertas |
-|---|---|---|---|---|
-| `controller` | `DoctorClinicoController` | 53 / 55 | 28 / 38 | — |
-| `controller` | `FarmaciaAdminController` | 53 / 53 | 37 / 58 | — |
-| `controller` | `PacienteModulosController` | 30 / 30 | 6 / 8 | — |
-| `controller` | `RecepcionPagosController` | 17 / 17 | 2 / 4 | — |
-| `controller` | `IntegracionesController` | 64 / 64 | 23 / 30 | — |
-| `service.integracion` | `AsistenteService` (+ record) | 53 / 54 | 31 / 42 | — |
-| `service.integracion` | `DocumentoExportService` | 116 / 123 | 24 / 32 | — |
-| `service.integracion` | `FeriadosService` (+ record) | 39 / 40 | 5 / 8 | — |
-| `service.integracion` | `MercadoPagoService` (+ records) | 99 / 106 | 53 / 78 | — |
-| `service.integracion` | `ReniecService` (+ `DniLookupResult`) | 59 / 69 | 33 / 64 | — |
-| `service.integracion` | `RxNormService` (+ record) | 94 / 99 | 37 / 50 | — |
+| Paquete | Clase | Líneas cubiertas | Ramas cubiertas |
+|---|---|---|---|
+| `controller` | `DoctorClinicoController` | 53 / 55 | 28 / 38 |
+| `controller` | `FarmaciaAdminController` | 48 / 48 | 25 / 40 |
+| `controller` | `PacienteModulosController` | 30 / 30 | 6 / 8 |
+| `controller` | `RecepcionPagosController` | 17 / 17 | 2 / 4 |
+| `controller` | `AdminPagosController` | 6 / 6 | — |
+| `controller` | `IntegracionesController` | 64 / 64 | 23 / 30 |
+| `service.integracion` | `AsistenteService` (+ record) | 53 / 54 | 31 / 42 |
+| `service.integracion` | `DocumentoExportService` | 116 / 123 | 24 / 32 |
+| `service.integracion` | `FeriadosService` (+ record) | 39 / 40 | 5 / 8 |
+| `service.integracion` | `MercadoPagoService` (+ records) | 103 / 110 | 54 / 78 |
+| `service.integracion` | `ReniecService` (+ `DniLookupResult`) | 59 / 69 | 33 / 64 |
+| `service.integracion` | `RxNormService` (+ record) | 94 / 99 | 37 / 50 |
 
-### 1.4 Salida real de ejecución
+### 1.4 Salida real de ejecución final
 
 ```text
-# Backend: mvn verify -f backend/pom.xml
-[INFO] Tests run: 231, Failures: 0, Errors: 0, Skipped: 0
+# Backend: mvn verify -f backend/pom.xml (tras limpiar .class y jacoco.exec por bloqueo de IDE en service/integracion)
+[INFO] Tests run: 238, Failures: 0, Errors: 0, Skipped: 0
 [INFO] --- jacoco:0.8.16:report (coverage-report) @ sigesmed-api ---
-[INFO] Analyzed bundle 'sigesmed-api' with 102 classes
+[INFO] Analyzed bundle 'sigesmed-api' with 103 classes
 [INFO] BUILD SUCCESS
 
 # Frontend: npm --prefix frontend test -- --watch=false --browsers=ChromeHeadless
-Chrome Headless 158.0.0.0 (Windows 10): Executed 10 of 10 SUCCESS (0.651 secs / 0.621 secs)
-TOTAL: 10 SUCCESS
+Chrome Headless 158.0.0.0 (Windows 10): Executed 11 of 11 SUCCESS (1.185 secs / 1.131 secs)
+TOTAL: 11 SUCCESS
 ```
 
 ---
 
-## 2. Validación TDD del Fallo IDOR (Paso 1)
+## 2. Validación TDD del Fallo IDOR y Cierre de Bugs (Paso 1–3)
 
-1. **Fase Roja (antes de corregir):** Se ejecutó `DoctorClinicoControllerTest` con 3 pruebas (`verFicha_doctorAjenoDevuelve403`, `guardarFicha_doctorAjenoDevuelve403`, `emitirReceta_doctorAjenoDevuelve403`):
-   - `verFicha_doctorAjenoDevuelve403` → `Status expected:<403> but was:<200>` (**IDOR confirmado**).
-   - `guardarFicha_doctorAjenoDevuelve403` → `Status expected:<403> but was:<200>` (**IDOR confirmado**).
-   - `emitirReceta_doctorAjenoDevuelve403` → `Status expected:<403> but was:<500>` (**IDOR confirmado**: llegó hasta `recetaRepo.save(r)` sin verificar médico).
-2. **Corrección aplicada (commit `c49f756`):**
-   - `DoctorClinicoController`: verificación de pertenencia (`obtenerDoctorAutenticado` + `obtenerCitaPropia`) en `GET /consultas/{citaId}`, `PUT /consultas/{citaId}` y `POST /recetas` → devuelve `403 Forbidden` si la cita pertenece a otro médico.
-   - `IntegracionesController`: añadida validación de pertenencia para rol `DOCTOR` en `GET /recetas/{id}/pdf` (`403` si intenta descargar receta emitida por otro médico).
-   - `GlobalExceptionHandler`: añadidos `@ExceptionHandler(ResponseStatusException.class)` y `@ExceptionHandler(IllegalArgumentException.class)` para no convertir errores `400/403/404/409` en `HTTP 500`.
-3. **Fase Verde:** `mvn test -f backend/pom.xml -Dtest=DoctorClinicoControllerTest` → `Tests run: 3, Failures: 0, Errors: 0, Skipped: 0`.
+1. **IDOR médico (Paso 1 — TDD):** En rojo, `verFicha` y `guardarFicha` devolvieron `200` y `emitirReceta` llegó a persistencia (`500` NPE en mock) para un médico distinto. Tras validar pertenencia (`DoctorClinicoController`, `IntegracionesController.recetaPdf`, `GlobalExceptionHandler`), devolvieron **`403 Forbidden`** tanto en unitarias como en la prueba E2E real (`GET=403, PUT=403, POST_RECETA=403` contra cita ajena).
+2. **BUG-07 (Webhook Mercado Pago fail-closed — TDD):** Prueba roja `validarFirmaWebhook_sinSecretoYSinFlagDevuelveFalse` falló con `<false> but was: <true>`. Al añadir `sigesmed.mp.permitir-webhook-sin-firma=false` por defecto (documentada solo para desarrollo local), devolvió `false` (`401 Unauthorized` en endpoint real sin cabecera de firma).
+3. **BUG-08 (Pagos en portal Admin — TDD):** Añadido `AdminPagosController` (`/api/v1/administrador/transacciones` y `/{id}`) reutilizando `RecepcionPagosController.toMap`, dejando `/recepcionista/**` cerrado a otros roles (`403`), y conectando `role-portal.component.ts` + `integraciones-api.service.ts` + `/administrador/pagos`. Verificado en `AdminPagosControllerTest` (`5/5`), `RecepcionPagosControllerTest` (`6/6`), `ng test` (`11/11`) y E2E real.
+4. **BUG-06 (Reportes sin `findAll()` — TDD):** Prueba roja con `verify(citaRepo, never()).findAll()` falló confirmando carga completa en memoria. Se reemplazó por `CitaRepository.findForReportBetween(desde, hasta)` con `JOIN FETCH`, validado en `FarmaciaAdminControllerTest` (`9/9`) y en ejecución real sobre PostgreSQL 17.11.
 
 ---
 
@@ -77,89 +73,103 @@ TOTAL: 10 SUCCESS
 
 | ID | HU / Módulo | Precondición | Pasos | Resultado esperado | Resultado obtenido | Estado |
 |---|---|---|---|---|---|---|
-| **CN-CON-001** | Consulta clínica (`DoctorClinicoController`) | Doctor A autenticado con cita #20 propia en estado `RESERVADA` | `GET /api/v1/doctor/consultas/20` | `200 OK` con datos de paciente y campos de ficha | `200 OK`, JSON con `citaId=20`, paciente y `finalizada=false` (`DoctorClinicoControllerTest`) | **Aprobado** |
-| **CN-CON-002** | Consulta clínica | Doctor A autenticado con cita #20 propia | `PUT /api/v1/doctor/consultas/20` con `finalizar:false` | `200 OK`, guarda ficha y mantiene cita en `RESERVADA` | `200 OK`, `finalizada=false`, `citaRepo.save` no invocado | **Aprobado** |
-| **CN-CON-003** | Consulta clínica | Doctor A autenticado con cita #20 propia | `PUT /api/v1/doctor/consultas/20` con `finalizar:true` | `200 OK`, `finalizada=true` y cita cambia a `ATENDIDA` | `200 OK`, estado de cita actualizado a `ATENDIDA` | **Aprobado** |
-| **CN-CON-004** | Consulta clínica (IDOR) | Doctor B autenticado, cita #20 asignada a Doctor A | `GET` y `PUT /api/v1/doctor/consultas/20` como Doctor B | `403 Forbidden` | `403 Forbidden` tras corrección en `DoctorClinicoController` | **Aprobado** |
-| **CN-CON-005** | Consulta clínica (Seguridad / 404) | Cita inexistente #999, usuario sin sesión o rol `PACIENTE`/`ADMINISTRADOR` | `GET /api/v1/doctor/consultas/999` (y `/20` sin sesión o con otro rol) | `404` si no existe, `401` sin sesión, `403` rol distinto a `DOCTOR` | `404`, `401` y `403` verificados | **Aprobado** |
-| **CN-REC-001** | Recetas (`DoctorClinicoController`) | Doctor A autenticado con cita #20 propia y medicamento #1 en stock | `POST /api/v1/doctor/recetas` con 1 ítem válido | `200 OK`, retorna `id` y estado `EMITIDA` | `200 OK`, `id=77`, `estado="EMITIDA"` | **Aprobado** |
-| **CN-REC-002** | Recetas (medicamento opcional) | Doctor A autenticado con cita #20 propia | `POST /api/v1/doctor/recetas` con `medicamentoId: null` (solo RxNorm/texto) | `200 OK`, crea `RecetaItem` sin FK a `medicamento` | `200 OK`, `id=78`, `estado="EMITIDA"`, sin consultar `medRepo` | **Aprobado** |
-| **CN-REC-003** | Recetas (validación ítems) | Doctor A autenticado | `POST /api/v1/doctor/recetas` con `items: []` | `400 Bad Request` y no persiste | `400 Bad Request`, `recetaRepo.save` nunca invocado | **Aprobado** |
-| **CN-REC-004** | Recetas (IDOR médico) | Doctor B autenticado intentando emitir para cita #20 de Doctor A | `POST /api/v1/doctor/recetas` con `citaId: 20` | `403 Forbidden` | `403 Forbidden` | **Aprobado** |
-| **CN-REC-005** | Recetas paciente (`PacienteModulosController`) | Paciente titular autenticado | `GET /api/v1/pacientes/recetas` | `200 OK`, solo recetas filtradas por `paciente.id` del titular | `200 OK`, consulta filtrada `findByPaciente_IdOrderByCreadoEnDesc` (`PacienteModulosControllerTest`) | **Aprobado** |
-| **CN-REC-006** | PDF Receta y Ticket (`IntegracionesController`) | Cita #20 / Receta #30 existentes | `GET /api/v1/recetas/30/pdf` y `/citas/20/ticket.pdf` como titular, ajeno y anónimo | `200 application/pdf` (`%PDF-`) para titular; `403` ajeno; `401` anónimo | `200 application/pdf` (>500 bytes, `%PDF-`), `403` paciente/doctor ajeno, `401` anónimo (`IntegracionesControllerTest`) | **Aprobado** |
-| **CN-FAR-001** | Farmacia (`FarmaciaAdminController`) | Rol `ADMINISTRADOR` autenticado | `POST /api/v1/administrador/medicamentos` con stock 50, 10 y 0 | Crea con estados `DISPONIBLE`, `STOCK_BAJO` y `AGOTADO` | `200 OK` con `DISPONIBLE`, `STOCK_BAJO` (<=15) y `AGOTADO` (0) | **Aprobado** |
-| **CN-FAR-002** | Farmacia (código duplicado) | Ya existe medicamento `MED-001` | `POST /api/v1/administrador/medicamentos` con `codigo: "MED-001"` | `409 Conflict` / `400 Bad Request` | `409 Conflict` tras validación en `FarmaciaAdminController` | **Aprobado** |
-| **CN-FAR-003** | Farmacia (edición) | Existe medicamento `id=1` con stock 0 | `PUT /api/v1/administrador/medicamentos/1` con `stock: 25` | `200 OK` y recalcula estado a `DISPONIBLE` | `200 OK`, `stock=25`, `estado="DISPONIBLE"` (`404` si no existe) | **Aprobado** |
-| **CN-FAR-004** | Farmacia (`/recetas-recientes`) | Rol `ADMINISTRADOR` autenticado | `GET /api/v1/administrador/recetas-recientes` | `200 OK` con últimas recetas | `200 OK` con lista ordenada (`FarmaciaAdminControllerTest`) | **Aprobado** |
-| **CN-FAR-005** | Farmacia (Autorización) | Usuario `PACIENTE`, `DOCTOR` o anónimo | `GET /api/v1/administrador/medicamentos` | `403` roles no admin, `401` sin sesión | `403` y `401` verificados | **Aprobado** |
-| **CN-FAM-001** | Familiares (`PacienteModulosController`) | Paciente titular autenticado | `POST /api/v1/pacientes/familiares` con DNI `"71234567"` | `200 OK`, registra familiar con ID | `200 OK`, `dni="71234567"` | **Aprobado** |
-| **CN-FAM-002** | Familiares (DNI inválido) | Paciente titular autenticado | `POST /api/v1/pacientes/familiares` con `"1234567"` o `"1234567A"` | `400 Bad Request` | `400 Bad Request`, no guarda en BD | **Aprobado** |
-| **CN-FAM-003** | Familiares (Listado) | Paciente titular autenticado | `GET /api/v1/pacientes/familiares` | `200 OK` solo familiares del titular | `200 OK`, lista filtrada por `pacienteTitular.id` | **Aprobado** |
-| **CN-FAM-004** | Familiares (Eliminar propio / ajeno) | Familiar #55 pertenece al titular o a otro paciente | `DELETE /api/v1/pacientes/familiares/55` | `200 OK` propio; `403` si pertenece a otro titular; `404` inexistente | `200 OK` propio; `403` ajeno; `404` inexistente | **Aprobado** |
-| **CN-PAG-001** | Pagos (`RecepcionPagosController`) | Rol `RECEPCIONISTA` autenticado | `GET /api/v1/recepcionista/transacciones` y `/{id}` | `200 OK` con detalle y `404` si no existe | `200 OK` lista y detalle; `404` en ID `999` | **Aprobado** |
-| **CN-PAG-002** | Mercado Pago preferencia (con token) | Titular de cita #10 autenticado; `MockRestServiceServer` 200 | `POST /api/v1/pagos/mercadopago/preferencia` | `configurado=true`, retorna `preferenceId`/`initPoint` y guarda tx `PENDIENTE` | `200 OK`, `PREF-123` retornado y tx guardada (`MercadoPagoServiceTest`) | **Aprobado** |
-| **CN-PAG-003** | Mercado Pago sin credencial | `accessToken` vacío | `crearPreferenciaParaUsuario` | No llama HTTP, `configurado=false`, guarda tx `PENDIENTE` | `configurado=false`, `server.verify()` (0 llamadas), tx `PENDIENTE` | **Aprobado** |
-| **CN-PAG-004** | Webhook MP (firma HMAC válida/inválida) | `webhookSecret` configurado; `MockRestServiceServer` MP `approved` | `POST /api/v1/pagos/mercadopago/webhook` con `x-signature` válida y luego alterada | `200` válida + confirma cita; `401` inválida sin registrar pago | `200` válida, crea `Pago` y pasa cita a `CONFIRMADA`; `401` firma inválida | **Aprobado** |
-| **CN-PAG-005** | Webhook MP repetido (idempotencia) | Ya existe `PagoTransaccion` con `external_id="PAY-777"` | Segundo llamado `verificarYRegistrarPago("PAY-777")` | No duplica transacción ni vuelve a llamar HTTP | Retorna estado existente sin llamar `txRepo.save` ni HTTP (`MercadoPagoServiceTest`) | **Aprobado** |
-| **CN-PAG-006** | Webhook MP sin secreto configurado | Variable `SIGESMED_MP_WEBHOOK_SECRET` vacía | `POST /webhook` sin cabeceras válidas | Rechazar notificación no firmada | **Aprobado en diseño actual fail-open (`true`), pero falla el principio de seguridad**: `MercadoPagoService.java:135` retorna `true` si `webhookSecret.isBlank()` | **Fallido** |
-| **CN-PAG-007** | Pagos en Portal Administrador | Usuario `ADMINISTRADOR` entrando a `/administrador/pagos` | `role-portal.component.ts:246` solicita `GET /api/v1/recepcionista/transacciones` | `200 OK` con tabla de transacciones para conciliación | Devuelve **`403 Forbidden`** porque `SecurityConfiguration.java:67` restringe `/recepcionista/**` exclusivamente a `RECEPCIONISTA` (`RecepcionPagosControllerTest`) | **Fallido** |
-| **CN-INT-001** | RENIEC (`ReniecService`) | `MockRestServiceServer` para `apisperu` y `endpoint.pe` | `consultar("72050729")` éxito, DNI `"123"`, sin token, timeout | Éxito + género; `IllegalArgumentException` formato; fallback controlado en sin token/timeout | Todos los casos validados en `ReniecServiceTest` (`5/5`) | **Aprobado** |
-| **CN-INT-002** | Feriados Nager.Date (`FeriadosService`) | `MockRestServiceServer` 200 y luego error 500 | `obtenerFeriados(2026)` x2 (caché) y `obtenerFeriados(2027)` con error | 1 llamada HTTP para 2026 (caché); 14 feriados fijos Perú ante fallo | `ExpectedCount.once()` verificado + 14 feriados respaldo (`FeriadosServiceTest`) | **Aprobado** |
-| **CN-INT-003** | RxNorm (`RxNormService`) | `MockRestServiceServer` 200 y error 500 | `buscar("Paracetamol")`, `buscar("a")`, `buscar("inexistente")` | Traduce a `acetaminophen`, filtra empaques `{...}`, lista vacía si corto o error | 3 resultados SCD/IN limpios; vacío en corta/error (`RxNormServiceTest`) | **Aprobado** |
-| **CN-INT-004** | Asistente Gemini (`AsistenteService`) | Mock con clave `AIza...` y sin clave (`""`) / error `AQ.` | `consultar("¿Cuál es el horario?")` y consultas FAQ sin clave | Respuesta Gemini si activo; FAQ SIGESMED si no hay clave o falla | Validado en `AsistenteServiceTest` (`3/3`) | **Aprobado** |
-| **CN-INT-005** | Seguridad estado integraciones | Rol `ADMINISTRADOR` y rol `PACIENTE` | `GET /api/v1/administrador/integraciones/estado` | `200` solo Admin con 8 integraciones y **cero** valores de claves/tokens | `200` (8 items), sin `APP_USR`/`AIza`/`token=`, `403` para Paciente (`IntegracionesControllerTest`) | **Aprobado** |
-| **CN-REP-001** | Reportes HU12 (`FarmaciaAdminController`) | Rol `ADMINISTRADOR` con 4 citas conocidas (3 en rango dic, 1 en nov) | `GET /api/v1/administrador/reportes/resumen` sin y con `desde`/`hasta` | Totales globales (4/1/1/1) y filtrados (3/1/1/1) | Conteos exactos verificados (`FarmaciaAdminControllerTest`) | **Aprobado** |
-| **CN-REP-002** | Reportes rango inválido | Rol `ADMINISTRADOR` | `GET /reportes/resumen` y `/citas.xlsx` con `desde=2026-12-10&hasta=2026-12-01` | `400 Bad Request` | `400 Bad Request` tras validación en `FarmaciaAdminController` | **Aprobado** |
-| **CN-REP-003** | Exportación Excel HU12 | Rol `ADMINISTRADOR` | `GET /api/v1/administrador/reportes/citas.xlsx?desde=2026-12-01&hasta=2026-12-03` | Archivo `.xlsx` válido con hoja `Citas SIGESMED` y 3 filas | Abierto con Apache POI `XSSFWorkbook`, encabezados y 3 filas exactas verificadas | **Aprobado** |
-| **CN-REP-004** | Reportes autorización | Usuarios `DOCTOR`, `PACIENTE` y anónimo | `GET /api/v1/administrador/reportes/resumen` y `/citas.xlsx` | `403` roles no admin, `401` anónimo | `403` y `401` verificados | **Aprobado** |
-| **CN-REP-005** | Rendimiento reportes en BD | Base de datos con múltiples citas históricas | Revisión de `FarmaciaAdminController.java` líneas 96 y 112 | Filtrar fechas mediante consulta JPQL/SQL en repositorio (`CitaRepository`) | Usa `citaRepo.findAll()` y filtra fechas en memoria con Streams de Java | **Fallido** |
-| **CN-MIG-001** | Migración Flyway V1–V6 | Esquema temporal limpio en PostgreSQL 17.11 | Ejecutar `Flyway.migrate()` con `classpath:db/migration` | 6 migraciones aplicadas, 20 tablas de dominio y 5 medicamentos semilla (`MED-001`..`MED-005`) | 6 migraciones aplicadas, 20 tablas (incluidas 6 de V6) y 5 medicamentos exactos (`FlywayMigrationV6Test`) | **Aprobado** |
-| **CN-FE-001** | Frontend Calendario y Servicios Sprint 4 | Karma + ChromeHeadless (`ng test`) | Probar `downloadIcs`, `googleCalendarUrl` e `IntegracionesApiService` | Exportación `.ics` (`VCALENDAR`/`VALARM`), URL Google Calendar (`America/Lima`) y llamadas HTTP correctas | `10 de 10 SUCCESS` (`integraciones-api.service.spec.ts` + `patient-portal.calendar.spec.ts`) | **Aprobado** |
+| **CN-CON-001** | Consulta clínica (`DoctorClinicoController`) | Doctor A autenticado con cita propia | `GET /api/v1/doctor/consultas/{citaId}` | `200 OK` con datos de paciente y ficha | `200 OK` en MockMvc y E2E real (`citaId=51`) | **Aprobado** |
+| **CN-CON-002** | Consulta clínica | Doctor A autenticado con cita propia | `PUT /api/v1/doctor/consultas/{citaId}` con `finalizar:false` | `200 OK`, mantiene estado de cita | `200 OK`, `finalizada=false`, `citaRepo.save` no invocado | **Aprobado** |
+| **CN-CON-003** | Consulta clínica | Doctor A autenticado con cita propia | `PUT /api/v1/doctor/consultas/{citaId}` con `finalizar:true` | `200 OK`, cita pasa a `ATENDIDA` | `200 OK`, `finalizada=True`, `citaEstado=ATENDIDA` en E2E real | **Aprobado** |
+| **CN-CON-004** | Consulta clínica (IDOR) | Doctor distinto intenta abrir/editar cita ajena | `GET` y `PUT /api/v1/doctor/consultas/{otraCitaId}` | `403 Forbidden` | `403 Forbidden` verificado en MockMvc y E2E real (`citaId=50`) | **Aprobado** |
+| **CN-CON-005** | Consulta clínica (Seguridad / 404) | Cita inexistente #999, sin sesión o rol distinto | `GET /doctor/consultas/999` y `/20` | `404` si no existe, `401` anónimo, `403` otro rol | `404`, `401` y `403` verificados | **Aprobado** |
+| **CN-REC-001** | Recetas (`DoctorClinicoController`) | Doctor A autenticado con cita propia y medicamento en stock | `POST /api/v1/doctor/recetas` con ítems válidos | `200 OK`, estado `EMITIDA` | `200 OK`, `id=1`, `estado=EMITIDA` en E2E real (2 ítems) | **Aprobado** |
+| **CN-REC-002** | Recetas (medicamento opcional) | Doctor A autenticado con cita propia | `POST /api/v1/doctor/recetas` con `medicamentoId: null` | `200 OK`, registra ítem sin FK a inventario | `200 OK` verificado en MockMvc y en ítem #2 de la prueba E2E | **Aprobado** |
+| **CN-REC-003** | Recetas (validación ítems) | Doctor A autenticado | `POST /api/v1/doctor/recetas` con `items: []` | `400 Bad Request` | `400 Bad Request`, `recetaRepo.save` nunca invocado | **Aprobado** |
+| **CN-REC-004** | Recetas (IDOR médico) | Doctor distinto emite receta sobre cita ajena | `POST /api/v1/doctor/recetas` con `citaId` ajeno | `403 Forbidden` | `403 Forbidden` en MockMvc y E2E real (`POST_RECETA=403`) | **Aprobado** |
+| **CN-REC-005** | Recetas paciente (`PacienteModulosController`) | Paciente titular autenticado | `GET /api/v1/pacientes/recetas` | `200 OK`, solo recetas del titular | `200 OK` (1 receta en E2E real, consulta filtrada por `paciente.id`) | **Aprobado** |
+| **CN-REC-006** | PDF Receta y Ticket (`IntegracionesController`) | Cita y receta existentes | `GET /recetas/{id}/pdf` y `/citas/{id}/ticket.pdf` | `200 application/pdf` (`%PDF-`) titular; `403` ajeno; `401` anónimo | E2E: `2447B` (`%PDF-`) y `2639B` (`%PDF-`); `403`/`401` en MockMvc | **Aprobado** |
+| **CN-FAR-001** | Farmacia (`FarmaciaAdminController`) | Rol `ADMINISTRADOR` autenticado | `POST /administrador/medicamentos` stock 50, 10 y 0 | `DISPONIBLE`, `STOCK_BAJO` y `AGOTADO` | Verificado en MockMvc y en E2E real | **Aprobado** |
+| **CN-FAR-002** | Farmacia (código duplicado) | Ya existe medicamento `MED-001` | `POST /administrador/medicamentos` con código repetido | `409 Conflict` | `409 Conflict` | **Aprobado** |
+| **CN-FAR-003** | Farmacia (edición) | Medicamento existente | `PUT /administrador/medicamentos/{id}` cambiando stock | `200 OK` y recalcula estado (`404` inexistente) | E2E: `0→AGOTADO`, `10→STOCK_BAJO`, `25→DISPONIBLE`; `404` en MockMvc | **Aprobado** |
+| **CN-FAR-004** | Farmacia (`/recetas-recientes`) | Rol `ADMINISTRADOR` autenticado | `GET /administrador/recetas-recientes` | `200 OK` con últimas recetas | `200 OK` (`FarmaciaAdminControllerTest`) | **Aprobado** |
+| **CN-FAR-005** | Farmacia (Autorización) | Usuario `PACIENTE`, `DOCTOR` o anónimo | `GET /administrador/medicamentos` | `403` no admin, `401` anónimo | `403` y `401` verificados | **Aprobado** |
+| **CN-FAM-001** | Familiares (`PacienteModulosController`) | Paciente titular autenticado | `POST /pacientes/familiares` DNI `"73334444"` | `200 OK` y devuelve ID | E2E: `200 OK` (`id=2`), presente en listado | **Aprobado** |
+| **CN-FAM-002** | Familiares (DNI inválido) | Paciente titular autenticado | `POST /pacientes/familiares` con `"1234567"` / `"1234567A"` | `400 Bad Request` | `400 Bad Request` | **Aprobado** |
+| **CN-FAM-003** | Familiares (Listado) | Paciente titular autenticado | `GET /pacientes/familiares` | `200 OK` solo del titular | `200 OK` en MockMvc y E2E real | **Aprobado** |
+| **CN-FAM-004** | Familiares (Eliminar propio / ajeno) | Familiar propio y de otro titular | `DELETE /pacientes/familiares/{id}` | `200 OK` propio; `403` ajeno; `404` inexistente | E2E: `200 (ok=True)` propio; MockMvc: `403` ajeno y `404` | **Aprobado** |
+| **CN-PAG-001** | Pagos (`RecepcionPagosController`) | Rol `RECEPCIONISTA` autenticado | `GET /recepcionista/transacciones` y `/{id}` | `200 OK` y `404` inexistente | `200 OK` y `404` verificados | **Aprobado** |
+| **CN-PAG-002** | Mercado Pago preferencia (con token) | Titular autenticado y token configurado | `POST /pagos/mercadopago/preferencia` | `configurado=true`, `preferenceId` generado, tx `PENDIENTE` | Mock (`PREF-123`) y E2E real (`200`, `configurado=True`, prefId 47 chars) | **Aprobado** |
+| **CN-PAG-003** | Mercado Pago sin credencial | `accessToken` vacío | `crearPreferenciaParaUsuario` | 0 llamadas HTTP, `configurado=false`, tx `PENDIENTE` | `server.verify()` sin HTTP, tx `PENDIENTE` | **Aprobado** |
+| **CN-PAG-004** | Webhook MP (firma HMAC válida/inválida) | `webhookSecret` configurado | `POST /pagos/mercadopago/webhook` válida y alterada | `200` válida + cita `CONFIRMADA`; `401` alterada | Verificado en `MercadoPagoServiceTest` e `IntegracionesControllerTest` | **Aprobado** |
+| **CN-PAG-005** | Webhook MP repetido (idempotencia) | Ya existe `PagoTransaccion` con `external_id` | Segundo llamado `verificarYRegistrarPago` | No duplica transacción ni repite HTTP | `txRepo.save` invocado 1 sola vez | **Aprobado** |
+| **CN-PAG-006** | Webhook MP sin secreto configurado | `SIGESMED_MP_WEBHOOK_SECRET` vacío y flag en `false` | `POST /pagos/mercadopago/webhook` sin firma | Rechazar con `401 Unauthorized` (*fail-closed*) | `validarFirmaWebhook` retorna `false` (`MercadoPagoServiceTest`) y E2E retorna **`401`** | **Aprobado** |
+| **CN-PAG-007** | Pagos en Portal Administrador | Rol `ADMINISTRADOR` en `/administrador/pagos` | Frontend llama `GET /administrador/transacciones` (y recepción mantiene `/recepcionista/transacciones`) | `200 OK` admin, `403` recepción/paciente/doctor, `401` anónimo; `/recepcionista/**` sigue `403` para admin | Verificado en `AdminPagosControllerTest`, `RecepcionPagosControllerTest`, `ng test` (`11/11`) y E2E (`200`, `403`) | **Aprobado** |
+| **CN-PAG-008** | Flag dev webhook sin firma | `sigesmed.mp.permitir-webhook-sin-firma=true` sin secreto | `validarFirmaWebhook` en modo local | Permite validar en desarrollo local explícito | `assertTrue` verificado en `MercadoPagoServiceTest` | **Aprobado** |
+| **CN-PAG-009** | Detalle transacción admin | Rol `ADMINISTRADOR` autenticado | `GET /administrador/transacciones/1` y `/999` | `200 OK` existente, `404` inexistente | Verificado en `AdminPagosControllerTest` y E2E (`404` en `/999999`) | **Aprobado** |
+| **CN-INT-001** | RENIEC (`ReniecService`) | `MockRestServiceServer` + prueba live con `.env` | `consultar("72050729")`, DNI inválido, sin token, timeout | Éxito + género; `IllegalArgumentException`; fallback sin romper | `ReniecServiceTest` (`5/5`) y E2E (`200 apisperu MASCULINO`) | **Aprobado** |
+| **CN-INT-002** | Feriados Nager.Date (`FeriadosService`) | `MockRestServiceServer` 200 y luego 500 | `obtenerFeriados(2026)` x2 y `2027` error | 1 llamada HTTP por caché; 14 feriados respaldo | `FeriadosServiceTest` (`2/2`) | **Aprobado** |
+| **CN-INT-003** | RxNorm (`RxNormService`) | `MockRestServiceServer` + prueba live | `buscar("Paracetamol")`, `"a"`, error | Traduce a `acetaminophen`, filtra `{...}`, lista limpia | `RxNormServiceTest` (`2/2`) y E2E (`200`, 8 presentaciones) | **Aprobado** |
+| **CN-INT-004** | Asistente Gemini (`AsistenteService`) | Mock con/sin clave + prueba live con `.env` | `consultar("¿Cuál es el horario?")` | Respuesta Gemini si activo; FAQ local si falla/sin clave | `AsistenteServiceTest` (`3/3`) y E2E (`200 Gemini Flash activo=True`) | **Aprobado** |
+| **CN-INT-005** | Seguridad estado integraciones | Rol `ADMINISTRADOR` y `PACIENTE` | `GET /administrador/integraciones/estado` | `200` solo Admin con 8 items, sin secretos | `200` (8 items), sin claves en payload, `403` Paciente | **Aprobado** |
+| **CN-REP-001** | Reportes HU12 (`FarmaciaAdminController`) | Rol `ADMINISTRADOR` con citas dentro y fuera de rango | `GET /administrador/reportes/resumen` con y sin fechas | Conteos globales y filtrados exactos | `FarmaciaAdminControllerTest` y E2E (`total=10, atendidas=2, ausencias=2`) | **Aprobado** |
+| **CN-REP-002** | Reportes rango inválido | Rol `ADMINISTRADOR` | `GET /reportes/resumen` y `/citas.xlsx` con `desde > hasta` | `400 Bad Request` | `400 Bad Request` en MockMvc y E2E real | **Aprobado** |
+| **CN-REP-003** | Exportación Excel HU12 | Rol `ADMINISTRADOR` | `GET /administrador/reportes/citas.xlsx` | `.xlsx` válido con hoja `Citas SIGESMED` | MockMvc POI `XSSFWorkbook` y E2E (`4235B`, firma `PK`) | **Aprobado** |
+| **CN-REP-004** | Reportes autorización | `DOCTOR`, `PACIENTE` y anónimo | `GET /reportes/resumen` y `/citas.xlsx` | `403` y `401` | Verificado en `FarmaciaAdminControllerTest` | **Aprobado** |
+| **CN-REP-005** | Rendimiento reportes en BD (BUG-06) | Citas dentro y fuera de rango en repositorio | `resumenReportes` y `exportarExcel` | Filtra con `CitaRepository.findForReportBetween` (`JOIN FETCH`), nunca `findAll()` | `verify(citaRepo, never()).findAll()` + consulta JPQL real en PostgreSQL E2E | **Aprobado** |
+| **CN-MIG-001** | Migración Flyway V1–V6 | Esquema temporal limpio en PostgreSQL 17.11 | `Flyway.migrate()` con `classpath:db/migration` | 6 migraciones, 20 tablas y 5 medicamentos semilla | 6 migraciones, 20 tablas y `MED-001..MED-005` exactos | **Aprobado** |
+| **CN-FE-001** | Frontend Sprint 4 (`ng test`) | Karma + ChromeHeadless | Probar `.ics`, Google Calendar, recetas/farmacia/familiares/pagos admin | `11 de 11 SUCCESS` | `11 de 11 SUCCESS` (`1.185 secs`) | **Aprobado** |
 
 ---
 
-## 4. Bugs y Hallazgos Encontrados
+## 4. Registro de Bugs y Hallazgos (Todos Cerrados)
 
-### 4.1 Bugs corregidos en esta rama (`c49f756`)
-
-| ID | Severidad | Archivo y línea | Causa raíz | Acción tomada |
+| ID | Severidad | Archivo | Causa raíz | Estado |
 |---|---|---|---|---|
-| **BUG-01** | **Crítica (Seguridad IDOR)** | `DoctorClinicoController.java:41,57,80` y `IntegracionesController.java:107` | `verFicha`, `guardarFicha` y `emitir` buscaban la cita por ID sin comprobar que perteneciera al médico autenticado; `recetaPdf` validaba pertenencia solo para `PACIENTE` y no para `DOCTOR`. | **Corregido:** Añadida validación de pertenencia (`403 Forbidden` si la cita o receta pertenece a otro doctor). |
-| **BUG-02** | **Alta** | `GlobalExceptionHandler.java:44-47` | No existía `@ExceptionHandler(ResponseStatusException.class)` ni `IllegalArgumentException.class`; cualquier `ResponseStatusException(400/403/404/409)` lanzada en los controladores Sprint 4 caía en `@ExceptionHandler(Exception.class)` y devolvía **HTTP 500**. | **Corregido:** Añadidos manejadores explícitos que preservan el `HttpStatus` y motivo de `ResponseStatusException` y devuelven `400` en `IllegalArgumentException`. |
-| **BUG-03** | **Media** | `DoctorClinicoController.java:80-89` | `POST /api/v1/doctor/recetas` permitía emitir recetas sin ítems (`items: []` o `null`). | **Corregido:** Validación explícita que retorna `400 Bad Request` si `items` está vacío o nulo. |
-| **BUG-04** | **Media** | `FarmaciaAdminController.java:55-63` | `POST /api/v1/administrador/medicamentos` no verificaba existencia previa de `codigo` antes de guardar. | **Corregido:** Validación previa con `medRepo.findByCodigoIgnoreCase(...)` que retorna `409 Conflict`. |
-| **BUG-05** | **Baja** | `FarmaciaAdminController.java:93-120` | `/reportes/resumen` y `/reportes/citas.xlsx` aceptaban rangos invertidos (`desde > hasta`) devolviendo silencio vacío en lugar de error de validación. | **Corregido:** Validación `desde.isAfter(hasta)` → `400 Bad Request`. |
-
-### 4.2 Hallazgos y bugs que quedan ABIERTOS
-
-| ID | Severidad | Archivo y línea | Causa raíz e impacto | Recomendación |
-|---|---|---|---|---|
-| **BUG-06** | **Media (Rendimiento)** | `FarmaciaAdminController.java:96, 112` | Ambos endpoints (`exportarExcel` y `resumenReportes`) ejecutan `citaRepo.findAll()` cargando **todas las citas históricas en memoria** (con riesgo de `LazyInitializationException` o alto consumo de RAM al crecer la tabla) para filtrar `desde`/`hasta` en Java. | Mover el filtro a `CitaRepository` con `JOIN FETCH` para evitar carga completa y consultas N+1 (ver propuesta abajo). |
-| **BUG-07** | **Media (Seguridad)** | `MercadoPagoService.java:135` | En `validarFirmaWebhook`, si `SIGESMED_MP_WEBHOOK_SECRET` está vacío (`webhookSecret.isBlank()`), retorna `true` (*fail-open*) en lugar de exigir secreto o verificación obligatoria en entornos no-dev. | Exigir `webhookSecret` obligatorio en perfil productivo (`!dev`) y rechazar con `401` si no hay secreto configurado. |
-| **BUG-08** | **Media (Integración FE/BE)** | `role-portal.component.ts:246` vs `SecurityConfiguration.java:67` | La vista `/administrador/pagos` invoca `integracionesApi.listarTransacciones()` (`GET /api/v1/recepcionista/transacciones`), pero `SecurityConfiguration` restringe `/api/v1/recepcionista/**` solo al rol `RECEPCIONISTA`, produciendo **`403 Forbidden`** para el Administrador. | Exponer el listado de transacciones bajo `/api/v1/administrador/transacciones` o permitir `hasAnyRole("RECEPCIONISTA", "ADMINISTRADOR")` en lectura de transacciones. |
-
-#### Propuesta de consulta en BD para `BUG-06` (`CitaRepository.java`)
-
-```java
-@Query("""
-    select c from Cita c
-    join fetch c.horario h
-    left join fetch h.doctor
-    join fetch c.paciente
-    left join fetch c.especialidad
-    left join fetch c.servicioComplementario
-    where (:desde is null or h.fecha >= :desde)
-      and (:hasta is null or h.fecha <= :hasta)
-    order by h.fecha desc, h.hora desc
-    """)
-List<Cita> findForReport(@Param("desde") LocalDate desde, @Param("hasta") LocalDate hasta);
-```
+| **BUG-01** | Crítica (IDOR) | `DoctorClinicoController.java`, `IntegracionesController.java` | Faltaba validar pertenencia del médico en `/consultas/{citaId}`, `/recetas` y `/recetas/{id}/pdf`. | **Corregido** (`c49f756`) |
+| **BUG-02** | Alta | `GlobalExceptionHandler.java` | Sin handler para `ResponseStatusException`/`IllegalArgumentException` → HTTP 500. | **Corregido** (`c49f756`) |
+| **BUG-03** | Media | `DoctorClinicoController.java` | `POST /doctor/recetas` aceptaba recetas sin ítems. | **Corregido** (`c49f756`) |
+| **BUG-04** | Media | `FarmaciaAdminController.java` | `POST /medicamentos` no validaba código duplicado → 409. | **Corregido** (`c49f756`) |
+| **BUG-05** | Baja | `FarmaciaAdminController.java` | Reportes no rechazaban `desde > hasta` → 400. | **Corregido** (`c49f756`) |
+| **BUG-07** | Media (Seguridad) | `MercadoPagoService.java:150` | `validarFirmaWebhook` retornaba `true` (*fail-open*) con `webhookSecret` vacío. | **Corregido** (`b764cbb`): retorna `false` por defecto; solo permite con `sigesmed.mp.permitir-webhook-sin-firma=true` (local dev). |
+| **BUG-08** | Media (FE/BE) | `AdminPagosController.java`, `role-portal.component.ts` | Portal Admin llamaba a `/recepcionista/transacciones` recibiendo `403`. | **Corregido** (`ebb98d1`): endpoint propio `/administrador/transacciones` y ruta `/administrador/pagos`. |
+| **BUG-06** | Media (Rendimiento) | `FarmaciaAdminController.java`, `CitaRepository.java` | `exportarExcel` y `resumenReportes` ejecutaban `citaRepo.findAll()` en memoria. | **Corregido** (`e48f768`): consulta JPQL `findForReportBetween` con `JOIN FETCH`. |
 
 ---
 
-## 5. Qué NO se pudo probar y por qué
+## 5. Revisión de Pantallas Sprint 4 (Paso 4)
 
-1. **Llamadas reales a internet contra APIs externas (RENIEC, Mercado Pago, Nager.Date, RxNorm, Gemini):** Excluidas deliberadamente por la **Regla 2** del plan de QA (cero llamadas reales a internet en pruebas automatizadas y cero exposición de tokens); todas se validaron mediante `MockRestServiceServer` y `Mockito`.
-2. **Suite concurrente de integración (`CitaConcurrenciaIntegrationTest`, `@Tag("integration")`, 2 pruebas):** Excluida por defecto en `backend/pom.xml` (`<excludedGroups>integration</excludedGroups>`) porque requiere una base de datos de pruebas separada vía variable `SIGESMED_TEST_DB_URL` (`application-integration.properties`).
-3. **Borrado completo de `target/` con `mvn clean`:** Falló por bloqueo de archivo del sistema operativo/IDE en `backend/target/classes/com/sigesmed/api/service/integracion`. Se limpiaron manualmente todos los `.class` y `jacoco.exec` antes de ejecutar `mvn verify -f backend/pom.xml` completo con recompilación íntegra de las 107 clases principales y 29 clases de prueba.
+| Portal / Pantalla | Ruta frontend | Endpoints consumidos | Hallazgos (datos fijos / rutas / roles) |
+|---|---|---|---|
+| **Doctor — Consulta clínica** | `/doctor/consulta/:id` | `GET`/`PUT /doctor/consultas/{id}`, `GET /integraciones/dni/{dni}` | Conectado al backend con verificación de rol `DOCTOR` y pertenencia. Sin datos mock. |
+| **Doctor — Emitir receta** | `/doctor/recetas` | `GET /doctor/medicamentos-stock`, `GET /medicamentos/rxnorm`, `POST /doctor/recetas`, `GET /recetas/{id}/pdf` | Conectado; búsqueda combinada stock local + RxNorm y generación PDF real. Sin datos mock. |
+| **Paciente — Mi familia** | `/paciente/familia` | `GET`/`POST /pacientes/familiares`, `DELETE /pacientes/familiares/{id}` | Conectado al backend con validación DNI 8 dígitos. Sin datos mock. |
+| **Paciente — Historial, Recetas, Ticket y Calendario** | `/paciente/historial`, `/paciente/citas`, `/paciente/citas/:id` | `GET /pacientes/recetas`, `GET /recetas/{id}/pdf`, `GET /citas/{id}/ticket.pdf` + `.ics` / Google Calendar local | Todo conectado a API real + descarga cliente `.ics` y Google Calendar URL. |
+| **Paciente — Checkout Pago** | `/citas/:id/pago` | `POST /pagos/mercadopago/preferencia`, `GET /pagos/mercadopago/verificar` | Botón Mercado Pago Sandbox real arriba; mantiene debajo un simulador visual demostrativo (`TARJETA`/`YAPE`/`PLIN`) con monto fijo visual (`S/ 35` servicio, `S/ 40` consulta) pensado para demos sin checkout real. |
+| **Admin — Farmacia** | `/administrador/farmacia` | `GET`/`POST /administrador/medicamentos`, `PUT /administrador/medicamentos/{id}`, `GET /administrador/recetas-recientes`, `GET /medicamentos/rxnorm` | Conectado. Observación menor: la UI expone creación y botón rápido `+ Reponer (10)` (usa `PUT`), mientras la edición completa de nombre/precio está implementada en backend `PUT /medicamentos/{id}` sin modal dedicado en UI. |
+| **Admin — Reportes** | `/administrador/reportes` | `GET /administrador/reportes/resumen`, `GET /administrador/reportes/citas.xlsx` | **Corregido** (`d573b1e`): etiqueta `Canceladas / No asistió` alineada a `No asistió (ausencias)` para reflejar exactamente el conteo de `NO_ASISTIO`. |
+| **Admin — Pagos** | `/administrador/pagos` | `GET /administrador/transacciones`, `GET /pagos/mercadopago/verificar`, `GET /citas/{id}/ticket.pdf` | **Corregido (BUG-08)** (`ebb98d1`): antes llamaba a `/recepcionista/transacciones` (`403`) y no tenía entrada en `administrador.routes.ts`. Ahora operativo. |
+| **Admin — Integraciones y Policlínico** | `/administrador/integraciones`, `/administrador/policlinico` | `GET /administrador/integraciones/estado`, `GET /integraciones/dni/{dni}` | `/administraciones` en vivo sin exponer claves; `/administrador/policlinico` muestra ficha institucional estática informativa de solo lectura (teléfonos, correo y dirección de la sede, sin CRUD necesario). |
+| **Recepción — Pagos** | `/recepcionista/pagos` | `GET /recepcionista/transacciones`, `GET /pagos/mercadopago/verificar`, `GET /citas/{id}/ticket.pdf` | Conectado con rol `RECEPCIONISTA`. Sin datos mock. |
+
+---
+
+## 6. Prueba Manual E2E de Punta a Punta (Paso 5)
+
+Ejecutada con backend local en `http://127.0.0.1:8081` (perfil `dev` contra PostgreSQL 17.11) y frontend Angular en `http://localhost:4200` (`GET http://localhost:4200` → `HTTP 200`, `app-root=True`).
+
+| Flujo | Descripción probada | Resultado real observado | Estado |
+|---|---|---|---|
+| **1. Doctor consulta** | Login Doctor (`62948173`), `GET /doctor/consultas/51`, `PUT` con `finalizar:true` | `GET=200`, `PUT=200 (finalizada=True)`, cita #51 pasó a `ATENDIDA` | **OK** |
+| **IDOR cruzado** | Doctor intenta `GET`/`PUT /doctor/consultas/50` y `POST /doctor/recetas` sobre cita ajena #50 | `GET=403`, `PUT=403`, `POST_RECETA=403` | **OK** |
+| **2. Doctor receta** | Stock local (`5` meds), búsqueda RxNorm `Paracetamol` (`8` items), `POST /doctor/recetas` con 2 ítems | `stock=200(5)`, `rxnorm=200(8)`, `emitir=200 (id=1, estado=EMITIDA)` | **OK** |
+| **3. Paciente receta y PDFs** | Login paciente nuevo, `GET /pacientes/recetas`, descarga PDF receta y PDF ticket | `misRecetas=200(1)`, `recetaPdf=200 (2447B, %PDF-)`, `ticketPdf=200 (2639B, %PDF-)` | **OK** |
+| **4. Paciente familiares** | Agregar familiar DNI `"73334444"`, listar y eliminar | `POST=200 (id=2)`, `GET=200 (1)`, `DELETE=200 (ok=True)` | **OK** |
+| **5. Admin farmacia + reportes** | Crear medicamento stock `0`, editar stock `10` y `25`, resumen, rango inválido y Excel | `POST=200(AGOTADO)`, `PUT 10=200(STOCK_BAJO)`, `PUT 25=200(DISPONIBLE)`, `resumen=200`, `rangoInv=400`, `citas.xlsx=200 (4235B, PK)` | **OK** |
+| **6. Admin transacciones** | `GET /administrador/transacciones`, `/999999` y comprobar `/recepcionista/transacciones` bloqueado | `adminTx=200(1)`, `adminTx404=404`, `recepTxAsAdmin=403` | **OK** |
+| **7. Mercado Pago Sandbox** | Preferencia sandbox real y rechazo webhook sin firma | `POST /pagos/mercadopago/preferencia` → `200 (configurado=True, preferenceId generado)`; `POST /webhook` sin firma → **`401 Unauthorized`**. Checkout interactivo con tarjeta de prueba + recepción real de webhook externo hacia `localhost`: **no probado** (requiere túnel HTTPS público y `SIGESMED_MP_WEBHOOK_SECRET` de MP; no se simuló). | **Parcial (checkout externo no probado)** |
+| **8. RENIEC y Asistente** | Credenciales cargadas en `.env` local: consulta DNI `72050729` y consulta asistente IA | `GET /integraciones/dni/72050729` → `200 (fuente=apisperu, genero=MASCULINO)`; `POST /asistente/consultar` → `200 (fuente=Gemini Flash · SIGESMED, geminiActivo=True)` | **OK** |
+
+---
+
+## 7. Qué NO se pudo probar y por qué
+
+1. **Pago completo con tarjeta en Checkout Pro + retorno real de webhook de Mercado Pago en `localhost`:** Aunque se creó la preferencia sandbox real (`configurado=True`) y se comprobó el rechazo `401` ante webhook sin firma, completar el checkout externo con tarjeta y recibir el webhook real de Mercado Pago requiere exponer `localhost:8081` mediante un túnel HTTPS público y definir `SIGESMED_MP_WEBHOOK_SECRET`; no se simuló manualmente conforme a las instrucciones.
+2. **Pruebas automatizadas contra internet real:** Todas las pruebas `JUnit`/`MockRestServiceServer` siguen sin salida a internet (Regla 2); las llamadas reales a `apisperu`, `RxNorm` y `Gemini` se validaron en el paso manual con las variables locales de `.env`.
+3. **Suite `@Tag("integration")` (`CitaConcurrenciaIntegrationTest`, 2 pruebas):** Excluida por defecto en `pom.xml` porque requiere `SIGESMED_TEST_DB_URL` dedicada separada de la base de desarrollo.
+4. **`mvn clean` sobre `backend/target`:** En Windows con el IDE abierto, `maven-clean-plugin` no pudo eliminar el directorio `backend/target/classes/com/sigesmed/api/service/integracion` por bloqueo de archivo del Language Server Java; se eliminaron todos los `.class` y `jacoco.exec` antes de ejecutar `mvn verify -f backend/pom.xml`, recompilando íntegramente las 108 clases principales y 30 de prueba.
