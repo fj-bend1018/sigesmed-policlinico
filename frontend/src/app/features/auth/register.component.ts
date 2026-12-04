@@ -28,7 +28,12 @@ export class RegisterComponent implements OnInit {
     genero: new FormControl<GenderChoice | ''>('', { nonNullable: true, validators: [Validators.required] }),
     correo: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.email, Validators.maxLength(254)] }),
     celular: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.pattern(/^\d{9}$/)] }),
-    clave: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(18)] })
+    clave: new FormControl('', { nonNullable: true, validators: [
+      Validators.required,
+      Validators.minLength(8),
+      Validators.maxLength(18),
+      Validators.pattern(/^(?=.*[A-Za-z])(?=.*\d).{8,18}$/)
+    ] })
   });
   loading = false;
   showPassword = false;

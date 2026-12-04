@@ -65,11 +65,11 @@
         <div class="mb-3">
           <label class="form-label fw-semibold" for="passwordReset">Nueva contraseña</label>
           <input id="passwordReset" class="form-control" type="password" formControlName="nuevaClave"
-                 autocomplete="new-password" maxlength="18" placeholder="Escribe tu nueva contraseña"
+                 autocomplete="new-password" minlength="8" maxlength="18" placeholder="Escribe tu nueva contraseña"
                  [attr.aria-invalid]="form.controls.nuevaClave.touched && form.controls.nuevaClave.invalid"
                  aria-describedby="reset-help reset-error">
-          <small id="reset-help" class="form-text">Máximo 18 caracteres.</small>
-          <small id="reset-error" class="invalid-feedback d-block" *ngIf="form.controls.nuevaClave.touched && form.controls.nuevaClave.invalid">Ingresa una contraseña de máximo 18 caracteres.</small>
+          <small id="reset-help" class="form-text">Entre 8 y 18 caracteres, con al menos una letra y un número.</small>
+          <small id="reset-error" class="invalid-feedback d-block" *ngIf="form.controls.nuevaClave.touched && form.controls.nuevaClave.invalid">Ingresa una contraseña de 8 a 18 caracteres con letra y número.</small>
         </div>
 
         <button class="sg-auth-submit" type="submit" [disabled]="loading" [attr.aria-busy]="loading">

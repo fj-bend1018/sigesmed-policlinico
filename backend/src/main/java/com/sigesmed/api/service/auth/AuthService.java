@@ -33,6 +33,7 @@ public class AuthService {
     private static final int MAX_INTENTOS = 3;
     private static final Duration BLOQUEO = Duration.ofMinutes(15);
     private static final Duration RECUPERACION_TTL_DEFAULT = Duration.ofMinutes(30);
+    private static final String PASSWORD_POLICY_REGEX = "^(?=.*[A-Za-z])(?=.*\\d).{8,18}$";
     private final UsuarioRepository usuarioRepository;
     private final PacienteRepository pacienteRepository;
     private final RecuperacionClaveRepository recuperacionRepository;
@@ -57,6 +58,7 @@ public class AuthService {
 
     @Transactional
     public Paciente registrarPaciente(RegistroPacienteRequest request) {
+        validarPoliticaClave(request.clave());
         String dni = request.dni().trim();
         String correo = request.correo().trim().toLowerCase(Locale.ROOT);
         if (usuarioRepository.existsByDni(dni) || pacienteRepository.existsByDni(dni)) {
@@ -128,6 +130,7 @@ public class AuthService {
 
     @Transactional
     public void restablecerClave(String rawToken, String newPassword) {
+        validarPoliticaClave(newPassword);
         String hash = sha256(rawToken);
         RecuperacionClave token = recuperacionRepository.findValidForUpdate(hash, OffsetDateTime.now(clock))
                 .orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, "El enlace no es válido o venció"));
@@ -151,5 +154,12 @@ public class AuthService {
 
     private String blankToNull(String value) {
         return value == null || value.isBlank() ? null : value.trim();
+    }
+
+    private void validarPoliticaClave(String password) {
+        if (password == null || !password.matches(PASSWORD_POLICY_REGEX)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST,
+                    "La contraseña debe tener entre 8 y 18 caracteres e incluir al menos una letra y un número");
+        }
     }
 }

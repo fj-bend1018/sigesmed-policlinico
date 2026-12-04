@@ -232,6 +232,18 @@ class AuthServiceTest {
         verify(pacientes).save(any());
     }
 
+    @Test
+    void registrarYRestablecer_rechazaClaveDebil() {
+        com.sigesmed.api.dto.auth.RegistroPacienteRequest weakReq = new com.sigesmed.api.dto.auth.RegistroPacienteRequest(
+                "Ana", "Perez", "Gomez", "77778888", java.time.LocalDate.of(1995, 5, 20),
+                "ana@example.test", "sololetras");
+        ApiException exReg = assertThrows(ApiException.class, () -> service.registrarPaciente(weakReq));
+        assertEquals(HttpStatus.BAD_REQUEST, exReg.getStatus());
+
+        ApiException exReset = assertThrows(ApiException.class, () -> service.restablecerClave("tok", "12345678"));
+        assertEquals(HttpStatus.BAD_REQUEST, exReset.getStatus());
+    }
+
     private Usuario user(Long id, int attempts) {
         Usuario user = new Usuario("12345678", "hash", RolUsuario.PACIENTE);
         ReflectionTestUtils.setField(user, "id", id);

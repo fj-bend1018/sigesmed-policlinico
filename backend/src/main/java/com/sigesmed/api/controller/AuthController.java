@@ -11,15 +11,19 @@ import com.sigesmed.api.dto.auth.LoginRequest;
 import com.sigesmed.api.dto.auth.RecuperacionRequest;
 import com.sigesmed.api.dto.auth.RegistroPacienteRequest;
 import com.sigesmed.api.dto.auth.RestablecerRequest;
+import com.sigesmed.api.exception.ApiException;
 import com.sigesmed.api.repository.DoctorRepository;
 import com.sigesmed.api.repository.PacienteRepository;
 import com.sigesmed.api.repository.RecepcionistaRepository;
 import com.sigesmed.api.security.UsuarioPrincipal;
 import com.sigesmed.api.service.auth.AuthService;
+import com.sigesmed.api.service.auth.LoginRateLimiter;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -42,15 +46,32 @@ public class AuthController {
     private final PacienteRepository pacienteRepository;
     private final RecepcionistaRepository recepcionistaRepository;
     private final DoctorRepository doctorRepository;
+    private final LoginRateLimiter loginRateLimiter;
 
     public AuthController(AuthService authService, SecurityContextRepository securityContextRepository,
             PacienteRepository pacienteRepository, RecepcionistaRepository recepcionistaRepository,
             DoctorRepository doctorRepository) {
+        this(authService, securityContextRepository, pacienteRepository, recepcionistaRepository,
+                doctorRepository, new LoginRateLimiter(10));
+    }
+
+    @Autowired
+    public AuthController(AuthService authService, SecurityContextRepository securityContextRepository,
+            PacienteRepository pacienteRepository, RecepcionistaRepository recepcionistaRepository,
+            DoctorRepository doctorRepository, ObjectProvider<LoginRateLimiter> loginRateLimiterProvider) {
+        this(authService, securityContextRepository, pacienteRepository, recepcionistaRepository,
+                doctorRepository, loginRateLimiterProvider.getIfAvailable(() -> new LoginRateLimiter(10)));
+    }
+
+    private AuthController(AuthService authService, SecurityContextRepository securityContextRepository,
+            PacienteRepository pacienteRepository, RecepcionistaRepository recepcionistaRepository,
+            DoctorRepository doctorRepository, LoginRateLimiter loginRateLimiter) {
         this.authService = authService;
         this.securityContextRepository = securityContextRepository;
         this.pacienteRepository = pacienteRepository;
         this.recepcionistaRepository = recepcionistaRepository;
         this.doctorRepository = doctorRepository;
+        this.loginRateLimiter = loginRateLimiter;
     }
 
     @GetMapping("/csrf")
@@ -69,7 +90,21 @@ public class AuthController {
     @PostMapping("/auth/login")
     public AuthResponse login(@Valid @RequestBody LoginRequest request,
             HttpServletRequest httpRequest, HttpServletResponse httpResponse) {
-        Usuario usuario = authService.autenticar(request.identificador(), request.clave());
+        String ip = clientIp(httpRequest);
+        if (loginRateLimiter.isBlocked(ip)) {
+            throw new ApiException(HttpStatus.TOO_MANY_REQUESTS,
+                    "Demasiados intentos de inicio de sesión. Intenta nuevamente en un minuto.");
+        }
+        Usuario usuario;
+        try {
+            usuario = authService.autenticar(request.identificador(), request.clave());
+        } catch (ApiException ex) {
+            if (ex.getStatus() == HttpStatus.UNAUTHORIZED || ex.getStatus() == HttpStatus.LOCKED) {
+                loginRateLimiter.recordFailure(ip);
+            }
+            throw ex;
+        }
+        loginRateLimiter.clear(ip);
         HttpSession session = httpRequest.getSession(false);
         if (session == null) httpRequest.getSession(true);
         else httpRequest.changeSessionId();
@@ -83,6 +118,14 @@ public class AuthController {
         securityContextRepository.saveContext(context, httpRequest, httpResponse);
         return new AuthResponse(usuario.getId(), usuario.getDni(), usuario.getRol(),
                 portal(usuario.getRol()), resolverNombre(usuario));
+    }
+
+    private String clientIp(HttpServletRequest request) {
+        String forwarded = request.getHeader("X-Forwarded-For");
+        if (forwarded != null && !forwarded.isBlank()) {
+            return forwarded.split(",")[0].trim();
+        }
+        return request.getRemoteAddr();
     }
 
     @PostMapping("/auth/logout")

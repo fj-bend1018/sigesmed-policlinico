@@ -9,7 +9,12 @@ import { AuthService } from '../../core/auth/auth.service';
   templateUrl: './reset.component.html'
 })
 export class ResetComponent {
-  readonly form = new FormGroup({ nuevaClave: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(18)] }) });
+  readonly form = new FormGroup({ nuevaClave: new FormControl('', { nonNullable: true, validators: [
+    Validators.required,
+    Validators.minLength(8),
+    Validators.maxLength(18),
+    Validators.pattern(/^(?=.*[A-Za-z])(?=.*\d).{8,18}$/)
+  ] }) });
   readonly token: string;
   loading = false;
   completed = false;

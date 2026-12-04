@@ -105,15 +105,15 @@
             <small id="email-error" class="invalid-feedback d-block" *ngIf="form.controls.correo.touched && form.controls.correo.invalid">Ingresa un correo válido.</small>
           </div>
           <div>
-            <label class="form-label" for="newPassword">Contraseña (máx. 18) *</label>
+            <label class="form-label" for="newPassword">Contraseña (8–18, letra y número) *</label>
             <div style="display:flex;align-items:stretch;gap:0.35rem;">
-              <input id="newPassword" class="form-control form-control-sm" [type]="showPassword ? 'text' : 'password'" formControlName="clave" autocomplete="new-password" maxlength="18" placeholder="Tu contraseña"
+              <input id="newPassword" class="form-control form-control-sm" [type]="showPassword ? 'text' : 'password'" formControlName="clave" autocomplete="new-password" minlength="8" maxlength="18" placeholder="Mínimo 8 caracteres"
                      [attr.aria-invalid]="form.controls.clave.touched && form.controls.clave.invalid" aria-describedby="password-register-error">
               <button type="button" class="btn btn-outline-secondary btn-sm flex-shrink-0" (click)="showPassword = !showPassword" [attr.aria-label]="showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'">
                 {{ showPassword ? 'Ocultar' : 'Ver' }}
               </button>
             </div>
-            <small id="password-register-error" class="invalid-feedback d-block" *ngIf="form.controls.clave.touched && form.controls.clave.invalid">Obligatoria, hasta 18 caracteres.</small>
+            <small id="password-register-error" class="invalid-feedback d-block" *ngIf="form.controls.clave.touched && form.controls.clave.invalid">Debe tener 8 a 18 caracteres con al menos una letra y un número.</small>
           </div>
           <div style="grid-column: 1 / -1;">
             <span class="form-label d-block">Género (personaliza tu avatar) *</span>
