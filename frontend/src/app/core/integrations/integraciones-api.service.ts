@@ -166,6 +166,14 @@ export class IntegracionesApiService {
   }
 
   // Administrador
+  listarTransaccionesAdmin(): Observable<TransaccionPago[]> {
+    return this.http.get<TransaccionPago[]>(`${this.baseUrl}/administrador/transacciones`, { withCredentials: true });
+  }
+
+  detalleTransaccionAdmin(id: number): Observable<TransaccionPago> {
+    return this.http.get<TransaccionPago>(`${this.baseUrl}/administrador/transacciones/${id}`, { withCredentials: true });
+  }
+
   listarMedicamentosAdmin(): Observable<MedicamentoItem[]> {
     return this.http.get<MedicamentoItem[]>(`${this.baseUrl}/administrador/medicamentos`, { withCredentials: true });
   }

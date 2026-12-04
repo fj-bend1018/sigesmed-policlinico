@@ -243,7 +243,10 @@ export class RolePortalComponent implements OnInit {
   loadPayments(): void {
     if (!this.integracionesApi) return;
     this.loading = true;
-    this.integracionesApi.listarTransacciones().subscribe({
+    const req$ = this.isAdmin
+      ? this.integracionesApi.listarTransaccionesAdmin()
+      : this.integracionesApi.listarTransacciones();
+    req$.subscribe({
       next: tx => { this.transacciones = tx; this.loading = false; },
       error: () => { this.loading = false; }
     });
@@ -743,6 +746,7 @@ export class RolePortalComponent implements OnInit {
           { key: 'schedules', label: 'Horarios', icon: '▣', link: '/administrador/horarios' },
           { key: 'receptionists', label: 'Recepcionistas', icon: '♙', link: '/administrador/recepcionistas' },
           { key: 'pharmacy', label: 'Farmacia', icon: '✦', link: '/administrador/farmacia' },
+          { key: 'payments', label: 'Pagos', icon: '💳', link: '/administrador/pagos' },
           { key: 'reports', label: 'Reportes', icon: '▤', link: '/administrador/reportes' },
           { key: 'integrations', label: 'Integraciones', icon: '◈', link: '/administrador/integraciones' },
           { key: 'settings', label: 'Datos del policlínico', icon: '⚙', link: '/administrador/policlinico' },

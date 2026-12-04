@@ -11,8 +11,14 @@ describe('RolePortalComponent (CN-BUS-003)', () => {
   let receptionSpy: jasmine.Spy;
   let recurringSpy: jasmine.Spy;
   let schedulesSpy: jasmine.Spy;
+  let txRecepSpy: jasmine.Spy;
+  let txAdminSpy: jasmine.Spy;
+  let sessionRole = 'RECEPCIONISTA';
+  let sectionName = 'appointments';
 
   beforeEach(async () => {
+    sessionRole = 'RECEPCIONISTA';
+    sectionName = 'appointments';
     receptionSpy = jasmine.createSpy('receptionAppointments').and.returnValue(of([]));
     recurringSpy = jasmine.createSpy('createRecurringSchedules').and.returnValue(of({
       doctorId: 1,
@@ -21,6 +27,8 @@ describe('RolePortalComponent (CN-BUS-003)', () => {
       horarios: []
     }));
     schedulesSpy = jasmine.createSpy('schedules').and.returnValue(of([]));
+    txRecepSpy = jasmine.createSpy('listarTransacciones').and.returnValue(of([]));
+    txAdminSpy = jasmine.createSpy('listarTransaccionesAdmin').and.returnValue(of([]));
 
     await TestBed.configureTestingModule({
       imports: [RolePortalComponent],
@@ -29,9 +37,11 @@ describe('RolePortalComponent (CN-BUS-003)', () => {
         {
           provide: ActivatedRoute,
           useValue: {
-            snapshot: {
-              data: { role: 'RECEPCIONISTA', section: 'appointments' },
-              paramMap: convertToParamMap({})
+            get snapshot() {
+              return {
+                data: { role: sessionRole, section: sectionName },
+                paramMap: convertToParamMap({})
+              };
             }
           }
         },
@@ -51,7 +61,7 @@ describe('RolePortalComponent (CN-BUS-003)', () => {
         {
           provide: AuthService,
           useValue: {
-            currentSession: () => ({ role: 'RECEPCIONISTA', identifier: '48291637' })
+            currentSession: () => ({ rol: sessionRole, role: sessionRole, identifier: '48291637' })
           }
         },
         {
@@ -61,7 +71,8 @@ describe('RolePortalComponent (CN-BUS-003)', () => {
             estadoIntegracionesAdmin: () => of([]),
             listarMedicamentosAdmin: () => of([]),
             recetasRecientesAdmin: () => of([]),
-            listarTransacciones: () => of([]),
+            listarTransacciones: txRecepSpy,
+            listarTransaccionesAdmin: txAdminSpy,
             resumenReportesAdmin: () => of({ total: 0, atendidas: 0, ausencias: 0, servicios: 0 })
           }
         }
@@ -128,5 +139,24 @@ describe('RolePortalComponent (CN-BUS-003)', () => {
     });
     expect(comp.successMessage).toContain('Se crearon 8 horarios recurrentes');
     expect(comp.recurringMode).toBeFalse();
+  });
+
+  it('usa /administrador/transacciones en portal admin y /recepcionista/transacciones en recepción (BUG-08)', () => {
+    sessionRole = 'ADMINISTRADOR';
+    sectionName = 'payments';
+    const adminFixture = TestBed.createComponent(RolePortalComponent);
+    adminFixture.componentInstance.ngOnInit();
+    expect(txAdminSpy).toHaveBeenCalledTimes(1);
+    expect(txRecepSpy).not.toHaveBeenCalled();
+
+    txAdminSpy.calls.reset();
+    txRecepSpy.calls.reset();
+
+    sessionRole = 'RECEPCIONISTA';
+    sectionName = 'payments';
+    const recFixture = TestBed.createComponent(RolePortalComponent);
+    recFixture.componentInstance.ngOnInit();
+    expect(txRecepSpy).toHaveBeenCalledTimes(1);
+    expect(txAdminSpy).not.toHaveBeenCalled();
   });
 });

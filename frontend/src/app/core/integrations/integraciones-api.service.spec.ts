@@ -117,6 +117,22 @@ describe('IntegracionesApiService (Sprint 4)', () => {
     service.estadoIntegracionesAdmin().subscribe(res => expect(res.length).toBe(1));
     httpMock.expectOne(`${baseUrl}/administrador/integraciones/estado`).flush([{ nombre: 'RENIEC', categoria: 'Identidad', activo: true, detalle: 'OK' }]);
 
+    service.listarTransaccionesAdmin().subscribe(res => expect(res.length).toBe(1));
+    const reqTxAdmin = httpMock.expectOne(`${baseUrl}/administrador/transacciones`);
+    expect(reqTxAdmin.request.method).toBe('GET');
+    expect(reqTxAdmin.request.withCredentials).toBeTrue();
+    reqTxAdmin.flush([{ id: 1, citaId: 10, paciente: 'Ana Torres', dni: '70000001', proveedor: 'MERCADOPAGO_SANDBOX', externalId: 'MP-1', estado: 'APROBADO', monto: 40, detalle: 'OK', fecha: '2026-12-10' }]);
+
+    service.detalleTransaccionAdmin(1).subscribe(res => expect(res.id).toBe(1));
+    const reqTxDet = httpMock.expectOne(`${baseUrl}/administrador/transacciones/1`);
+    expect(reqTxDet.request.method).toBe('GET');
+    reqTxDet.flush({ id: 1, citaId: 10, paciente: 'Ana Torres', dni: '70000001', proveedor: 'MERCADOPAGO_SANDBOX', externalId: 'MP-1', estado: 'APROBADO', monto: 40, detalle: 'OK', fecha: '2026-12-10' });
+
+    service.listarTransacciones().subscribe(res => expect(res.length).toBe(1));
+    const reqTxRec = httpMock.expectOne(`${baseUrl}/recepcionista/transacciones`);
+    expect(reqTxRec.request.method).toBe('GET');
+    reqTxRec.flush([{ id: 1, citaId: 10, paciente: 'Ana Torres', dni: '70000001', proveedor: 'MERCADOPAGO_SANDBOX', externalId: 'MP-1', estado: 'APROBADO', monto: 40, detalle: 'OK', fecha: '2026-12-10' }]);
+
     service.consultarDni('72050729').subscribe(res => expect(res.dni).toBe('72050729'));
     httpMock.expectOne(`${baseUrl}/integraciones/dni/72050729`).flush({
       dni: '72050729', nombres: 'Fabrizio', apellidoPaterno: 'Durand', apellidoMaterno: 'Bendezu',

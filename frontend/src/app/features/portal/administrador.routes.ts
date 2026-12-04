@@ -5,6 +5,7 @@ export const ADMINISTRADOR_ROUTES: Routes = [
   { path: 'resumen', loadComponent: () => import('./role-portal.component').then(m => m.RolePortalComponent), data: { section: 'overview' } },
   { path: 'especialidades', loadComponent: () => import('./role-portal.component').then(m => m.RolePortalComponent), data: { section: 'specialties' } },
   { path: 'farmacia', loadComponent: () => import('./role-portal.component').then(m => m.RolePortalComponent), data: { section: 'pharmacy' } },
+  { path: 'pagos', loadComponent: () => import('./role-portal.component').then(m => m.RolePortalComponent), data: { section: 'payments' } },
   { path: 'reportes', loadComponent: () => import('./role-portal.component').then(m => m.RolePortalComponent), data: { section: 'reports' } },
   { path: 'integraciones', loadComponent: () => import('./role-portal.component').then(m => m.RolePortalComponent), data: { section: 'integrations' } },
   { path: 'policlinico', loadComponent: () => import('./role-portal.component').then(m => m.RolePortalComponent), data: { section: 'settings' } },
