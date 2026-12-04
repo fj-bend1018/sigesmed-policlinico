@@ -56,7 +56,11 @@ public class FarmaciaAdminController {
         if (p.codigo() == null || p.codigo().isBlank() || p.nombre() == null || p.nombre().isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Código y nombre son obligatorios.");
         }
-        Medicamento m = new Medicamento(p.codigo().trim(), p.rxcui(), p.nombre().trim(),
+        String codigo = p.codigo().trim();
+        if (medRepo.findByCodigoIgnoreCase(codigo).isPresent()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Ya existe un medicamento con ese código.");
+        }
+        Medicamento m = new Medicamento(codigo, p.rxcui(), p.nombre().trim(),
                 p.presentacion() == null ? "Unidad" : p.presentacion().trim(),
                 p.stock(), p.precio(), p.imagenUrl());
         return medRepo.save(m);
@@ -93,6 +97,9 @@ public class FarmaciaAdminController {
     public ResponseEntity<byte[]> exportarExcel(
             @RequestParam(required = false) LocalDate desde,
             @RequestParam(required = false) LocalDate hasta) {
+        if (desde != null && hasta != null && desde.isAfter(hasta)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La fecha 'desde' no puede ser posterior a 'hasta'.");
+        }
         List<Cita> citas = citaRepo.findAll().stream()
                 .filter(c -> desde == null || !c.getHorario().getFecha().isBefore(desde))
                 .filter(c -> hasta == null || !c.getHorario().getFecha().isAfter(hasta))
@@ -109,6 +116,9 @@ public class FarmaciaAdminController {
     public Map<String, Object> resumenReportes(
             @RequestParam(required = false) LocalDate desde,
             @RequestParam(required = false) LocalDate hasta) {
+        if (desde != null && hasta != null && desde.isAfter(hasta)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La fecha 'desde' no puede ser posterior a 'hasta'.");
+        }
         List<Cita> citas = citaRepo.findAll().stream()
                 .filter(c -> desde == null || !c.getHorario().getFecha().isBefore(desde))
                 .filter(c -> hasta == null || !c.getHorario().getFecha().isAfter(hasta))

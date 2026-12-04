@@ -111,6 +111,11 @@ public class IntegracionesController {
                 && !receta.getPaciente().getUsuario().getId().equals(user.getId())) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "No puedes descargar esta receta.");
         }
+        if ("DOCTOR".equals(user.getRole())
+                && (receta.getDoctor() == null || receta.getDoctor().getUsuario() == null
+                        || !receta.getDoctor().getUsuario().getId().equals(user.getId()))) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "No puedes descargar recetas de otro médico.");
+        }
         byte[] pdf = documentoExportService.generarRecetaPdf(receta);
         return ResponseEntity.ok()
                 .contentType(MediaType.APPLICATION_PDF)

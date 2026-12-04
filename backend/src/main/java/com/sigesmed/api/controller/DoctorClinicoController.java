@@ -38,8 +38,9 @@ public class DoctorClinicoController {
 
     @GetMapping("/consultas/{citaId}")
     @Transactional(readOnly = true)
-    public Map<String, Object> verFicha(@PathVariable Long citaId) {
-        Cita c = citaRepo.findById(citaId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+    public Map<String, Object> verFicha(@PathVariable Long citaId, @AuthenticationPrincipal UsuarioPrincipal u) {
+        Doctor doc = obtenerDoctorAutenticado(u);
+        Cita c = obtenerCitaPropia(citaId, doc);
         ConsultaClinica f = consultaRepo.findByCita_Id(citaId).orElse(null);
         return Map.of(
                 "citaId", c.getId(),
@@ -54,8 +55,10 @@ public class DoctorClinicoController {
 
     @PutMapping("/consultas/{citaId}")
     @Transactional
-    public Map<String, Object> guardarFicha(@PathVariable Long citaId, @RequestBody FichaInput in) {
-        Cita c = citaRepo.findById(citaId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+    public Map<String, Object> guardarFicha(@PathVariable Long citaId, @RequestBody FichaInput in,
+            @AuthenticationPrincipal UsuarioPrincipal u) {
+        Doctor doc = obtenerDoctorAutenticado(u);
+        Cita c = obtenerCitaPropia(citaId, doc);
         ConsultaClinica f = consultaRepo.findByCita_Id(citaId).orElseGet(() -> new ConsultaClinica(c));
         f.setMotivoConsulta(in.motivoConsulta());
         f.setNotasClinicas(in.notasClinicas());
@@ -78,16 +81,38 @@ public class DoctorClinicoController {
     @PostMapping("/recetas")
     @Transactional
     public Map<String, Object> emitir(@RequestBody RecetaInput in, @AuthenticationPrincipal UsuarioPrincipal u) {
-        Doctor doc = doctorRepo.findByUsuario_Id(u.getId()).orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN));
-        Cita c = citaRepo.findById(in.citaId()).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        Doctor doc = obtenerDoctorAutenticado(u);
+        if (in == null || in.citaId() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Debe indicar la cita asociada a la receta.");
+        }
+        if (in.items() == null || in.items().isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La receta debe incluir al menos un medicamento.");
+        }
+        Cita c = obtenerCitaPropia(in.citaId(), doc);
         Receta r = new Receta(c, doc, c.getPaciente(), in.diagnostico(), in.indicacionesGenerales(), in.estado());
-        if (in.items() != null) {
-            for (ItemInput it : in.items()) {
-                Medicamento m = it.medicamentoId() != null ? medRepo.findById(it.medicamentoId()).orElse(null) : null;
-                r.addItem(new RecetaItem(m, it.nombreMedicamento(), it.rxcui(), it.dosis(), it.frecuencia(), it.duracion(), it.indicaciones()));
-            }
+        for (ItemInput it : in.items()) {
+            Medicamento m = it.medicamentoId() != null ? medRepo.findById(it.medicamentoId()).orElse(null) : null;
+            r.addItem(new RecetaItem(m, it.nombreMedicamento(), it.rxcui(), it.dosis(), it.frecuencia(), it.duracion(), it.indicaciones()));
         }
         Receta saved = recetaRepo.save(r);
         return Map.of("id", saved.getId(), "estado", saved.getEstado());
+    }
+
+    private Doctor obtenerDoctorAutenticado(UsuarioPrincipal u) {
+        if (u == null) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Acceso denegado.");
+        }
+        return doctorRepo.findByUsuario_Id(u.getId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN, "Perfil de médico no vinculado."));
+    }
+
+    private Cita obtenerCitaPropia(Long citaId, Doctor doc) {
+        Cita c = citaRepo.findById(citaId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cita no encontrada."));
+        if (c.getHorario() == null || c.getHorario().getDoctor() == null
+                || !c.getHorario().getDoctor().getId().equals(doc.getId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "No puedes acceder a citas de otro médico.");
+        }
+        return c;
     }
 }
