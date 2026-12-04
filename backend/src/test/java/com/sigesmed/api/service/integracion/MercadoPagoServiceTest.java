@@ -192,6 +192,20 @@ class MercadoPagoServiceTest {
     }
 
     @Test
+    void validarFirmaWebhook_sinSecretoYSinFlagDevuelveFalse() {
+        MercadoPagoService service = buildService("TOKEN_MOCK", "", "http://localhost:4200");
+        assertFalse(service.validarFirmaWebhook(null, null, "123"));
+        assertFalse(service.validarFirmaWebhook("ts=1,v1=abc", "req-1", "123"));
+    }
+
+    @Test
+    void validarFirmaWebhook_sinSecretoConFlagDevTruePermiteEnLocal() {
+        MercadoPagoService service = new MercadoPagoService(
+                "TOKEN_MOCK", "", true, "http://localhost:4200", citaRepo, pagoRepo, txRepo);
+        assertTrue(service.validarFirmaWebhook(null, null, "123"));
+    }
+
+    @Test
     void verificarYRegistrarPago_aprobadoConfirmaCita_yRepetidoEsIdempotente() {
         MercadoPagoService service = buildService("TOKEN_MOCK", "sec", "http://localhost:4200");
         MockRestServiceServer server = attachMockServer(service);

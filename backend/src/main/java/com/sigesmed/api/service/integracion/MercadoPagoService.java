@@ -17,6 +17,7 @@ import com.sigesmed.api.domain.enums.EstadoPago;
 import com.sigesmed.api.repository.CitaRepository;
 import com.sigesmed.api.repository.PagoRepository;
 import com.sigesmed.api.repository.PagoTransaccionRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -33,6 +34,7 @@ public class MercadoPagoService {
 
     private final String accessToken;
     private final String webhookSecret;
+    private final boolean permitirWebhookSinFirma;
     private final String frontendOrigin;
     private final CitaRepository citaRepository;
     private final PagoRepository pagoRepository;
@@ -40,14 +42,27 @@ public class MercadoPagoService {
     private final RestClient restClient;
 
     public MercadoPagoService(
+            String accessToken,
+            String webhookSecret,
+            String frontendOrigin,
+            CitaRepository citaRepository,
+            PagoRepository pagoRepository,
+            PagoTransaccionRepository transaccionRepository) {
+        this(accessToken, webhookSecret, false, frontendOrigin, citaRepository, pagoRepository, transaccionRepository);
+    }
+
+    @Autowired
+    public MercadoPagoService(
             @Value("${sigesmed.mercadopago.access-token:}") String accessToken,
             @Value("${sigesmed.mercadopago.webhook-secret:}") String webhookSecret,
+            @Value("${sigesmed.mp.permitir-webhook-sin-firma:false}") boolean permitirWebhookSinFirma,
             @Value("${sigesmed.frontend-origin:http://localhost:4200}") String frontendOrigin,
             CitaRepository citaRepository,
             PagoRepository pagoRepository,
             PagoTransaccionRepository transaccionRepository) {
         this.accessToken = accessToken == null ? "" : accessToken.trim();
         this.webhookSecret = webhookSecret == null ? "" : webhookSecret.trim();
+        this.permitirWebhookSinFirma = permitirWebhookSinFirma;
         this.frontendOrigin = frontendOrigin;
         this.citaRepository = citaRepository;
         this.pagoRepository = pagoRepository;
@@ -132,7 +147,9 @@ public class MercadoPagoService {
     }
 
     public boolean validarFirmaWebhook(String xSignature, String xRequestId, String dataId) {
-        if (webhookSecret.isBlank()) return true; // Si no hay secreto configurado en dev, se valida consultando la API.
+        if (webhookSecret.isBlank()) {
+            return permitirWebhookSinFirma;
+        }
         if (xSignature == null || xRequestId == null || dataId == null) return false;
         String ts = "";
         String v1 = "";
