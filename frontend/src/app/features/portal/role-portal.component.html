@@ -1242,8 +1242,8 @@
                 <button class="sg-btn-primary" type="button" (click)="consultarDniReniec(reniecDniQuery)">Consultar RENIEC</button>
               </div>
               <div class="alert alert-info mb-0 mt-2 small" *ngIf="reniecResultado as r">
-                <strong>DNI {{ r.dni }} · {{ r.nombreCompleto || 'Sin resultados' }}</strong>
-                <span class="d-block">Fuente: {{ r.fuente }} · {{ r.mensaje }}</span>
+                <strong>{{ (r.nombreCompleto || (r.nombres + ' ' + r.apellidoPaterno + ' ' + r.apellidoMaterno)).trim() || 'Sin resultados' }}</strong>
+                <span class="d-block" *ngIf="r.fuente || r.mensaje">{{ r.fuente }} · {{ r.mensaje }}</span>
               </div>
             </div>
 

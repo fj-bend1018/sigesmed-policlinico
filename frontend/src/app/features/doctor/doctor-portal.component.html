@@ -392,7 +392,7 @@
               <section class="sg-card">
                 <div class="sg-card__head"><h2>Motivo y evolución</h2></div>
                 <div class="alert alert-info" *ngIf="reniecCheck">
-                  <strong>RENIEC ({{ reniecCheck.fuente }}):</strong> {{ reniecCheck.nombreCompleto || reniecCheck.mensaje }}
+                  <strong>RENIEC{{ reniecCheck.fuente ? ' (' + reniecCheck.fuente + ')' : '' }}:</strong> {{ (reniecCheck.nombreCompleto || (reniecCheck.nombres + ' ' + reniecCheck.apellidoPaterno + ' ' + reniecCheck.apellidoMaterno)).trim() || reniecCheck.mensaje || 'Sin resultados' }}
                 </div>
                 <div class="d-grid gap-3">
                   <div><label class="form-label small fw-semibold" for="doc-motivo">Motivo de consulta</label><input id="doc-motivo" name="motivoConsulta" class="form-control" [(ngModel)]="fichaForm.motivoConsulta" placeholder="Ej. Control de crecimiento y desarrollo"></div>

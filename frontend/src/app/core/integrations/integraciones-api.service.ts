@@ -4,14 +4,14 @@ import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 
 export interface DniLookupResult {
-  dni: string;
+  dni?: string;
   nombres: string;
   apellidoPaterno: string;
   apellidoMaterno: string;
-  nombreCompleto: string;
-  fuente: string;
-  configurado: boolean;
-  mensaje: string;
+  nombreCompleto?: string;
+  fuente?: string;
+  configurado?: boolean;
+  mensaje?: string;
   genero?: string;
 }
 

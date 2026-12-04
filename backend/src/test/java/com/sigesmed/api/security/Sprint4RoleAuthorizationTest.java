@@ -19,6 +19,7 @@ import com.sigesmed.api.repository.PacienteRepository;
 import com.sigesmed.api.repository.PagoTransaccionRepository;
 import com.sigesmed.api.repository.RecetaRepository;
 import com.sigesmed.api.service.integracion.AsistenteService;
+import com.sigesmed.api.service.integracion.DniRateLimiter;
 import com.sigesmed.api.service.integracion.DocumentoExportService;
 import com.sigesmed.api.service.integracion.FeriadosService;
 import com.sigesmed.api.service.integracion.MercadoPagoService;
@@ -39,7 +40,7 @@ import org.springframework.test.web.servlet.MockMvc;
         RecepcionPagosController.class,
         IntegracionesController.class
 })
-@Import(SecurityConfiguration.class)
+@Import({ SecurityConfiguration.class, DniRateLimiter.class })
 class Sprint4RoleAuthorizationTest {
 
     @Autowired private MockMvc mvc;

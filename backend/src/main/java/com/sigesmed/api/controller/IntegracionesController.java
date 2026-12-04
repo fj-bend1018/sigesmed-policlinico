@@ -12,11 +12,13 @@ import com.sigesmed.api.repository.CitaRepository;
 import com.sigesmed.api.repository.RecetaRepository;
 import com.sigesmed.api.security.UsuarioPrincipal;
 import com.sigesmed.api.service.integracion.AsistenteService;
+import com.sigesmed.api.service.integracion.DniRateLimiter;
 import com.sigesmed.api.service.integracion.DocumentoExportService;
 import com.sigesmed.api.service.integracion.FeriadosService;
 import com.sigesmed.api.service.integracion.MercadoPagoService;
 import com.sigesmed.api.service.integracion.ProveedorDni;
 import com.sigesmed.api.service.integracion.RxNormService;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -37,6 +39,7 @@ import org.springframework.web.server.ResponseStatusException;
 @RequestMapping("/api/v1")
 public class IntegracionesController {
     private final ProveedorDni proveedorDni;
+    private final DniRateLimiter dniRateLimiter;
     private final FeriadosService feriadosService;
     private final RxNormService rxNormService;
     private final AsistenteService asistenteService;
@@ -47,6 +50,7 @@ public class IntegracionesController {
 
     public IntegracionesController(
             ProveedorDni proveedorDni,
+            DniRateLimiter dniRateLimiter,
             FeriadosService feriadosService,
             RxNormService rxNormService,
             AsistenteService asistenteService,
@@ -55,6 +59,7 @@ public class IntegracionesController {
             CitaRepository citaRepository,
             RecetaRepository recetaRepository) {
         this.proveedorDni = proveedorDni;
+        this.dniRateLimiter = dniRateLimiter;
         this.feriadosService = feriadosService;
         this.rxNormService = rxNormService;
         this.asistenteService = asistenteService;
@@ -64,9 +69,23 @@ public class IntegracionesController {
         this.recetaRepository = recetaRepository;
     }
 
+    public record DniPublicResponse(String nombres, String apellidoPaterno, String apellidoMaterno) { }
+
     @GetMapping("/integraciones/dni/{dni}")
-    public ProveedorDni.DniLookupResult consultarDni(@PathVariable String dni) {
-        return proveedorDni.consultar(dni);
+    public DniPublicResponse consultarDni(@PathVariable String dni, HttpServletRequest request) {
+        String forwarded = request.getHeader("X-Forwarded-For");
+        String clientIp = (forwarded != null && !forwarded.isBlank())
+                ? forwarded.split(",")[0].trim()
+                : request.getRemoteAddr();
+        if (!dniRateLimiter.allow(clientIp)) {
+            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,
+                    "Límite de consultas por minuto excedido. Intenta nuevamente más tarde.");
+        }
+        if (dni == null || !dni.matches("^[0-9]{8}$")) {
+            throw new IllegalArgumentException("El DNI debe tener exactamente 8 dígitos numéricos.");
+        }
+        ProveedorDni.DniLookupResult result = proveedorDni.consultar(dni);
+        return new DniPublicResponse(result.nombres(), result.apellidoPaterno(), result.apellidoMaterno());
     }
 
     @GetMapping("/feriados/{anio}")

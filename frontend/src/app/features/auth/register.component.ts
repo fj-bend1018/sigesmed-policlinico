@@ -75,7 +75,7 @@ export class RegisterComponent implements OnInit {
           }
           const resolvedGender = genderFromReniec(res.genero, res.nombres);
           this.form.controls.genero.setValue(resolvedGender);
-          this.reniecStatus = `Validado con RENIEC (${res.fuente}).`;
+          this.reniecStatus = res.fuente ? `Validado con RENIEC (${res.fuente}).` : 'Validado con RENIEC.';
         } else if (manual) {
           this.reniecStatus = res.mensaje || 'No se encontraron datos en RENIEC; puedes completar manualmente.';
         }

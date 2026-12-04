@@ -41,27 +41,34 @@ import com.sigesmed.api.repository.CitaRepository;
 import com.sigesmed.api.repository.RecetaRepository;
 import com.sigesmed.api.security.UsuarioPrincipal;
 import com.sigesmed.api.service.integracion.AsistenteService;
+import com.sigesmed.api.service.integracion.DniRateLimiter;
 import com.sigesmed.api.service.integracion.DocumentoExportService;
 import com.sigesmed.api.service.integracion.FeriadosService;
 import com.sigesmed.api.service.integracion.MercadoPagoService;
 import com.sigesmed.api.service.integracion.ProveedorDni;
 import com.sigesmed.api.service.integracion.RxNormService;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
-import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
 @WebMvcTest(IntegracionesController.class)
-@Import({ SecurityConfiguration.class, GlobalExceptionHandler.class, DocumentoExportService.class })
+@Import({ SecurityConfiguration.class, GlobalExceptionHandler.class, DocumentoExportService.class, DniRateLimiter.class })
 class IntegracionesControllerTest {
 
     @Autowired private MockMvc mvc;
+    @Autowired private DniRateLimiter dniRateLimiter;
+
+    @BeforeEach
+    void resetRateLimit() {
+        dniRateLimiter.reset();
+    }
     @MockitoBean private ProveedorDni proveedorDni;
     @MockitoBean private FeriadosService feriadosService;
     @MockitoBean private RxNormService rxNormService;
@@ -238,7 +245,13 @@ class IntegracionesControllerTest {
 
         mvc.perform(get("/api/v1/integraciones/dni/72050729"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.genero").value("MASCULINO"));
+                .andExpect(jsonPath("$.nombres").value("Fabrizio"))
+                .andExpect(jsonPath("$.apellidoPaterno").value("Durand"))
+                .andExpect(jsonPath("$.apellidoMaterno").value("Bendezu"))
+                .andExpect(jsonPath("$.dni").doesNotExist())
+                .andExpect(jsonPath("$.genero").doesNotExist())
+                .andExpect(jsonPath("$.fuente").doesNotExist())
+                .andExpect(jsonPath("$.mensaje").doesNotExist());
 
         mvc.perform(get("/api/v1/feriados/2026"))
                 .andExpect(status().isOk())
@@ -266,5 +279,25 @@ class IntegracionesControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"pregunta\":\"horario\"}"))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void consultarDni_limite10PorMinutoPorIpY429EnLa11() throws Exception {
+        when(proveedorDni.consultar("72050729"))
+                .thenReturn(new ProveedorDni.DniLookupResult("72050729", "Fabrizio", "Durand", "Bendezu",
+                        "Fabrizio Durand Bendezu", "apisperu", true, "Consulta exitosa.", "MASCULINO"));
+
+        for (int i = 1; i <= 10; i++) {
+            mvc.perform(get("/api/v1/integraciones/dni/72050729").header("X-Forwarded-For", "198.51.100.42"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.nombres").value("Fabrizio"));
+        }
+
+        mvc.perform(get("/api/v1/integraciones/dni/72050729").header("X-Forwarded-For", "198.51.100.42"))
+                .andExpect(status().isTooManyRequests());
+
+        // Otra IP distinta conserva su cuota independiente
+        mvc.perform(get("/api/v1/integraciones/dni/72050729").header("X-Forwarded-For", "198.51.100.99"))
+                .andExpect(status().isOk());
     }
 }

@@ -133,10 +133,9 @@ describe('IntegracionesApiService (Sprint 4)', () => {
     expect(reqTxRec.request.method).toBe('GET');
     reqTxRec.flush([{ id: 1, citaId: 10, paciente: 'Ana Torres', dni: '70000001', proveedor: 'MERCADOPAGO_SANDBOX', externalId: 'MP-1', estado: 'APROBADO', monto: 40, detalle: 'OK', fecha: '2026-12-10' }]);
 
-    service.consultarDni('72050729').subscribe(res => expect(res.dni).toBe('72050729'));
+    service.consultarDni('72050729').subscribe(res => expect(res.nombres).toBe('Fabrizio'));
     httpMock.expectOne(`${baseUrl}/integraciones/dni/72050729`).flush({
-      dni: '72050729', nombres: 'Fabrizio', apellidoPaterno: 'Durand', apellidoMaterno: 'Bendezu',
-      nombreCompleto: 'Fabrizio Durand Bendezu', fuente: 'apisperu', configurado: true, mensaje: 'OK'
+      nombres: 'Fabrizio', apellidoPaterno: 'Durand', apellidoMaterno: 'Bendezu'
     });
 
     service.feriados(2026).subscribe(res => expect(res.length).toBe(1));
