@@ -74,7 +74,7 @@ public class IntegracionesController {
     @GetMapping(&quot;/integraciones/dni/{dni}&quot;)
     public DniPublicResponse consultarDni(@PathVariable String dni, HttpServletRequest request) {
 <span class="fc" id="L76">        String forwarded = request.getHeader(&quot;X-Forwarded-For&quot;);</span>
-<span class="pc bpc" id="L77" title="1 of 4 branches missed.">        String clientIp = (forwarded != null &amp;&amp; !forwarded.isBlank())</span>
+<span class="fc bfc" id="L77" title="All 4 branches covered.">        String clientIp = (forwarded != null &amp;&amp; !forwarded.isBlank())</span>
 <span class="fc" id="L78">                ? forwarded.split(&quot;,&quot;)[0].trim()</span>
 <span class="fc" id="L79">                : request.getRemoteAddr();</span>
 <span class="fc bfc" id="L80" title="All 2 branches covered.">        if (!dniRateLimiter.allow(clientIp)) {</span>
@@ -108,10 +108,10 @@ public class IntegracionesController {
 
     @PostMapping(&quot;/asistente/consultar&quot;)
     public AsistenteService.AsistenteResponse consultarAsistente(@RequestBody AsistenteRequest req) {
-<span class="pc bpc" id="L111" title="1 of 6 branches missed.">        if (req != null &amp;&amp; req.pregunta() != null &amp;&amp; req.pregunta().length() &gt; 2000) {</span>
+<span class="fc bfc" id="L111" title="All 6 branches covered.">        if (req != null &amp;&amp; req.pregunta() != null &amp;&amp; req.pregunta().length() &gt; 2000) {</span>
 <span class="fc" id="L112">            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;La consulta excede 2000 caracteres.&quot;);</span>
         }
-<span class="pc bpc" id="L114" title="1 of 2 branches missed.">        return asistenteService.consultar(req != null ? req.pregunta() : &quot;&quot;);</span>
+<span class="fc bfc" id="L114" title="All 2 branches covered.">        return asistenteService.consultar(req != null ? req.pregunta() : &quot;&quot;);</span>
     }
 
     @GetMapping(&quot;/citas/{id}/ticket.pdf&quot;)
@@ -140,7 +140,7 @@ public class IntegracionesController {
 <span class="fc" id="L140">            throw new ResponseStatusException(HttpStatus.FORBIDDEN, &quot;No puedes descargar esta receta.&quot;);</span>
         }
 <span class="fc bfc" id="L142" title="All 2 branches covered.">        if (&quot;DOCTOR&quot;.equals(user.getRole())</span>
-<span class="pc bpc" id="L143" title="1 of 4 branches missed.">                &amp;&amp; (receta.getDoctor() == null || receta.getDoctor().getUsuario() == null</span>
+<span class="fc bfc" id="L143" title="All 4 branches covered.">                &amp;&amp; (receta.getDoctor() == null || receta.getDoctor().getUsuario() == null</span>
 <span class="fc bfc" id="L144" title="All 2 branches covered.">                        || !receta.getDoctor().getUsuario().getId().equals(user.getId()))) {</span>
 <span class="fc" id="L145">            throw new ResponseStatusException(HttpStatus.FORBIDDEN, &quot;No puedes descargar recetas de otro médico.&quot;);</span>
         }
@@ -156,7 +156,7 @@ public class IntegracionesController {
     @PostMapping(&quot;/pagos/mercadopago/preferencia&quot;)
     public MercadoPagoService.PreferenciaResult crearPreferencia(@RequestBody PreferenciaRequest req,
             @AuthenticationPrincipal UsuarioPrincipal user) {
-<span class="pc bpc" id="L159" title="1 of 6 branches missed.">        if (req == null || req.citaId() == null || req.citaId() &lt;= 0) {</span>
+<span class="fc bfc" id="L159" title="All 6 branches covered.">        if (req == null || req.citaId() == null || req.citaId() &lt;= 0) {</span>
 <span class="fc" id="L160">            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;Debe indicar una cita válida.&quot;);</span>
         }
 <span class="pc bpc" id="L162" title="1 of 4 branches missed.">        if (req.monto() != null &amp;&amp; (req.monto().compareTo(BigDecimal.ZERO) &lt;= 0</span>
@@ -169,7 +169,7 @@ public class IntegracionesController {
     @GetMapping(&quot;/pagos/mercadopago/verificar&quot;)
     public MercadoPagoService.VerificacionResult verificarPago(@RequestParam String paymentId,
             @AuthenticationPrincipal UsuarioPrincipal user) {
-<span class="pc bpc" id="L172" title="1 of 6 branches missed.">        if (paymentId == null || paymentId.isBlank() || paymentId.length() &gt; 120) {</span>
+<span class="fc bfc" id="L172" title="All 6 branches covered.">        if (paymentId == null || paymentId.isBlank() || paymentId.length() &gt; 120) {</span>
 <span class="fc" id="L173">            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;El identificador de pago no es válido.&quot;);</span>
         }
 <span class="fc" id="L175">        return mercadoPagoService.verificarYRegistrarPagoParaUsuario(</span>
@@ -183,13 +183,13 @@ public class IntegracionesController {
             @RequestParam(value = &quot;data.id&quot;, required = false) String dataIdParam,
             @RequestBody(required = false) JsonNode body) {
 <span class="fc" id="L185">        String dataId = dataIdParam;</span>
-<span class="pc bpc" id="L186" title="2 of 6 branches missed.">        if ((dataId == null || dataId.isBlank()) &amp;&amp; body != null) {</span>
+<span class="pc bpc" id="L186" title="1 of 6 branches missed.">        if ((dataId == null || dataId.isBlank()) &amp;&amp; body != null) {</span>
 <span class="fc" id="L187">            dataId = body.path(&quot;data&quot;).path(&quot;id&quot;).asText(&quot;&quot;);</span>
         }
 <span class="fc bfc" id="L189" title="All 2 branches covered.">        if (!mercadoPagoService.validarFirmaWebhook(xSignature, xRequestId, dataId)) {</span>
 <span class="fc" id="L190">            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of(&quot;ok&quot;, false, &quot;error&quot;, &quot;Firma inválida&quot;));</span>
         }
-<span class="pc bpc" id="L192" title="1 of 4 branches missed.">        if (dataId != null &amp;&amp; !dataId.isBlank()) {</span>
+<span class="fc bfc" id="L192" title="All 4 branches covered.">        if (dataId != null &amp;&amp; !dataId.isBlank()) {</span>
 <span class="fc" id="L193">            mercadoPagoService.verificarYRegistrarPago(dataId);</span>
         }
 <span class="fc" id="L195">        return ResponseEntity.ok(Map.of(&quot;ok&quot;, true));</span>

@@ -444,5 +444,53 @@ class DoctorClinicoControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"citaId\":20,\"items\":[{\"nombreMedicamento\":\"  \",\"dosis\":\"1\",\"frecuencia\":\"c/8h\",\"duracion\":\"3d\"}]}"))
                 .andExpect(status().isBadRequest());
+        mvc.perform(post("/api/v1/doctor/recetas")
+                        .with(user(doctorPrincipal(100L, "62948173"))).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"citaId\":20,\"items\":[{\"nombreMedicamento\":\"Ibu\",\"dosis\":\"1\",\"frecuencia\":\" \",\"duracion\":\"3d\"}]}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(post("/api/v1/doctor/recetas")
+                        .with(user(doctorPrincipal(100L, "62948173"))).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"citaId\":20,\"items\":[{\"nombreMedicamento\":\"Ibu\",\"dosis\":\"1\",\"frecuencia\":\"c/8h\",\"duracion\":\" \"}]}"))
+                .andExpect(status().isBadRequest());
+
+        // Llamadas directas e invariantes nulas: u == null, in == null, item == null, horario.doctor == null, medicamentoId no hallado, estado explícito EMITIDA
+        DoctorClinicoController direct = new DoctorClinicoController(consultaRepo, recetaRepo, medRepo, citaRepo, doctorRepo);
+        org.junit.jupiter.api.Assertions.assertThrows(org.springframework.web.server.ResponseStatusException.class,
+                () -> direct.verFicha(20L, null));
+        org.junit.jupiter.api.Assertions.assertThrows(org.springframework.web.server.ResponseStatusException.class,
+                () -> direct.guardarFicha(20L, null, doctorPrincipal(100L, "62948173")));
+        org.junit.jupiter.api.Assertions.assertThrows(org.springframework.web.server.ResponseStatusException.class,
+                () -> direct.emitir(null, doctorPrincipal(100L, "62948173")));
+        org.junit.jupiter.api.Assertions.assertThrows(org.springframework.web.server.ResponseStatusException.class,
+                () -> direct.verFicha(null, doctorPrincipal(100L, "62948173")));
+
+        java.util.List<DoctorClinicoController.ItemInput> listWithNullItem = new java.util.ArrayList<>();
+        listWithNullItem.add(null);
+        org.junit.jupiter.api.Assertions.assertThrows(org.springframework.web.server.ResponseStatusException.class,
+                () -> direct.emitir(new DoctorClinicoController.RecetaInput(20L, "Dx", "Ind", " ", listWithNullItem),
+                        doctorPrincipal(100L, "62948173")));
+
+        Horario hSinDoc = new Horario(new com.sigesmed.api.domain.entity.ServicioComplementario("Eco"),
+                LocalDate.of(2026, 12, 12), LocalTime.of(9, 0));
+        Cita cSinDoc = new Cita(citaPropia.getPaciente(), hSinDoc, hSinDoc.getServicioComplementario(), EstadoCita.RESERVADA, OffsetDateTime.now());
+        when(citaRepo.findById(22L)).thenReturn(Optional.of(cSinDoc));
+        mvc.perform(get("/api/v1/doctor/consultas/22").with(user(doctorPrincipal(100L, "62948173"))))
+                .andExpect(status().isForbidden());
+
+        when(medRepo.findById(999L)).thenReturn(Optional.empty());
+        when(recetaRepo.findByCita_IdOrderByCreadoEnDesc(20L)).thenReturn(List.of());
+        when(recetaRepo.save(any(Receta.class))).thenAnswer(inv -> {
+            Receta saved = inv.getArgument(0);
+            ReflectionTestUtils.setField(saved, "id", 88L);
+            return saved;
+        });
+        mvc.perform(post("/api/v1/doctor/recetas")
+                        .with(user(doctorPrincipal(100L, "62948173"))).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"citaId\":20,\"diagnostico\":\"Control\",\"estado\":\"EMITIDA\",\"items\":[{\"medicamentoId\":999,\"nombreMedicamento\":\"Otro\",\"dosis\":\"1\",\"frecuencia\":\"c/8h\",\"duracion\":\"5d\"}]}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.estado").value("EMITIDA"));
     }
 }

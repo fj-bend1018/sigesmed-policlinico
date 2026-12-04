@@ -53,7 +53,7 @@ public class AuthService {
 <span class="fc" id="L53">        this.passwordEncoder = passwordEncoder;</span>
 <span class="fc" id="L54">        this.recoveryLinkNotifier = recoveryLinkNotifier;</span>
 <span class="fc" id="L55">        this.clock = clock;</span>
-<span class="pc bpc" id="L56" title="1 of 2 branches missed.">        this.recoveryTtl = recoveryTtl == null ? RECUPERACION_TTL_DEFAULT : recoveryTtl;</span>
+<span class="fc bfc" id="L56" title="All 2 branches covered.">        this.recoveryTtl = recoveryTtl == null ? RECUPERACION_TTL_DEFAULT : recoveryTtl;</span>
 <span class="fc" id="L57">    }</span>
 
     @Transactional
@@ -61,7 +61,7 @@ public class AuthService {
 <span class="fc" id="L61">        validarPoliticaClave(request.clave());</span>
 <span class="fc" id="L62">        String dni = request.dni().trim();</span>
 <span class="fc" id="L63">        String correo = request.correo().trim().toLowerCase(Locale.ROOT);</span>
-<span class="pc bpc" id="L64" title="1 of 4 branches missed.">        if (usuarioRepository.existsByDni(dni) || pacienteRepository.existsByDni(dni)) {</span>
+<span class="fc bfc" id="L64" title="All 4 branches covered.">        if (usuarioRepository.existsByDni(dni) || pacienteRepository.existsByDni(dni)) {</span>
 <span class="fc" id="L65">            throw new ApiException(HttpStatus.CONFLICT, &quot;DNI duplicado&quot;);</span>
         }
 <span class="fc bfc" id="L67" title="All 2 branches covered.">        if (!usuarioRepository.findByIdentifier(correo).isEmpty()) {</span>
@@ -84,7 +84,7 @@ public class AuthService {
         }
 <span class="fc" id="L85">        Usuario usuario = usuarioRepository.findByIdForUpdate(candidates.getFirst().getId())</span>
 <span class="pc" id="L86">                .orElseThrow(() -&gt; new ApiException(HttpStatus.UNAUTHORIZED, &quot;Credenciales inválidas&quot;));</span>
-<span class="pc bpc" id="L87" title="1 of 4 branches missed.">        if (usuario.getRecepcionista() != null &amp;&amp; !usuario.getRecepcionista().estaActivo()) {</span>
+<span class="fc bfc" id="L87" title="All 4 branches covered.">        if (usuario.getRecepcionista() != null &amp;&amp; !usuario.getRecepcionista().estaActivo()) {</span>
 <span class="fc" id="L88">            throw new ApiException(HttpStatus.UNAUTHORIZED, &quot;Credenciales inválidas&quot;);</span>
         }
 <span class="fc" id="L90">        OffsetDateTime now = OffsetDateTime.now(clock);</span>
@@ -124,7 +124,7 @@ public class AuthService {
 <span class="pc bpc" id="L124" title="1 of 2 branches missed.">        String accountEmail = usuario.getPaciente() != null ? usuario.getPaciente().getCorreo()</span>
 <span class="fc bfc" id="L125" title="All 2 branches covered.">                : usuario.getRecepcionista() != null ? usuario.getRecepcionista().getCorreo()</span>
 <span class="fc bfc" id="L126" title="All 2 branches covered.">                        : usuario.getDoctor() != null ? usuario.getDoctor().getCorreo()</span>
-<span class="pc bpc" id="L127" title="1 of 2 branches missed.">                                : usuario.getAdministrador() == null ? email : usuario.getAdministrador().getCorreo();</span>
+<span class="fc bfc" id="L127" title="All 2 branches covered.">                                : usuario.getAdministrador() == null ? email : usuario.getAdministrador().getCorreo();</span>
 <span class="fc" id="L128">        recoveryLinkNotifier.notify(accountEmail, rawToken);</span>
 <span class="fc" id="L129">    }</span>
 
@@ -153,7 +153,7 @@ public class AuthService {
     }
 
     private String blankToNull(String value) {
-<span class="pc bpc" id="L156" title="1 of 4 branches missed.">        return value == null || value.isBlank() ? null : value.trim();</span>
+<span class="fc bfc" id="L156" title="All 4 branches covered.">        return value == null || value.isBlank() ? null : value.trim();</span>
     }
 
     private void validarPoliticaClave(String password) {

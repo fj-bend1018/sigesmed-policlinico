@@ -263,6 +263,44 @@ class AuthServiceTest {
         when(usuarios.findByIdentifier("doc@sigesmed.pe")).thenReturn(List.of(docUser));
         service.solicitarRecuperacion("doc@sigesmed.pe");
         verify(notifier).notify(eq("doc@sigesmed.pe"), any());
+
+        Usuario adminUser = new Usuario("44445555", "h", RolUsuario.ADMINISTRADOR);
+        com.sigesmed.api.domain.entity.Administrador adm = new com.sigesmed.api.domain.entity.Administrador(adminUser, "Admin", "adm@sigesmed.pe");
+        ReflectionTestUtils.setField(adminUser, "administrador", adm);
+        when(usuarios.findByIdentifier("adm@sigesmed.pe")).thenReturn(List.of(adminUser));
+        service.solicitarRecuperacion("adm@sigesmed.pe");
+        verify(notifier).notify(eq("adm@sigesmed.pe"), any());
+
+        // recoveryTtl null, pacienteRepository.existsByDni true, blankToNull null/blank, recepcionista activo
+        AuthService defaultTtlService = new AuthService(usuarios, pacientes, recuperaciones, encoder, notifier, clock, null);
+        when(usuarios.existsByDni("99990000")).thenReturn(false);
+        when(pacientes.existsByDni("99990000")).thenReturn(true);
+        assertThrows(ApiException.class, () -> defaultTtlService.registrarPaciente(
+                new com.sigesmed.api.dto.auth.RegistroPacienteRequest(
+                        "Ana", "Paz", null, "99990000", java.time.LocalDate.of(1995, 1, 1),
+                        "a@sigesmed.pe", "ClaveValida123!")));
+
+        when(usuarios.existsByDni("99990001")).thenReturn(false);
+        when(pacientes.existsByDni("99990001")).thenReturn(false);
+        when(usuarios.findByIdentifier("b@sigesmed.pe")).thenReturn(List.of());
+        when(encoder.encode("ClaveValida123!")).thenReturn("hash");
+        when(usuarios.save(any())).thenAnswer(i -> i.getArgument(0));
+        when(pacientes.save(any())).thenAnswer(i -> i.getArgument(0));
+        com.sigesmed.api.domain.entity.Paciente sinOpcionales = defaultTtlService.registrarPaciente(
+                new com.sigesmed.api.dto.auth.RegistroPacienteRequest(
+                        "Ana", "Paz", "   ", "99990001", java.time.LocalDate.of(1995, 1, 1),
+                        "b@sigesmed.pe", "ClaveValida123!", "   "));
+        assertEquals(null, sinOpcionales.getApellidoMaterno());
+        assertEquals(null, sinOpcionales.getCelular());
+
+        Usuario recActivoUser = new Usuario("55556666", "hash", RolUsuario.RECEPCIONISTA);
+        ReflectionTestUtils.setField(recActivoUser, "id", 88L);
+        Recepcionista recActivo = new Recepcionista(recActivoUser, "Luz", "Gomez", null, "55556666", "luz@sigesmed.pe");
+        ReflectionTestUtils.setField(recActivoUser, "recepcionista", recActivo);
+        when(usuarios.findByIdentifier("55556666")).thenReturn(List.of(recActivoUser));
+        when(usuarios.findByIdForUpdate(88L)).thenReturn(Optional.of(recActivoUser));
+        when(encoder.matches("Clave123", "hash")).thenReturn(true);
+        assertEquals(recActivoUser, defaultTtlService.autenticar("55556666", "Clave123"));
     }
 
     private Usuario user(Long id, int attempts) {

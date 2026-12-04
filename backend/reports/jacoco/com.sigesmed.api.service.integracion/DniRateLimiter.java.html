@@ -33,13 +33,13 @@ public class DniRateLimiter {
 <span class="fc" id="L33">    }</span>
 
     public boolean allow(String clientIp) {
-<span class="pc bpc" id="L36" title="2 of 4 branches missed.">        String key = (clientIp == null || clientIp.isBlank()) ? &quot;unknown&quot; : clientIp.trim();</span>
+<span class="fc bfc" id="L36" title="All 4 branches covered.">        String key = (clientIp == null || clientIp.isBlank()) ? &quot;unknown&quot; : clientIp.trim();</span>
 <span class="fc" id="L37">        Instant now = Instant.now(clock);</span>
 <span class="fc" id="L38">        Instant cutoff = now.minus(window);</span>
 <span class="fc" id="L39">        Deque&lt;Instant&gt; timestamps = requestsByIp.computeIfAbsent(key, k -&gt; new ArrayDeque&lt;&gt;());</span>
 <span class="fc" id="L40">        synchronized (timestamps) {</span>
-<span class="pc bpc" id="L41" title="1 of 4 branches missed.">            while (!timestamps.isEmpty() &amp;&amp; timestamps.peekFirst().isBefore(cutoff)) {</span>
-<span class="nc" id="L42">                timestamps.pollFirst();</span>
+<span class="fc bfc" id="L41" title="All 4 branches covered.">            while (!timestamps.isEmpty() &amp;&amp; timestamps.peekFirst().isBefore(cutoff)) {</span>
+<span class="fc" id="L42">                timestamps.pollFirst();</span>
             }
 <span class="fc bfc" id="L44" title="All 2 branches covered.">            if (timestamps.size() &gt;= maxRequests) {</span>
 <span class="fc" id="L45">                return false;</span>

@@ -71,8 +71,18 @@ class CitaAndDisponibilidadControllerTest {
         mvc.perform(get("/api/v1/servicios-complementarios")).andExpect(status().isOk());
         mvc.perform(get("/api/v1/especialidades/1/medicos")).andExpect(status().isOk());
         mvc.perform(get("/api/v1/medicos/1/horarios").param("fecha", "2026-11-20")).andExpect(status().isOk());
+        mvc.perform(get("/api/v1/medicos/1/horarios").param("fecha", "2026-11-20").with(user(pacientePrincipal())))
+                .andExpect(status().isOk());
+        Usuario doctor = new Usuario("62948173", "h", RolUsuario.DOCTOR);
+        ReflectionTestUtils.setField(doctor, "id", 20L);
+        mvc.perform(get("/api/v1/medicos/1/horarios").param("fecha", "2026-11-20").with(user(new UsuarioPrincipal(doctor))))
+                .andExpect(status().isOk());
         mvc.perform(get("/api/v1/servicios-complementarios/1/horarios").param("fecha", "2026-11-20")
                 .with(user(pacientePrincipal()))).andExpect(status().isOk());
+        mvc.perform(get("/api/v1/servicios-complementarios/1/horarios").param("fecha", "2026-11-20"))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/v1/servicios-complementarios/1/horarios").param("fecha", "2026-11-20")
+                .with(user(new UsuarioPrincipal(doctor)))).andExpect(status().isOk());
     }
 
     @Test

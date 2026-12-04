@@ -58,8 +58,8 @@ public class DoctorClinicoController {
     public Map&lt;String, Object&gt; guardarFicha(@PathVariable Long citaId, @RequestBody FichaInput in,
             @AuthenticationPrincipal UsuarioPrincipal u) {
 <span class="fc" id="L60">        Doctor doc = obtenerDoctorAutenticado(u);</span>
-<span class="pc bpc" id="L61" title="1 of 2 branches missed.">        if (in == null) {</span>
-<span class="nc" id="L62">            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;El cuerpo de la consulta es obligatorio.&quot;);</span>
+<span class="fc bfc" id="L61" title="All 2 branches covered.">        if (in == null) {</span>
+<span class="fc" id="L62">            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;El cuerpo de la consulta es obligatorio.&quot;);</span>
         }
 <span class="fc" id="L64">        validarLongitud(&quot;motivoConsulta&quot;, in.motivoConsulta(), 300);</span>
 <span class="fc" id="L65">        validarLongitud(&quot;diagnostico&quot;, in.diagnostico(), 300);</span>
@@ -88,7 +88,7 @@ public class DoctorClinicoController {
     @Transactional
     public Map&lt;String, Object&gt; emitir(@RequestBody RecetaInput in, @AuthenticationPrincipal UsuarioPrincipal u) {
 <span class="fc" id="L90">        Doctor doc = obtenerDoctorAutenticado(u);</span>
-<span class="pc bpc" id="L91" title="1 of 6 branches missed.">        if (in == null || in.citaId() == null || in.citaId() &lt;= 0) {</span>
+<span class="fc bfc" id="L91" title="All 6 branches covered.">        if (in == null || in.citaId() == null || in.citaId() &lt;= 0) {</span>
 <span class="fc" id="L92">            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;Debe indicar una cita válida asociada a la receta.&quot;);</span>
         }
 <span class="fc bfc" id="L94" title="All 4 branches covered.">        if (in.items() == null || in.items().isEmpty()) {</span>
@@ -96,16 +96,16 @@ public class DoctorClinicoController {
         }
 <span class="fc" id="L97">        validarLongitud(&quot;diagnostico&quot;, in.diagnostico(), 300);</span>
 <span class="fc" id="L98">        validarLongitud(&quot;indicacionesGenerales&quot;, in.indicacionesGenerales(), 4000);</span>
-<span class="pc bpc" id="L99" title="1 of 4 branches missed.">        if (in.estado() != null &amp;&amp; !in.estado().isBlank()</span>
+<span class="fc bfc" id="L99" title="All 4 branches covered.">        if (in.estado() != null &amp;&amp; !in.estado().isBlank()</span>
 <span class="fc bfc" id="L100" title="All 2 branches covered.">                &amp;&amp; !List.of(&quot;BORRADOR&quot;, &quot;EMITIDA&quot;).contains(in.estado().trim())) {</span>
 <span class="fc" id="L101">            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;Estado de receta no válido.&quot;);</span>
         }
 <span class="fc bfc" id="L103" title="All 2 branches covered.">        for (ItemInput it : in.items()) {</span>
-<span class="pc bpc" id="L104" title="1 of 2 branches missed.">            if (it == null</span>
+<span class="fc bfc" id="L104" title="All 2 branches covered.">            if (it == null</span>
 <span class="pc bpc" id="L105" title="1 of 4 branches missed.">                    || it.nombreMedicamento() == null || it.nombreMedicamento().isBlank()</span>
 <span class="pc bpc" id="L106" title="1 of 4 branches missed.">                    || it.dosis() == null || it.dosis().isBlank()</span>
-<span class="pc bpc" id="L107" title="2 of 4 branches missed.">                    || it.frecuencia() == null || it.frecuencia().isBlank()</span>
-<span class="pc bpc" id="L108" title="2 of 4 branches missed.">                    || it.duracion() == null || it.duracion().isBlank()) {</span>
+<span class="pc bpc" id="L107" title="1 of 4 branches missed.">                    || it.frecuencia() == null || it.frecuencia().isBlank()</span>
+<span class="pc bpc" id="L108" title="1 of 4 branches missed.">                    || it.duracion() == null || it.duracion().isBlank()) {</span>
 <span class="fc" id="L109">                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,</span>
                         &quot;Cada ítem debe incluir nombre, dosis, frecuencia y duración.&quot;);
             }
@@ -136,20 +136,20 @@ public class DoctorClinicoController {
     }
 
     private Doctor obtenerDoctorAutenticado(UsuarioPrincipal u) {
-<span class="pc bpc" id="L139" title="1 of 2 branches missed.">        if (u == null) {</span>
-<span class="nc" id="L140">            throw new ResponseStatusException(HttpStatus.FORBIDDEN, &quot;Acceso denegado.&quot;);</span>
+<span class="fc bfc" id="L139" title="All 2 branches covered.">        if (u == null) {</span>
+<span class="fc" id="L140">            throw new ResponseStatusException(HttpStatus.FORBIDDEN, &quot;Acceso denegado.&quot;);</span>
         }
 <span class="fc" id="L142">        return doctorRepo.findByUsuario_Id(u.getId())</span>
 <span class="fc" id="L143">                .orElseThrow(() -&gt; new ResponseStatusException(HttpStatus.FORBIDDEN, &quot;Perfil de médico no vinculado.&quot;));</span>
     }
 
     private Cita obtenerCitaPropia(Long citaId, Doctor doc) {
-<span class="pc bpc" id="L147" title="1 of 4 branches missed.">        if (citaId == null || citaId &lt;= 0) {</span>
+<span class="fc bfc" id="L147" title="All 4 branches covered.">        if (citaId == null || citaId &lt;= 0) {</span>
 <span class="fc" id="L148">            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;Identificador de cita inválido.&quot;);</span>
         }
 <span class="fc" id="L150">        Cita c = citaRepo.findById(citaId)</span>
 <span class="fc" id="L151">                .orElseThrow(() -&gt; new ResponseStatusException(HttpStatus.NOT_FOUND, &quot;Cita no encontrada.&quot;));</span>
-<span class="pc bpc" id="L152" title="1 of 4 branches missed.">        if (c.getHorario() == null || c.getHorario().getDoctor() == null</span>
+<span class="fc bfc" id="L152" title="All 4 branches covered.">        if (c.getHorario() == null || c.getHorario().getDoctor() == null</span>
 <span class="fc bfc" id="L153" title="All 2 branches covered.">                || !c.getHorario().getDoctor().getId().equals(doc.getId())) {</span>
 <span class="fc" id="L154">            throw new ResponseStatusException(HttpStatus.FORBIDDEN, &quot;No puedes acceder a citas de otro médico.&quot;);</span>
         }

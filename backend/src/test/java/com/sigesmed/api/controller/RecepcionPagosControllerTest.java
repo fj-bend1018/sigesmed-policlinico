@@ -106,6 +106,20 @@ class RecepcionPagosControllerTest {
     }
 
     @Test
+    @WithMockUser(roles = "RECEPCIONISTA")
+    void detalleTransaccion_conCamposOpcionalesNulos_devuelveCadenasVacias() throws Exception {
+        Cita c = sampleTx(1L).getCita();
+        PagoTransaccion sinOpcionales = new PagoTransaccion(c, "EFECTIVO", null, null, "PENDIENTE", BigDecimal.TEN, null);
+        ReflectionTestUtils.setField(sinOpcionales, "id", 2L);
+        when(txRepo.findById(2L)).thenReturn(Optional.of(sinOpcionales));
+
+        mvc.perform(get("/api/v1/recepcionista/transacciones/2"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.externalId").value(""))
+                .andExpect(jsonPath("$.detalle").value(""));
+    }
+
+    @Test
     @WithMockUser(roles = "ADMINISTRADOR")
     void transacciones_adminSegunSecurityConfigDevuelve403() throws Exception {
         // Admin portal intenta listar transacciones en frontend, pero SecurityConfiguration limita /recepcionista/** a RECEPCIONISTA (bug documentado en QA)

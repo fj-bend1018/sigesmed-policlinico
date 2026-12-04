@@ -7,6 +7,7 @@ import java.util.stream.Collectors;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.sigesmed.api.repository.EspecialidadRepository;
 import com.sigesmed.api.repository.ServicioComplementarioRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
@@ -15,100 +16,113 @@ import org.springframework.web.client.RestClient;
 
 @Service
 public class AsistenteService {
-<span class="fc" id="L18">    public record AsistenteResponse(String respuesta, String fuente, boolean geminiActivo) { }</span>
+<span class="fc" id="L19">    public record AsistenteResponse(String respuesta, String fuente, boolean geminiActivo) { }</span>
 
     private final String geminiApiKey;
     private final EspecialidadRepository especialidadRepository;
     private final ServicioComplementarioRepository servicioRepository;
     private final RestClient restClient;
 
+    @Autowired
     public AsistenteService(
             @Value(&quot;${sigesmed.gemini.api-key:}&quot;) String geminiApiKey,
             EspecialidadRepository especialidadRepository,
-<span class="fc" id="L28">            ServicioComplementarioRepository servicioRepository) {</span>
-<span class="fc bfc" id="L29" title="All 2 branches covered.">        this.geminiApiKey = geminiApiKey == null ? &quot;&quot; : geminiApiKey.trim();</span>
-<span class="fc" id="L30">        this.especialidadRepository = especialidadRepository;</span>
-<span class="fc" id="L31">        this.servicioRepository = servicioRepository;</span>
-<span class="fc" id="L32">        SimpleClientHttpRequestFactory rf = new SimpleClientHttpRequestFactory();</span>
-<span class="fc" id="L33">        rf.setConnectTimeout(4500);</span>
-<span class="fc" id="L34">        rf.setReadTimeout(9000);</span>
-<span class="fc" id="L35">        this.restClient = RestClient.builder().requestFactory(rf).build();</span>
-<span class="fc" id="L36">    }</span>
+            ServicioComplementarioRepository servicioRepository) {
+<span class="fc" id="L31">        this(geminiApiKey, especialidadRepository, servicioRepository, defaultRestClient());</span>
+<span class="fc" id="L32">    }</span>
+
+    AsistenteService(
+            String geminiApiKey,
+            EspecialidadRepository especialidadRepository,
+            ServicioComplementarioRepository servicioRepository,
+<span class="fc" id="L38">            RestClient restClient) {</span>
+<span class="fc bfc" id="L39" title="All 2 branches covered.">        this.geminiApiKey = geminiApiKey == null ? &quot;&quot; : geminiApiKey.trim();</span>
+<span class="fc" id="L40">        this.especialidadRepository = especialidadRepository;</span>
+<span class="fc" id="L41">        this.servicioRepository = servicioRepository;</span>
+<span class="pc bpc" id="L42" title="1 of 2 branches missed.">        this.restClient = restClient == null ? defaultRestClient() : restClient;</span>
+<span class="fc" id="L43">    }</span>
+
+    private static RestClient defaultRestClient() {
+<span class="fc" id="L46">        SimpleClientHttpRequestFactory rf = new SimpleClientHttpRequestFactory();</span>
+<span class="fc" id="L47">        rf.setConnectTimeout(4500);</span>
+<span class="fc" id="L48">        rf.setReadTimeout(9000);</span>
+<span class="fc" id="L49">        return RestClient.builder().requestFactory(rf).build();</span>
+    }
 
     public boolean isConfigurado() {
-<span class="fc bfc" id="L39" title="All 2 branches covered.">        return !geminiApiKey.isBlank();</span>
+<span class="fc bfc" id="L53" title="All 2 branches covered.">        return !geminiApiKey.isBlank();</span>
     }
 
     public AsistenteResponse consultar(String pregunta) {
-<span class="fc bfc" id="L43" title="All 2 branches covered.">        String q = pregunta == null ? &quot;&quot; : pregunta.trim();</span>
-<span class="fc bfc" id="L44" title="All 2 branches covered.">        if (q.isEmpty()) {</span>
-<span class="fc" id="L45">            return new AsistenteResponse(&quot;Escribe tu consulta sobre horarios, especialidades o ubicación del policlínico.&quot;,</span>
-<span class="fc" id="L46">                    &quot;FAQ SIGESMED&quot;, isConfigurado());</span>
+<span class="fc bfc" id="L57" title="All 2 branches covered.">        String q = pregunta == null ? &quot;&quot; : pregunta.trim();</span>
+<span class="fc bfc" id="L58" title="All 2 branches covered.">        if (q.isEmpty()) {</span>
+<span class="fc" id="L59">            return new AsistenteResponse(&quot;Escribe tu consulta sobre horarios, especialidades o ubicación del policlínico.&quot;,</span>
+<span class="fc" id="L60">                    &quot;FAQ SIGESMED&quot;, isConfigurado());</span>
         }
-<span class="fc" id="L48">        String especialidades = especialidadRepository.findAll().stream()</span>
-<span class="fc" id="L49">                .map(e -&gt; e.getNombre()).collect(Collectors.joining(&quot;, &quot;));</span>
-<span class="fc" id="L50">        String servicios = servicioRepository.findAll().stream()</span>
-<span class="fc" id="L51">                .map(s -&gt; s.getNombre()).collect(Collectors.joining(&quot;, &quot;));</span>
+<span class="fc" id="L62">        String especialidades = especialidadRepository.findAll().stream()</span>
+<span class="fc" id="L63">                .map(e -&gt; e.getNombre()).collect(Collectors.joining(&quot;, &quot;));</span>
+<span class="fc" id="L64">        String servicios = servicioRepository.findAll().stream()</span>
+<span class="fc" id="L65">                .map(s -&gt; s.getNombre()).collect(Collectors.joining(&quot;, &quot;));</span>
 
-<span class="fc bfc" id="L53" title="All 2 branches covered.">        if (isConfigurado()) {</span>
-<span class="fc" id="L54">            String systemPrompt = &quot;Eres el asistente de orientación del Policlínico Infantil Nuestra Señora del Sagrado Corazón &quot;</span>
+<span class="fc bfc" id="L67" title="All 2 branches covered.">        if (isConfigurado()) {</span>
+<span class="fc" id="L68">            String systemPrompt = &quot;Eres el asistente de orientación del Policlínico Infantil Nuestra Señora del Sagrado Corazón &quot;</span>
                     + &quot;(San Gregorio, Ate, Lima). Responde en español, breve y amable, solo sobre citas, horarios (Lun-Sáb 8:00 a 20:00), &quot;
                     + &quot;ubicación (Av. Alfonso Ugarte con Av. La Esperanza), teléfonos ((01) 351-6775 / (01) 352-0695), &quot;
                     + &quot;especialidades (&quot; + especialidades + &quot;) y servicios (&quot; + servicios + &quot;). &quot;
                     + &quot;No des diagnósticos médicos ni pidas datos personales.&quot;;
-<span class="fc" id="L59">            Map&lt;String, Object&gt; body = Map.of(</span>
-<span class="fc" id="L60">                    &quot;contents&quot;, List.of(Map.of(</span>
+<span class="fc" id="L73">            Map&lt;String, Object&gt; body = Map.of(</span>
+<span class="fc" id="L74">                    &quot;contents&quot;, List.of(Map.of(</span>
                             &quot;role&quot;, &quot;user&quot;,
-<span class="fc" id="L62">                            &quot;parts&quot;, List.of(Map.of(&quot;text&quot;, systemPrompt + &quot;\n\nConsulta del usuario: &quot; + q))</span>
+<span class="fc" id="L76">                            &quot;parts&quot;, List.of(Map.of(&quot;text&quot;, systemPrompt + &quot;\n\nConsulta del usuario: &quot; + q))</span>
                     ))
             );
-<span class="fc bfc" id="L65" title="All 2 branches covered.">            List&lt;String&gt; urls = geminiApiKey.startsWith(&quot;AQ.&quot;)</span>
-<span class="fc" id="L66">                    ? List.of(</span>
+<span class="fc bfc" id="L79" title="All 2 branches covered.">            List&lt;String&gt; urls = geminiApiKey.startsWith(&quot;AQ.&quot;)</span>
+<span class="fc" id="L80">                    ? List.of(</span>
                             &quot;https://aiplatform.googleapis.com/v1/publishers/google/models/gemini-2.5-flash:generateContent?key={key}&quot;,
                             &quot;https://aiplatform.googleapis.com/v1/publishers/google/models/gemini-2.0-flash:generateContent?key={key}&quot;,
                             &quot;https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={key}&quot;,
                             &quot;https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={key}&quot;)
-<span class="fc" id="L71">                    : List.of(</span>
+<span class="fc" id="L85">                    : List.of(</span>
                             &quot;https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={key}&quot;,
                             &quot;https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={key}&quot;);
-<span class="fc bfc" id="L74" title="All 2 branches covered.">            for (String endpoint : urls) {</span>
+<span class="fc bfc" id="L88" title="All 2 branches covered.">            for (String endpoint : urls) {</span>
                 try {
-<span class="fc" id="L76">                    JsonNode root = restClient.post()</span>
-<span class="fc" id="L77">                            .uri(endpoint, geminiApiKey)</span>
-<span class="fc" id="L78">                            .contentType(MediaType.APPLICATION_JSON)</span>
-<span class="fc" id="L79">                            .body(body)</span>
-<span class="fc" id="L80">                            .retrieve()</span>
-<span class="fc" id="L81">                            .body(JsonNode.class);</span>
-<span class="pc bpc" id="L82" title="1 of 2 branches missed.">                    String text = root != null</span>
-<span class="fc" id="L83">                            ? root.path(&quot;candidates&quot;).path(0).path(&quot;content&quot;).path(&quot;parts&quot;).path(0).path(&quot;text&quot;).asText(&quot;&quot;)</span>
-<span class="pc" id="L84">                            : &quot;&quot;;</span>
-<span class="fc bfc" id="L85" title="All 2 branches covered.">                    if (!text.isBlank()) {</span>
-<span class="fc" id="L86">                        return new AsistenteResponse(text.trim(), &quot;Gemini Flash · SIGESMED&quot;, true);</span>
+<span class="fc" id="L90">                    JsonNode root = restClient.post()</span>
+<span class="fc" id="L91">                            .uri(endpoint, geminiApiKey)</span>
+<span class="fc" id="L92">                            .contentType(MediaType.APPLICATION_JSON)</span>
+<span class="fc" id="L93">                            .body(body)</span>
+<span class="fc" id="L94">                            .retrieve()</span>
+<span class="fc" id="L95">                            .body(JsonNode.class);</span>
+<span class="pc bpc" id="L96" title="1 of 2 branches missed.">                    String text = root != null</span>
+<span class="fc" id="L97">                            ? root.path(&quot;candidates&quot;).path(0).path(&quot;content&quot;).path(&quot;parts&quot;).path(0).path(&quot;text&quot;).asText(&quot;&quot;)</span>
+<span class="pc" id="L98">                            : &quot;&quot;;</span>
+<span class="fc bfc" id="L99" title="All 2 branches covered.">                    if (!text.isBlank()) {</span>
+<span class="fc" id="L100">                        return new AsistenteResponse(text.trim(), &quot;Gemini Flash · SIGESMED&quot;, true);</span>
                     }
-<span class="fc" id="L88">                } catch (Exception ignored) {</span>
+<span class="fc" id="L102">                } catch (Exception ignored) {</span>
                     // Probar siguiente endpoint o caer limpiamente a FAQ local.
-<span class="fc" id="L90">                }</span>
-<span class="fc" id="L91">            }</span>
+<span class="fc" id="L104">                }</span>
+<span class="fc" id="L105">            }</span>
         }
-<span class="fc" id="L93">        return new AsistenteResponse(faqLocal(q, especialidades, servicios), &quot;FAQ SIGESMED&quot;, false);</span>
+<span class="fc" id="L107">        return new AsistenteResponse(faqLocal(q, especialidades, servicios), &quot;FAQ SIGESMED&quot;, false);</span>
     }
 
     private String faqLocal(String q, String especialidades, String servicios) {
-<span class="fc" id="L97">        String lower = q.toLowerCase();</span>
-<span class="fc bfc" id="L98" title="All 4 branches covered.">        if (lower.contains(&quot;reprogram&quot;) || lower.contains(&quot;cancel&quot;)) {</span>
-<span class="fc" id="L99">            return &quot;Puedes reprogramar o cancelar una cita reservada desde 'Mis citas' hasta 2 horas antes de la hora programada.&quot;;</span>
+<span class="fc" id="L111">        String lower = q.toLowerCase();</span>
+<span class="fc bfc" id="L112" title="All 4 branches covered.">        if (lower.contains(&quot;reprogram&quot;) || lower.contains(&quot;cancel&quot;)) {</span>
+<span class="fc" id="L113">            return &quot;Puedes reprogramar o cancelar una cita reservada desde 'Mis citas' hasta 2 horas antes de la hora programada.&quot;;</span>
         }
-<span class="fc bfc" id="L101" title="All 6 branches covered.">        if (lower.contains(&quot;ubic&quot;) || lower.contains(&quot;direc&quot;) || lower.contains(&quot;llegar&quot;)) {</span>
-<span class="fc" id="L102">            return &quot;Estamos en la esquina de Av. Alfonso Ugarte con Av. La Esperanza, San Gregorio, Ate. Horario: Lun a Sáb de 8:00 a. m. a 8:00 p. m.&quot;;</span>
+<span class="fc bfc" id="L115" title="All 6 branches covered.">        if (lower.contains(&quot;ubic&quot;) || lower.contains(&quot;direc&quot;) || lower.contains(&quot;llegar&quot;)) {</span>
+<span class="fc" id="L116">            return &quot;Estamos en la esquina de Av. Alfonso Ugarte con Av. La Esperanza, San Gregorio, Ate. Horario: Lun a Sáb de 8:00 a. m. a 8:00 p. m.&quot;;</span>
         }
-<span class="pc bpc" id="L104" title="1 of 6 branches missed.">        if (lower.contains(&quot;especial&quot;) || lower.contains(&quot;serv&quot;) || lower.contains(&quot;atend&quot;)) {</span>
-<span class="fc bfc" id="L105" title="All 2 branches covered.">            return &quot;Especialidades: &quot; + (especialidades.isBlank() ? &quot;Pediatría general, Medicina familiar&quot; : especialidades)</span>
-<span class="fc bfc" id="L106" title="All 2 branches covered.">                    + &quot;. Servicios complementarios: &quot; + (servicios.isBlank() ? &quot;Laboratorio clínico, Ecografías&quot; : servicios) + &quot;.&quot;;</span>
+<span class="pc bpc" id="L118" title="1 of 6 branches missed.">        if (lower.contains(&quot;especial&quot;) || lower.contains(&quot;serv&quot;) || lower.contains(&quot;atend&quot;)) {</span>
+<span class="fc bfc" id="L119" title="All 2 branches covered.">            return &quot;Especialidades: &quot; + (especialidades.isBlank() ? &quot;Pediatría general, Medicina familiar&quot; : especialidades)</span>
+<span class="fc bfc" id="L120" title="All 2 branches covered.">                    + &quot;. Servicios complementarios: &quot; + (servicios.isBlank() ? &quot;Laboratorio clínico, Ecografías&quot; : servicios) + &quot;.&quot;;</span>
         }
-<span class="pc bpc" id="L108" title="1 of 4 branches missed.">        if (lower.contains(&quot;pago&quot;) || lower.contains(&quot;mercado&quot;)) {</span>
-<span class="fc" id="L109">            return &quot;Puedes reservar en línea y pagar desde tu portal o en ventanilla el día de tu atención.&quot;;</span>
+<span class="pc bpc" id="L122" title="1 of 4 branches missed.">        if (lower.contains(&quot;pago&quot;) || lower.contains(&quot;mercado&quot;)) {</span>
+<span class="fc" id="L123">            return &quot;Puedes reservar en línea y pagar desde tu portal o en ventanilla el día de tu atención.&quot;;</span>
         }
-<span class="fc" id="L111">        return &quot;Atendemos de lunes a sábado de 8:00 a. m. a 8:00 p. m. en San Gregorio, Ate. Central de recepción: (01) 351-6775 / (01) 352-0695.&quot;;</span>
+<span class="fc" id="L125">        return &quot;Atendemos de lunes a sábado de 8:00 a. m. a 8:00 p. m. en San Gregorio, Ate. Central de recepción: (01) 351-6775 / (01) 352-0695.&quot;;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

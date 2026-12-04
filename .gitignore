@@ -38,3 +38,7 @@ build/
 
 ### Evidencias locales ###
 evidencia/
+coverage/
+**/coverage/
+test-results/
+**/test-results/

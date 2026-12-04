@@ -148,6 +148,10 @@
                         <goals><goal>report</goal></goals>
                         <configuration>
                             <outputDirectory>${project.basedir}/reports/jacoco</outputDirectory>
+                            <excludes>
+                                <!-- Código exclusivo de siembra dev; no representa lógica de negocio ni seguridad en producción -->
+                                <exclude>com/sigesmed/api/config/DevDataInitializer*.class</exclude>
+                            </excludes>
                         </configuration>
                     </execution>
                 </executions>

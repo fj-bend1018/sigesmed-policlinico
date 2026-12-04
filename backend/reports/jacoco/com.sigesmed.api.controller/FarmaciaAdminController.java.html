@@ -53,7 +53,7 @@ public class FarmaciaAdminController {
     @PostMapping(&quot;/medicamentos&quot;)
     @Transactional
     public Medicamento crearMedicamento(@RequestBody MedPayload p) {
-<span class="pc bpc" id="L56" title="4 of 10 branches missed.">        if (p == null || p.codigo() == null || p.codigo().isBlank() || p.nombre() == null || p.nombre().isBlank()) {</span>
+<span class="pc bpc" id="L56" title="2 of 10 branches missed.">        if (p == null || p.codigo() == null || p.codigo().isBlank() || p.nombre() == null || p.nombre().isBlank()) {</span>
 <span class="fc" id="L57">            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;Código y nombre son obligatorios.&quot;);</span>
         }
 <span class="fc" id="L59">        String codigo = p.codigo().trim();</span>
@@ -71,14 +71,14 @@ public class FarmaciaAdminController {
     @PutMapping(&quot;/medicamentos/{id}&quot;)
     @Transactional
     public Medicamento actualizarMedicamento(@PathVariable Long id, @RequestBody MedPayload p) {
-<span class="pc bpc" id="L74" title="2 of 6 branches missed.">        if (id == null || id &lt;= 0 || p == null) {</span>
+<span class="fc bfc" id="L74" title="All 6 branches covered.">        if (id == null || id &lt;= 0 || p == null) {</span>
 <span class="fc" id="L75">            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;Datos de medicamento inválidos.&quot;);</span>
         }
 <span class="fc" id="L77">        validarCamposMedicamento(null, p.rxcui(), p.nombre(), p.presentacion(), p.stock(), p.precio(), p.imagenUrl());</span>
 <span class="fc" id="L78">        Medicamento m = medRepo.findById(id)</span>
 <span class="fc" id="L79">                .orElseThrow(() -&gt; new ResponseStatusException(HttpStatus.NOT_FOUND, &quot;Medicamento no encontrado.&quot;));</span>
-<span class="pc bpc" id="L80" title="1 of 4 branches missed.">        if (p.nombre() != null &amp;&amp; !p.nombre().isBlank()) m.setNombre(p.nombre().trim());</span>
-<span class="pc bpc" id="L81" title="1 of 4 branches missed.">        if (p.presentacion() != null &amp;&amp; !p.presentacion().isBlank()) m.setPresentacion(p.presentacion().trim());</span>
+<span class="fc bfc" id="L80" title="All 4 branches covered.">        if (p.nombre() != null &amp;&amp; !p.nombre().isBlank()) m.setNombre(p.nombre().trim());</span>
+<span class="fc bfc" id="L81" title="All 4 branches covered.">        if (p.presentacion() != null &amp;&amp; !p.presentacion().isBlank()) m.setPresentacion(p.presentacion().trim());</span>
 <span class="fc bfc" id="L82" title="All 2 branches covered.">        if (p.rxcui() != null) m.setRxcui(p.rxcui().trim());</span>
 <span class="fc bfc" id="L83" title="All 2 branches covered.">        if (p.stock() != null) m.setStock(p.stock());</span>
 <span class="fc bfc" id="L84" title="All 2 branches covered.">        if (p.precio() != null) m.setPrecio(p.precio());</span>
@@ -93,8 +93,8 @@ public class FarmaciaAdminController {
 <span class="fc bfc" id="L93" title="All 4 branches covered.">        if (nombre != null &amp;&amp; nombre.length() &gt; 180) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;Nombre excede 180 caracteres.&quot;);</span>
 <span class="fc bfc" id="L94" title="All 4 branches covered.">        if (presentacion != null &amp;&amp; presentacion.length() &gt; 120) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;Presentación excede 120 caracteres.&quot;);</span>
 <span class="fc bfc" id="L95" title="All 4 branches covered.">        if (imagenUrl != null &amp;&amp; imagenUrl.length() &gt; 500) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;URL de imagen excede 500 caracteres.&quot;);</span>
-<span class="pc bpc" id="L96" title="1 of 6 branches missed.">        if (stock != null &amp;&amp; (stock &lt; 0 || stock &gt; 1_000_000)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;Stock fuera de rango.&quot;);</span>
-<span class="pc bpc" id="L97" title="1 of 6 branches missed.">        if (precio != null &amp;&amp; (precio.compareTo(BigDecimal.ZERO) &lt; 0 || precio.compareTo(new BigDecimal(&quot;999999.99&quot;)) &gt; 0)) {</span>
+<span class="fc bfc" id="L96" title="All 6 branches covered.">        if (stock != null &amp;&amp; (stock &lt; 0 || stock &gt; 1_000_000)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;Stock fuera de rango.&quot;);</span>
+<span class="fc bfc" id="L97" title="All 6 branches covered.">        if (precio != null &amp;&amp; (precio.compareTo(BigDecimal.ZERO) &lt; 0 || precio.compareTo(new BigDecimal(&quot;999999.99&quot;)) &gt; 0)) {</span>
 <span class="fc" id="L98">            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;Precio fuera de rango.&quot;);</span>
         }
 <span class="fc" id="L100">    }</span>

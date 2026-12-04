@@ -325,5 +325,27 @@ class FarmaciaAdminControllerTest {
                 .andExpect(status().isOk());
         mvc.perform(get("/api/v1/administrador/reportes/resumen").param("hasta", "2026-12-31"))
                 .andExpect(status().isOk());
+
+        // Límites superiores de stock (> 1_000_000) y precio (> 999999.99), código/nombre nulos e id null en PUT
+        mvc.perform(post("/api/v1/administrador/medicamentos").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"codigo\":\"C1\",\"nombre\":\"X\",\"stock\":1000001}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(post("/api/v1/administrador/medicamentos").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"codigo\":\"C1\",\"nombre\":\"X\",\"precio\":1000000.00}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(post("/api/v1/administrador/medicamentos").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"codigo\":\"C1\",\"stock\":1}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(put("/api/v1/administrador/medicamentos/20").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nombre\":\"  \",\"presentacion\":\"  \"}"))
+                .andExpect(status().isOk());
+
+        FarmaciaAdminController direct = new FarmaciaAdminController(medRepo, recetaRepo, citaRepo, new DocumentoExportService());
+        org.junit.jupiter.api.Assertions.assertThrows(org.springframework.web.server.ResponseStatusException.class,
+                () -> direct.crearMedicamento(null));
+        org.junit.jupiter.api.Assertions.assertThrows(org.springframework.web.server.ResponseStatusException.class,
+                () -> direct.actualizarMedicamento(null, new FarmaciaAdminController.MedPayload(null, null, null, null, null, null, null)));
+        org.junit.jupiter.api.Assertions.assertThrows(org.springframework.web.server.ResponseStatusException.class,
+                () -> direct.actualizarMedicamento(20L, null));
     }
 }

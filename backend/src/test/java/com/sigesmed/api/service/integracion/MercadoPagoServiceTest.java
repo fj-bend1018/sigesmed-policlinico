@@ -475,5 +475,69 @@ class MercadoPagoServiceTest {
         assertFalse(service.validarFirmaWebhook("ts=1,v1=a", null, "123"));
         assertFalse(service.validarFirmaWebhook("ts=1,v1=a", "req", null));
         assertFalse(service.validarFirmaWebhook("sinigual,ts=1,v1= ", "req", "123"));
+        assertFalse(service.validarFirmaWebhook("ts=999999999999999999999999,v1=abc", "req", "123"));
+    }
+
+    @Test
+    void validarReturnUrlBase_yCaminosBordePago_cubrenTodasLasRamas() {
+        assertThrows(IllegalArgumentException.class, () -> MercadoPagoService.validarReturnUrlBase(null, Set.of("localhost")));
+        assertThrows(IllegalArgumentException.class, () -> MercadoPagoService.validarReturnUrlBase("   ", Set.of("localhost")));
+        assertThrows(IllegalArgumentException.class, () -> MercadoPagoService.validarReturnUrlBase("http://bad host", Set.of("localhost")));
+        assertThrows(IllegalArgumentException.class, () -> MercadoPagoService.validarReturnUrlBase("ftp://localhost:4200", Set.of("localhost")));
+        assertThrows(IllegalArgumentException.class, () -> MercadoPagoService.validarReturnUrlBase("http://usr@localhost:4200", Set.of("localhost")));
+        assertThrows(IllegalArgumentException.class, () -> MercadoPagoService.validarReturnUrlBase("http://localhost:4200#sec", Set.of("localhost")));
+        assertThrows(IllegalArgumentException.class, () -> MercadoPagoService.validarReturnUrlBase("http:///path", Set.of("localhost")));
+        assertThrows(IllegalArgumentException.class, () -> MercadoPagoService.validarReturnUrlBase("http://localhost:4200", null));
+        assertEquals("http://localhost:4200", MercadoPagoService.validarReturnUrlBase("http://localhost:4200/", Set.of("localhost")));
+
+        // allowedReturnHostsRaw nulo/vacío + respuesta null de RestClient al crear preferencia
+        MercadoPagoService service = new MercadoPagoService(
+                "TOKEN_MOCK", "sec", false, null,
+                "http://localhost:4200/", "", Clock.systemUTC(), citaRepo, pagoRepo, txRepo);
+        Cita c = buildCita(70L, 50L);
+        when(citaRepo.findByIdForUpdate(70L)).thenReturn(Optional.of(c));
+        assertThrows(IllegalArgumentException.class, () -> service.crearPreferenciaParaUsuario(70L, BigDecimal.TEN, 50L));
+
+        MercadoPagoService okSvc = new MercadoPagoService(
+                "TOKEN_MOCK", "sec", false, "http://localhost:4200",
+                "http://localhost:4200", "localhost", Clock.systemUTC(), citaRepo, pagoRepo, txRepo);
+        MockRestServiceServer server = attachMockServer(okSvc);
+        when(txRepo.findByCita_IdOrderByCreadoEnDesc(70L)).thenReturn(List.of());
+        server.expect(requestTo("https://api.mercadopago.com/checkout/preferences"))
+                .andRespond(withSuccess("", MediaType.APPLICATION_JSON));
+        MercadoPagoService.PreferenciaResult emptyPref = okSvc.crearPreferencia(70L, BigDecimal.TEN);
+        assertEquals("", emptyPref.preferenceId());
+        server.verify();
+        server = attachMockServer(okSvc);
+
+        // verificarYRegistrarPagoParaUsuario: PACIENTE con usuarioId null -> 403, STAFF con external_reference no numérico, y pay == null
+        PagoTransaccion tx = new PagoTransaccion(c, "MERCADOPAGO_SANDBOX", "PAY-EX", null, "APROBADO", BigDecimal.TEN, "ok");
+        when(txRepo.findByExternalId("PAY-EX")).thenReturn(Optional.of(tx));
+        assertEquals(HttpStatus.FORBIDDEN, assertThrows(ResponseStatusException.class,
+                () -> okSvc.verificarYRegistrarPagoParaUsuario("PAY-EX", null, "PACIENTE")).getStatusCode());
+
+        when(txRepo.findByExternalId("PAY-STAFF-NOREF")).thenReturn(Optional.empty());
+        when(txRepo.findByExternalId("PAY-NULL")).thenReturn(Optional.empty());
+        Cita yaPagada = buildCita(71L, 50L);
+        Pago pagoPrev = new Pago("MERCADOPAGO", BigDecimal.TEN, com.sigesmed.api.domain.enums.EstadoPago.PAGADO, yaPagada.getPaciente().getUsuario());
+        yaPagada.confirmarConPago(pagoPrev);
+        when(citaRepo.findByIdForUpdate(71L)).thenReturn(Optional.of(yaPagada));
+        when(txRepo.findByExternalId("PAY-ALREADY")).thenReturn(Optional.empty());
+
+        server.expect(requestTo("https://api.mercadopago.com/v1/payments/PAY-STAFF-NOREF"))
+                .andRespond(withSuccess("{\"status\":\"approved\",\"external_reference\":\"bad\",\"transaction_amount\":10.00}", MediaType.APPLICATION_JSON));
+        server.expect(requestTo("https://api.mercadopago.com/v1/payments/PAY-NULL"))
+                .andRespond(withSuccess("", MediaType.APPLICATION_JSON));
+        server.expect(requestTo("https://api.mercadopago.com/v1/payments/PAY-ALREADY"))
+                .andRespond(withSuccess("{\"status\":\"approved\",\"external_reference\":\"71\",\"transaction_amount\":10.00}", MediaType.APPLICATION_JSON));
+
+        assertEquals("APROBADO", okSvc.verificarYRegistrarPagoParaUsuario("PAY-STAFF-NOREF", 9L, "RECEPCIONISTA").estado());
+        assertEquals("PENDIENTE", okSvc.verificarYRegistrarPagoParaUsuario("PAY-NULL", 50L, "PACIENTE").estado());
+        assertEquals("APROBADO", okSvc.verificarYRegistrarPagoParaUsuario("PAY-ALREADY", 9L, "ADMINISTRADOR").estado());
+        verify(pagoRepo, never()).save(any());
+
+        assertEquals("PENDIENTE", okSvc.verificarYRegistrarPago(null).estado());
+        assertEquals("PENDIENTE", okSvc.verificarYRegistrarPago("  ").estado());
+        server.verify();
     }
 }

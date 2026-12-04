@@ -32,15 +32,15 @@ import org.springframework.web.servlet.resource.NoResourceFoundException;
     @ExceptionHandler(ResponseStatusException.class)
     ResponseEntity&lt;ApiError&gt; handleResponseStatus(ResponseStatusException exception, WebRequest request) {
 <span class="fc" id="L34">        HttpStatus status = HttpStatus.valueOf(exception.getStatusCode().value());</span>
-<span class="pc bpc" id="L35" title="1 of 4 branches missed.">        String message = exception.getReason() != null &amp;&amp; !exception.getReason().isBlank()</span>
+<span class="fc bfc" id="L35" title="All 4 branches covered.">        String message = exception.getReason() != null &amp;&amp; !exception.getReason().isBlank()</span>
 <span class="fc" id="L36">                ? exception.getReason() : status.getReasonPhrase();</span>
 <span class="fc" id="L37">        return response(status, message, request);</span>
     }
 
     @ExceptionHandler(IllegalArgumentException.class)
     ResponseEntity&lt;ApiError&gt; handleIllegalArgument(IllegalArgumentException exception, WebRequest request) {
-<span class="pc bpc" id="L42" title="2 of 4 branches missed.">        String message = exception.getMessage() != null &amp;&amp; !exception.getMessage().isBlank()</span>
-<span class="pc" id="L43">                ? exception.getMessage() : &quot;Solicitud inválida&quot;;</span>
+<span class="fc bfc" id="L42" title="All 4 branches covered.">        String message = exception.getMessage() != null &amp;&amp; !exception.getMessage().isBlank()</span>
+<span class="fc" id="L43">                ? exception.getMessage() : &quot;Solicitud inválida&quot;;</span>
 <span class="fc" id="L44">        return response(HttpStatus.BAD_REQUEST, message, request);</span>
     }
 
@@ -48,7 +48,7 @@ import org.springframework.web.servlet.resource.NoResourceFoundException;
     ResponseEntity&lt;ApiError&gt; handleValidation(MethodArgumentNotValidException exception, WebRequest request) {
 <span class="fc" id="L49">        String message = exception.getBindingResult().getFieldErrors().stream()</span>
 <span class="fc" id="L50">                .map(FieldError::getDefaultMessage).distinct().collect(Collectors.joining(&quot;; &quot;));</span>
-<span class="pc bpc" id="L51" title="1 of 2 branches missed.">        return response(HttpStatus.BAD_REQUEST, message.isBlank() ? &quot;Solicitud inválida&quot; : message, request);</span>
+<span class="fc bfc" id="L51" title="All 2 branches covered.">        return response(HttpStatus.BAD_REQUEST, message.isBlank() ? &quot;Solicitud inválida&quot; : message, request);</span>
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)
@@ -65,17 +65,17 @@ import org.springframework.web.servlet.resource.NoResourceFoundException;
 
     @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
     ResponseEntity&lt;ApiError&gt; handleUnsupportedMedia(HttpMediaTypeNotSupportedException exception, WebRequest request) {
-<span class="nc" id="L68">        return response(HttpStatus.UNSUPPORTED_MEDIA_TYPE, &quot;Tipo de contenido no soportado&quot;, request);</span>
+<span class="fc" id="L68">        return response(HttpStatus.UNSUPPORTED_MEDIA_TYPE, &quot;Tipo de contenido no soportado&quot;, request);</span>
     }
 
     @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
     ResponseEntity&lt;ApiError&gt; handleMethodNotAllowed(HttpRequestMethodNotSupportedException exception, WebRequest request) {
-<span class="nc" id="L73">        return response(HttpStatus.METHOD_NOT_ALLOWED, &quot;Método HTTP no permitido&quot;, request);</span>
+<span class="fc" id="L73">        return response(HttpStatus.METHOD_NOT_ALLOWED, &quot;Método HTTP no permitido&quot;, request);</span>
     }
 
     @ExceptionHandler(NoResourceFoundException.class)
     ResponseEntity&lt;ApiError&gt; handleNotFound(NoResourceFoundException exception, WebRequest request) {
-<span class="nc" id="L78">        return response(HttpStatus.NOT_FOUND, &quot;Recurso no encontrado&quot;, request);</span>
+<span class="fc" id="L78">        return response(HttpStatus.NOT_FOUND, &quot;Recurso no encontrado&quot;, request);</span>
     }
 
     @ExceptionHandler(Exception.class)
@@ -84,8 +84,8 @@ import org.springframework.web.servlet.resource.NoResourceFoundException;
     }
 
     private ResponseEntity&lt;ApiError&gt; response(HttpStatus status, String message, WebRequest request) {
-<span class="pc bpc" id="L87" title="1 of 2 branches missed.">        String path = request instanceof ServletWebRequest servletRequest</span>
-<span class="pc" id="L88">                ? servletRequest.getRequest().getRequestURI() : &quot;&quot;;</span>
+<span class="fc bfc" id="L87" title="All 2 branches covered.">        String path = request instanceof ServletWebRequest servletRequest</span>
+<span class="fc" id="L88">                ? servletRequest.getRequest().getRequestURI() : &quot;&quot;;</span>
 <span class="fc" id="L89">        return ResponseEntity.status(status).body(new ApiError(</span>
 <span class="fc" id="L90">                OffsetDateTime.now(), status.value(), status.getReasonPhrase(), message, path));</span>
     }

@@ -29,14 +29,14 @@ import com.sigesmed.api.domain.enums.EstadoPago;
 
     public static ComprobantePagoResponse from(Cita cita, Pago pago, String registradoPorDni) {
 <span class="fc" id="L31">        Doctor doctor = cita.getHorario().getDoctor();</span>
-<span class="pc bpc" id="L32" title="1 of 2 branches missed.">        String atencion = cita.getServicioComplementario() != null</span>
-<span class="nc" id="L33">                ? cita.getServicioComplementario().getNombre()</span>
-<span class="pc bpc" id="L34" title="1 of 2 branches missed.">                : cita.getEspecialidad() != null</span>
+<span class="fc bfc" id="L32" title="All 2 branches covered.">        String atencion = cita.getServicioComplementario() != null</span>
+<span class="fc" id="L33">                ? cita.getServicioComplementario().getNombre()</span>
+<span class="fc bfc" id="L34" title="All 2 branches covered.">                : cita.getEspecialidad() != null</span>
 <span class="fc" id="L35">                        ? cita.getEspecialidad().getNombre()</span>
-<span class="nc bnc" id="L36" title="All 2 branches missed.">                        : doctor == null ? &quot;&quot; : doctor.getEspecialidades().stream()</span>
-<span class="pc" id="L37">                                .map(Especialidad::getNombre).sorted().findFirst().orElse(&quot;&quot;);</span>
+<span class="fc bfc" id="L36" title="All 2 branches covered.">                        : doctor == null ? &quot;&quot; : doctor.getEspecialidades().stream()</span>
+<span class="fc" id="L37">                                .map(Especialidad::getNombre).sorted().findFirst().orElse(&quot;&quot;);</span>
 <span class="fc" id="L38">        String paciente = cita.getPaciente().getNombre() + &quot; &quot; + cita.getPaciente().getApellidoPaterno();</span>
-<span class="pc bpc" id="L39" title="1 of 2 branches missed.">        String codigo = &quot;CMP-PAGO-&quot; + String.format(&quot;%06d&quot;, pago.getId() == null ? 0L : pago.getId());</span>
+<span class="fc bfc" id="L39" title="All 2 branches covered.">        String codigo = &quot;CMP-PAGO-&quot; + String.format(&quot;%06d&quot;, pago.getId() == null ? 0L : pago.getId());</span>
 <span class="fc" id="L40">        return new ComprobantePagoResponse(</span>
 <span class="fc" id="L41">                pago.getId(),</span>
 <span class="fc" id="L42">                cita.getId(),</span>
@@ -48,7 +48,7 @@ import com.sigesmed.api.domain.enums.EstadoPago;
                 paciente,
 <span class="fc" id="L49">                cita.getPaciente().getDni(),</span>
                 atencion,
-<span class="pc bpc" id="L51" title="1 of 2 branches missed.">                doctor == null ? null : doctor.getNombre(),</span>
+<span class="fc bfc" id="L51" title="All 2 branches covered.">                doctor == null ? null : doctor.getNombre(),</span>
 <span class="fc" id="L52">                cita.getHorario().getFecha(),</span>
 <span class="fc" id="L53">                cita.getHorario().getHora(),</span>
                 registradoPorDni);

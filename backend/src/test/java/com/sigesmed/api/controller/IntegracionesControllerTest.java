@@ -402,5 +402,41 @@ class IntegracionesControllerTest {
         when(recetaRepository.findById(56L)).thenReturn(Optional.of(recetaSinUser));
         mvc.perform(get("/api/v1/recetas/56/pdf").with(user(principal(200L, "62948173", RolUsuario.DOCTOR))))
                 .andExpect(status().isForbidden());
+
+        // Receta con doctor null -> 403 para DOCTOR
+        Receta recetaSinDoc = new Receta(c, null, c.getPaciente(), "Dx", "Obs", "EMITIDA");
+        ReflectionTestUtils.setField(recetaSinDoc, "id", 57L);
+        when(recetaRepository.findById(57L)).thenReturn(Optional.of(recetaSinDoc));
+        mvc.perform(get("/api/v1/recetas/57/pdf").with(user(principal(200L, "62948173", RolUsuario.DOCTOR))))
+                .andExpect(status().isForbidden());
+
+        // paymentId > 120 chars -> 400; DNI con X-Forwarded-For en blanco usa remoteAddr
+        mvc.perform(get("/api/v1/pagos/mercadopago/verificar").param("paymentId", "x".repeat(121))
+                        .with(user(principal(100L, "70000001", RolUsuario.PACIENTE))))
+                .andExpect(status().isBadRequest());
+        when(proveedorDni.consultar("72050729"))
+                .thenReturn(new ProveedorDni.DniLookupResult("72050729", "Fabrizio", "Durand", "Bendezu",
+                        "Fabrizio Durand Bendezu", "apisperu", true, "ok", "MASCULINO"));
+        mvc.perform(get("/api/v1/integraciones/dni/72050729").header("X-Forwarded-For", "   "))
+                .andExpect(status().isOk());
+
+        // Llamadas directas para cubrir guards defensivos de parámetros nulos
+        IntegracionesController direct = new IntegracionesController(
+                proveedorDni, dniRateLimiter, feriadosService, rxNormService, asistenteService,
+                mercadoPagoService, new DocumentoExportService(), citaRepository, recetaRepository);
+        direct.consultarAsistente(null);
+        direct.consultarAsistente(new IntegracionesController.AsistenteRequest("ok"));
+        org.junit.jupiter.api.Assertions.assertThrows(org.springframework.web.server.ResponseStatusException.class,
+                () -> direct.crearPreferencia(null, principal(100L, "70000001", RolUsuario.PACIENTE)));
+        org.junit.jupiter.api.Assertions.assertThrows(org.springframework.web.server.ResponseStatusException.class,
+                () -> direct.crearPreferencia(new IntegracionesController.PreferenciaRequest(null, BigDecimal.TEN),
+                        principal(100L, "70000001", RolUsuario.PACIENTE)));
+        org.junit.jupiter.api.Assertions.assertThrows(org.springframework.web.server.ResponseStatusException.class,
+                () -> direct.crearPreferencia(new IntegracionesController.PreferenciaRequest(10L, new BigDecimal("-1")),
+                        principal(100L, "70000001", RolUsuario.PACIENTE)));
+        org.junit.jupiter.api.Assertions.assertThrows(org.springframework.web.server.ResponseStatusException.class,
+                () -> direct.verificarPago(null, null));
+        when(mercadoPagoService.validarFirmaWebhook("sig", "req", null)).thenReturn(true);
+        direct.webhookMercadoPago("sig", "req", null, null);
     }
 }

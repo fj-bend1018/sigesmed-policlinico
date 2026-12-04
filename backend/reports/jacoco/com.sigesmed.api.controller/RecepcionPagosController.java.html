@@ -39,10 +39,10 @@ public class RecepcionPagosController {
 <span class="fc" id="L39">                &quot;paciente&quot;, tx.getCita().getPaciente().getNombre() + &quot; &quot; + tx.getCita().getPaciente().getApellidoPaterno(),</span>
 <span class="fc" id="L40">                &quot;dni&quot;, tx.getCita().getPaciente().getDni(),</span>
 <span class="fc" id="L41">                &quot;proveedor&quot;, tx.getProveedor(),</span>
-<span class="pc bpc" id="L42" title="1 of 2 branches missed.">                &quot;externalId&quot;, tx.getExternalId() == null ? &quot;&quot; : tx.getExternalId(),</span>
+<span class="fc bfc" id="L42" title="All 2 branches covered.">                &quot;externalId&quot;, tx.getExternalId() == null ? &quot;&quot; : tx.getExternalId(),</span>
 <span class="fc" id="L43">                &quot;estado&quot;, tx.getEstado(),</span>
 <span class="fc" id="L44">                &quot;monto&quot;, tx.getMonto(),</span>
-<span class="pc bpc" id="L45" title="1 of 2 branches missed.">                &quot;detalle&quot;, tx.getDetalle() == null ? &quot;&quot; : tx.getDetalle(),</span>
+<span class="fc bfc" id="L45" title="All 2 branches covered.">                &quot;detalle&quot;, tx.getDetalle() == null ? &quot;&quot; : tx.getDetalle(),</span>
 <span class="fc" id="L46">                &quot;fecha&quot;, tx.getCreadoEn().toString()</span>
         );
     }

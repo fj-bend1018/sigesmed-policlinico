@@ -114,6 +114,7 @@ class DocumentoExportServiceTest {
         assertEquals("'\t=SUM(A1)", DocumentoExportService.sanitizeExcelCell("\t=SUM(A1)"));
         assertEquals("'\r-1", DocumentoExportService.sanitizeExcelCell("\r-1"));
         assertEquals("   ", DocumentoExportService.sanitizeExcelCell("   "));
+        assertEquals(" Hola", DocumentoExportService.sanitizeExcelCell(" Hola"));
 
         Usuario u = new Usuario("70000002", "h", RolUsuario.PACIENTE);
         Paciente p = new Paciente(u, "Luis", "Quispe", null, "70000002", LocalDate.of(1992, 4, 2), "l@test.pe");
@@ -125,6 +126,17 @@ class DocumentoExportServiceTest {
 
         byte[] ticketSinDoc = service.generarTicketCitaPdf(sinEspecialidad);
         assertTrue(ticketSinDoc.length > 500);
+
+        // Cita sin servicio ni especialidad -> fallback "Consulta" en ticket
+        Horario hDoc = new Horario(doc, LocalDate.of(2026, 12, 12), LocalTime.of(9, 0));
+        Cita sinServicioNiEsp = new Cita(p, hDoc, (Especialidad) null, EstadoCita.RESERVADA, OffsetDateTime.now());
+        ReflectionTestUtils.setField(sinServicioNiEsp, "id", 103L);
+        assertTrue(service.generarTicketCitaPdf(sinServicioNiEsp).length > 500);
+
+        Receta recConNulos = new Receta(sinEspecialidad, doc, p, null, null, "EMITIDA");
+        ReflectionTestUtils.setField(recConNulos, "id", 104L);
+        recConNulos.addItem(new RecetaItem(null, "Ibuprofeno", null, "400mg", "c/8h", "2d", "Con comida"));
+        assertTrue(service.generarRecetaPdf(recConNulos).length > 500);
 
         Receta recSinOpcionales = new Receta(sinEspecialidad, doc, p, "", "   ", "EMITIDA");
         ReflectionTestUtils.setField(recSinOpcionales, "id", 102L);

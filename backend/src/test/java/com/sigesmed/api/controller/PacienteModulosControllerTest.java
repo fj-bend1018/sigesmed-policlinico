@@ -250,5 +250,46 @@ class PacienteModulosControllerTest {
         mvc.perform(delete("/api/v1/pacientes/familiares/0")
                         .with(user(pacientePrincipal(10L, "70000001"))).with(csrf()))
                 .andExpect(status().isBadRequest());
+
+        // Nombres > 120, apellidos vacíos/largo > 120, misRecetas con diagnóstico null, e inputs nulos directos
+        mvc.perform(post("/api/v1/pacientes/familiares")
+                        .with(user(pacientePrincipal(10L, "70000001"))).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"dni\":\"71234567\",\"nombres\":\"" + "N".repeat(121) + "\",\"apellidos\":\"Perez\"}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(post("/api/v1/pacientes/familiares")
+                        .with(user(pacientePrincipal(10L, "70000001"))).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"dni\":\"71234567\",\"nombres\":\"Lucia\",\"apellidos\":\"\"}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(post("/api/v1/pacientes/familiares")
+                        .with(user(pacientePrincipal(10L, "70000001"))).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"dni\":\"71234567\",\"nombres\":\"Lucia\",\"apellidos\":\"" + "A".repeat(121) + "\"}"))
+                .andExpect(status().isBadRequest());
+
+        Especialidad esp = new Especialidad("Pediatría");
+        Doctor doc = new Doctor("Dra. Carmen Salazar", "CMP-0001", Set.of(esp));
+        Horario h = new Horario(doc, LocalDate.of(2026, 12, 10), LocalTime.of(9, 0));
+        Cita c = new Cita(p, h, esp, EstadoCita.ATENDIDA, OffsetDateTime.now());
+        ReflectionTestUtils.setField(c, "id", 89L);
+        Receta recSinDx = new Receta(c, doc, p, null, "Tomar agua", "EMITIDA");
+        ReflectionTestUtils.setField(recSinDx, "id", 16L);
+        when(recetaRepo.findByPaciente_IdOrderByCreadoEnDesc(100L)).thenReturn(List.of(recSinDx));
+        mvc.perform(get("/api/v1/pacientes/recetas").with(user(pacientePrincipal(10L, "70000001"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].diagnostico").value(""));
+
+        PacienteModulosController direct = new PacienteModulosController(pacienteRepo, famRepo, recetaRepo);
+        org.junit.jupiter.api.Assertions.assertThrows(org.springframework.web.server.ResponseStatusException.class,
+                () -> direct.agregarFamiliar(null, pacientePrincipal(10L, "70000001")));
+        org.junit.jupiter.api.Assertions.assertThrows(org.springframework.web.server.ResponseStatusException.class,
+                () -> direct.agregarFamiliar(new PacienteModulosController.FamiliarInput(null, "Ana", "Paz", null, null),
+                        pacientePrincipal(10L, "70000001")));
+        org.junit.jupiter.api.Assertions.assertThrows(org.springframework.web.server.ResponseStatusException.class,
+                () -> direct.agregarFamiliar(new PacienteModulosController.FamiliarInput("71234567", null, null, null, null),
+                        pacientePrincipal(10L, "70000001")));
+        org.junit.jupiter.api.Assertions.assertThrows(org.springframework.web.server.ResponseStatusException.class,
+                () -> direct.eliminarFamiliar(null, pacientePrincipal(10L, "70000001")));
     }
 }

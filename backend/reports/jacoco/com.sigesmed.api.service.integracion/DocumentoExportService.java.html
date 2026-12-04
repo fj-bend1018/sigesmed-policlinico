@@ -96,7 +96,7 @@ import org.springframework.stereotype.Service;
 <span class="fc" id="L96">            doc.add(new Paragraph(&quot;Paciente: &quot; + receta.getPaciente().getNombre() + &quot; &quot; + receta.getPaciente().getApellidoPaterno()</span>
 <span class="fc" id="L97">                    + &quot; (DNI &quot; + receta.getPaciente().getDni() + &quot;)&quot;, valFont));</span>
 <span class="fc" id="L98">            doc.add(new Paragraph(&quot;Médico: &quot; + receta.getDoctor().getNombre() + &quot; (&quot; + receta.getDoctor().getCmp() + &quot;)&quot;, valFont));</span>
-<span class="pc bpc" id="L99" title="1 of 4 branches missed.">            if (receta.getDiagnostico() != null &amp;&amp; !receta.getDiagnostico().isBlank()) {</span>
+<span class="fc bfc" id="L99" title="All 4 branches covered.">            if (receta.getDiagnostico() != null &amp;&amp; !receta.getDiagnostico().isBlank()) {</span>
 <span class="fc" id="L100">                doc.add(new Paragraph(&quot;Diagnóstico: &quot; + receta.getDiagnostico(), labelFont));</span>
             }
 <span class="fc" id="L102">            doc.add(new Paragraph(&quot; &quot;));</span>
@@ -118,7 +118,7 @@ import org.springframework.stereotype.Service;
 <span class="fc" id="L118">            }</span>
 <span class="fc" id="L119">            doc.add(table);</span>
 
-<span class="pc bpc" id="L121" title="1 of 4 branches missed.">            if (receta.getIndicacionesGenerales() != null &amp;&amp; !receta.getIndicacionesGenerales().isBlank()) {</span>
+<span class="fc bfc" id="L121" title="All 4 branches covered.">            if (receta.getIndicacionesGenerales() != null &amp;&amp; !receta.getIndicacionesGenerales().isBlank()) {</span>
 <span class="fc" id="L122">                doc.add(new Paragraph(&quot; &quot;));</span>
 <span class="fc" id="L123">                doc.add(new Paragraph(&quot;Indicaciones generales: &quot; + receta.getIndicacionesGenerales(), valFont));</span>
             }

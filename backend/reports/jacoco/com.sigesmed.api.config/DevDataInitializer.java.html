@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DevDataInitializer.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">sigesmed-api</a> &gt; <a href="index.source.html" class="el_package">com.sigesmed.api.config</a> &gt; <span class="el_source">DevDataInitializer.java</span></div><h1>DevDataInitializer.java</h1><pre class="source lang-java linenums">package com.sigesmed.api.config;
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DevDataInitializer.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">sigesmed-api</a> &gt; <a href="index.source.html" class="el_package">com.sigesmed.api.config</a> &gt; <span class="el_source">DevDataInitializer.java</span></div><h1>DevDataInitializer.java</h1><pre class="source lang-java linenums"><span class="fc" id="L1">package com.sigesmed.api.config;</span>
 
 import java.time.Clock;
 import java.time.DayOfWeek;
@@ -53,13 +53,13 @@ public class DevDataInitializer implements ApplicationRunner {
     private final String adminPassword;
     private final String receptionistPassword;
 
-    public DevDataInitializer(UsuarioRepository usuarioRepository,
+<span class="fc" id="L56">    public DevDataInitializer(UsuarioRepository usuarioRepository,</span>
             RecepcionistaRepository recepcionistaRepository, AdministradorRepository administradorRepository,
             EspecialidadRepository especialidadRepository, DoctorRepository doctorRepository,
             CitaRepository citaRepository, HorarioRepository horarioRepository,
             ServicioComplementarioRepository servicioRepository, PasswordEncoder passwordEncoder, Clock clock,
             @Value(&quot;${SIGESMED_DEV_ADMIN_PASSWORD:}&quot;) String adminPassword,
-<span class="fc" id="L62">            @Value(&quot;${SIGESMED_DEV_RECEPCIONISTA_PASSWORD:}&quot;) String receptionistPassword) {</span>
+            @Value(&quot;${SIGESMED_DEV_RECEPCIONISTA_PASSWORD:}&quot;) String receptionistPassword) {
 <span class="fc" id="L63">        this.usuarioRepository = usuarioRepository;</span>
 <span class="fc" id="L64">        this.recepcionistaRepository = recepcionistaRepository; this.administradorRepository = administradorRepository;</span>
 <span class="fc" id="L65">        this.especialidadRepository = especialidadRepository; this.doctorRepository = doctorRepository;</span>
@@ -75,68 +75,68 @@ public class DevDataInitializer implements ApplicationRunner {
 <span class="fc" id="L75">        boolean seedDemoAccounts = seedDemoAccountsIfConfigured();</span>
 
 <span class="fc" id="L77">        List&lt;String&gt; names = List.of(</span>
-                &quot;Pediatría general&quot;,
-                &quot;Medicina familiar&quot;,
-                &quot;Nutrición&quot;,
-                &quot;Psicología infantil&quot;,
-                &quot;Odontología pediátrica&quot;,
-                &quot;Otorrinolaringología&quot;
+<span class="fc" id="L78">                &quot;Pediatría general&quot;,</span>
+<span class="fc" id="L79">                &quot;Medicina familiar&quot;,</span>
+<span class="fc" id="L80">                &quot;Nutrición&quot;,</span>
+<span class="fc" id="L81">                &quot;Psicología infantil&quot;,</span>
+<span class="fc" id="L82">                &quot;Odontología pediátrica&quot;,</span>
+<span class="fc" id="L83">                &quot;Otorrinolaringología&quot;</span>
         );
 <span class="fc" id="L85">        List&lt;Especialidad&gt; specialties = new ArrayList&lt;&gt;();</span>
 <span class="fc bfc" id="L86" title="All 2 branches covered.">        for (String name : names) {</span>
 <span class="fc" id="L87">            specialties.add(asegurarEspecialidad(name));</span>
-<span class="fc" id="L88">        }</span>
+        }
 
         // 6 profesionales por especialidad (36 en total: 3 mujeres y 3 hombres): turno mañana, tarde y completo.
-<span class="fc" id="L91">        record DoctorSeed(String name, String image) {}</span>
+        record DoctorSeed(String name, String image) {}
 <span class="fc" id="L92">        List&lt;List&lt;DoctorSeed&gt;&gt; doctorsPerSpecialty = List.of(</span>
 <span class="fc" id="L93">                List.of(</span>
-                        new DoctorSeed(&quot;Dra. Carmen Rosa Salazar&quot;, &quot;/assets/rediseno/doc-female-1.jpg&quot;),
-                        new DoctorSeed(&quot;Dr. Jorge Andrés Villanueva&quot;, &quot;/assets/rediseno/doc-male-1.jpg&quot;),
-                        new DoctorSeed(&quot;Dra. Lucía Beatriz Quispe&quot;, &quot;/assets/rediseno/doc-female-2.jpg&quot;),
-                        new DoctorSeed(&quot;Dr. Álvaro Sebastián Gutiérrez&quot;, &quot;/assets/rediseno/doc-male-2.jpg&quot;),
-                        new DoctorSeed(&quot;Dra. Daniela Fernanda Ortiz&quot;, &quot;/assets/rediseno/doc-female-3.jpg&quot;),
-                        new DoctorSeed(&quot;Dr. Mateo Nicolás Delgado&quot;, &quot;/assets/rediseno/doc-male-3.jpg&quot;)
+<span class="fc" id="L94">                        new DoctorSeed(&quot;Dra. Carmen Rosa Salazar&quot;, &quot;/assets/rediseno/doc-female-1.jpg&quot;),</span>
+<span class="fc" id="L95">                        new DoctorSeed(&quot;Dr. Jorge Andrés Villanueva&quot;, &quot;/assets/rediseno/doc-male-1.jpg&quot;),</span>
+<span class="fc" id="L96">                        new DoctorSeed(&quot;Dra. Lucía Beatriz Quispe&quot;, &quot;/assets/rediseno/doc-female-2.jpg&quot;),</span>
+<span class="fc" id="L97">                        new DoctorSeed(&quot;Dr. Álvaro Sebastián Gutiérrez&quot;, &quot;/assets/rediseno/doc-male-2.jpg&quot;),</span>
+<span class="fc" id="L98">                        new DoctorSeed(&quot;Dra. Daniela Fernanda Ortiz&quot;, &quot;/assets/rediseno/doc-female-3.jpg&quot;),</span>
+<span class="fc" id="L99">                        new DoctorSeed(&quot;Dr. Mateo Nicolás Delgado&quot;, &quot;/assets/rediseno/doc-male-3.jpg&quot;)</span>
                 ),
 <span class="fc" id="L101">                List.of(</span>
-                        new DoctorSeed(&quot;Dr. Luis Alberto Paredes&quot;, &quot;/assets/rediseno/doc-male-1.jpg&quot;),
-                        new DoctorSeed(&quot;Dra. Patricia Milagros Vargas&quot;, &quot;/assets/rediseno/doc-female-1.jpg&quot;),
-                        new DoctorSeed(&quot;Dr. Miguel Ángel Navarro&quot;, &quot;/assets/rediseno/doc-male-2.jpg&quot;),
-                        new DoctorSeed(&quot;Dra. Mónica Isabel Herrera&quot;, &quot;/assets/rediseno/doc-female-2.jpg&quot;),
-                        new DoctorSeed(&quot;Dr. César Augusto Benítez&quot;, &quot;/assets/rediseno/doc-male-3.jpg&quot;),
-                        new DoctorSeed(&quot;Dra. Camila Andrea Morales&quot;, &quot;/assets/rediseno/doc-female-3.jpg&quot;)
+<span class="fc" id="L102">                        new DoctorSeed(&quot;Dr. Luis Alberto Paredes&quot;, &quot;/assets/rediseno/doc-male-1.jpg&quot;),</span>
+<span class="fc" id="L103">                        new DoctorSeed(&quot;Dra. Patricia Milagros Vargas&quot;, &quot;/assets/rediseno/doc-female-1.jpg&quot;),</span>
+<span class="fc" id="L104">                        new DoctorSeed(&quot;Dr. Miguel Ángel Navarro&quot;, &quot;/assets/rediseno/doc-male-2.jpg&quot;),</span>
+<span class="fc" id="L105">                        new DoctorSeed(&quot;Dra. Mónica Isabel Herrera&quot;, &quot;/assets/rediseno/doc-female-2.jpg&quot;),</span>
+<span class="fc" id="L106">                        new DoctorSeed(&quot;Dr. César Augusto Benítez&quot;, &quot;/assets/rediseno/doc-male-3.jpg&quot;),</span>
+<span class="fc" id="L107">                        new DoctorSeed(&quot;Dra. Camila Andrea Morales&quot;, &quot;/assets/rediseno/doc-female-3.jpg&quot;)</span>
                 ),
 <span class="fc" id="L109">                List.of(</span>
-                        new DoctorSeed(&quot;Lic. María Fernanda Chávez&quot;, &quot;/assets/rediseno/doc-female-1.jpg&quot;),
-                        new DoctorSeed(&quot;Lic. Sofía Alejandra Rojas&quot;, &quot;/assets/rediseno/doc-female-2.jpg&quot;),
-                        new DoctorSeed(&quot;Lic. Diego Alonso Campos&quot;, &quot;/assets/rediseno/doc-male-1.jpg&quot;),
-                        new DoctorSeed(&quot;Lic. Rodrigo Javier Castillo&quot;, &quot;/assets/rediseno/doc-male-2.jpg&quot;),
-                        new DoctorSeed(&quot;Lic. Natalia Rocío Espinoza&quot;, &quot;/assets/rediseno/doc-female-3.jpg&quot;),
-                        new DoctorSeed(&quot;Lic. Sebastián Andrés Vera&quot;, &quot;/assets/rediseno/doc-male-3.jpg&quot;)
+<span class="fc" id="L110">                        new DoctorSeed(&quot;Lic. María Fernanda Chávez&quot;, &quot;/assets/rediseno/doc-female-1.jpg&quot;),</span>
+<span class="fc" id="L111">                        new DoctorSeed(&quot;Lic. Sofía Alejandra Rojas&quot;, &quot;/assets/rediseno/doc-female-2.jpg&quot;),</span>
+<span class="fc" id="L112">                        new DoctorSeed(&quot;Lic. Diego Alonso Campos&quot;, &quot;/assets/rediseno/doc-male-1.jpg&quot;),</span>
+<span class="fc" id="L113">                        new DoctorSeed(&quot;Lic. Rodrigo Javier Castillo&quot;, &quot;/assets/rediseno/doc-male-2.jpg&quot;),</span>
+<span class="fc" id="L114">                        new DoctorSeed(&quot;Lic. Natalia Rocío Espinoza&quot;, &quot;/assets/rediseno/doc-female-3.jpg&quot;),</span>
+<span class="fc" id="L115">                        new DoctorSeed(&quot;Lic. Sebastián Andrés Vera&quot;, &quot;/assets/rediseno/doc-male-3.jpg&quot;)</span>
                 ),
 <span class="fc" id="L117">                List.of(</span>
-                        new DoctorSeed(&quot;Ps. Carlos Eduardo Mendoza&quot;, &quot;/assets/rediseno/doc-male-1.jpg&quot;),
-                        new DoctorSeed(&quot;Ps. Valeria Lucero Flores&quot;, &quot;/assets/rediseno/doc-female-1.jpg&quot;),
-                        new DoctorSeed(&quot;Ps. Andrea Paola Castañeda&quot;, &quot;/assets/rediseno/doc-female-2.jpg&quot;),
-                        new DoctorSeed(&quot;Ps. Mauricio Enrique Lozano&quot;, &quot;/assets/rediseno/doc-male-2.jpg&quot;),
-                        new DoctorSeed(&quot;Ps. Ximena Beatriz Salazar&quot;, &quot;/assets/rediseno/doc-female-3.jpg&quot;),
-                        new DoctorSeed(&quot;Ps. Alejandro Tomás Peña&quot;, &quot;/assets/rediseno/doc-male-3.jpg&quot;)
+<span class="fc" id="L118">                        new DoctorSeed(&quot;Ps. Carlos Eduardo Mendoza&quot;, &quot;/assets/rediseno/doc-male-1.jpg&quot;),</span>
+<span class="fc" id="L119">                        new DoctorSeed(&quot;Ps. Valeria Lucero Flores&quot;, &quot;/assets/rediseno/doc-female-1.jpg&quot;),</span>
+<span class="fc" id="L120">                        new DoctorSeed(&quot;Ps. Andrea Paola Castañeda&quot;, &quot;/assets/rediseno/doc-female-2.jpg&quot;),</span>
+<span class="fc" id="L121">                        new DoctorSeed(&quot;Ps. Mauricio Enrique Lozano&quot;, &quot;/assets/rediseno/doc-male-2.jpg&quot;),</span>
+<span class="fc" id="L122">                        new DoctorSeed(&quot;Ps. Ximena Beatriz Salazar&quot;, &quot;/assets/rediseno/doc-female-3.jpg&quot;),</span>
+<span class="fc" id="L123">                        new DoctorSeed(&quot;Ps. Alejandro Tomás Peña&quot;, &quot;/assets/rediseno/doc-male-3.jpg&quot;)</span>
                 ),
 <span class="fc" id="L125">                List.of(</span>
-                        new DoctorSeed(&quot;Dra. Elena Patricia Torres&quot;, &quot;/assets/rediseno/doc-female-1.jpg&quot;),
-                        new DoctorSeed(&quot;Dr. Fernando José Aguilar&quot;, &quot;/assets/rediseno/doc-male-1.jpg&quot;),
-                        new DoctorSeed(&quot;Dra. Gabriela Sofía Huamán&quot;, &quot;/assets/rediseno/doc-female-2.jpg&quot;),
-                        new DoctorSeed(&quot;Dr. Ernesto Rafael Córdova&quot;, &quot;/assets/rediseno/doc-male-2.jpg&quot;),
-                        new DoctorSeed(&quot;Dra. Paola Cristina Medina&quot;, &quot;/assets/rediseno/doc-female-3.jpg&quot;),
-                        new DoctorSeed(&quot;Dr. Gonzalo Iván Ramírez&quot;, &quot;/assets/rediseno/doc-male-3.jpg&quot;)
+<span class="fc" id="L126">                        new DoctorSeed(&quot;Dra. Elena Patricia Torres&quot;, &quot;/assets/rediseno/doc-female-1.jpg&quot;),</span>
+<span class="fc" id="L127">                        new DoctorSeed(&quot;Dr. Fernando José Aguilar&quot;, &quot;/assets/rediseno/doc-male-1.jpg&quot;),</span>
+<span class="fc" id="L128">                        new DoctorSeed(&quot;Dra. Gabriela Sofía Huamán&quot;, &quot;/assets/rediseno/doc-female-2.jpg&quot;),</span>
+<span class="fc" id="L129">                        new DoctorSeed(&quot;Dr. Ernesto Rafael Córdova&quot;, &quot;/assets/rediseno/doc-male-2.jpg&quot;),</span>
+<span class="fc" id="L130">                        new DoctorSeed(&quot;Dra. Paola Cristina Medina&quot;, &quot;/assets/rediseno/doc-female-3.jpg&quot;),</span>
+<span class="fc" id="L131">                        new DoctorSeed(&quot;Dr. Gonzalo Iván Ramírez&quot;, &quot;/assets/rediseno/doc-male-3.jpg&quot;)</span>
                 ),
 <span class="fc" id="L133">                List.of(</span>
-                        new DoctorSeed(&quot;Dr. Roberto Antonio Ríos&quot;, &quot;/assets/rediseno/doc-male-1.jpg&quot;),
-                        new DoctorSeed(&quot;Dra. Claudia Verónica Silva&quot;, &quot;/assets/rediseno/doc-female-1.jpg&quot;),
-                        new DoctorSeed(&quot;Dr. Ricardo Manuel León&quot;, &quot;/assets/rediseno/doc-male-2.jpg&quot;),
-                        new DoctorSeed(&quot;Dra. Verónica Lucía Mendoza&quot;, &quot;/assets/rediseno/doc-female-2.jpg&quot;),
-                        new DoctorSeed(&quot;Dr. Héctor Darío Cárdenas&quot;, &quot;/assets/rediseno/doc-male-3.jpg&quot;),
-                        new DoctorSeed(&quot;Dra. Teresa Milagros Núñez&quot;, &quot;/assets/rediseno/doc-female-3.jpg&quot;)
+<span class="fc" id="L134">                        new DoctorSeed(&quot;Dr. Roberto Antonio Ríos&quot;, &quot;/assets/rediseno/doc-male-1.jpg&quot;),</span>
+<span class="fc" id="L135">                        new DoctorSeed(&quot;Dra. Claudia Verónica Silva&quot;, &quot;/assets/rediseno/doc-female-1.jpg&quot;),</span>
+<span class="fc" id="L136">                        new DoctorSeed(&quot;Dr. Ricardo Manuel León&quot;, &quot;/assets/rediseno/doc-male-2.jpg&quot;),</span>
+<span class="fc" id="L137">                        new DoctorSeed(&quot;Dra. Verónica Lucía Mendoza&quot;, &quot;/assets/rediseno/doc-female-2.jpg&quot;),</span>
+<span class="fc" id="L138">                        new DoctorSeed(&quot;Dr. Héctor Darío Cárdenas&quot;, &quot;/assets/rediseno/doc-male-3.jpg&quot;),</span>
+<span class="fc" id="L139">                        new DoctorSeed(&quot;Dra. Teresa Milagros Núñez&quot;, &quot;/assets/rediseno/doc-female-3.jpg&quot;)</span>
                 )
         );
 
@@ -213,7 +213,7 @@ public class DevDataInitializer implements ApplicationRunner {
 <span class="nc bnc" id="L213" title="All 2 branches missed.">            } else if (h.getServicioComplementario() != null) {</span>
 <span class="nc" id="L214">                existingKeys.add(&quot;S:&quot; + h.getServicioComplementario().getId() + &quot;:&quot; + h.getFecha() + &quot;:&quot; + h.getHora());</span>
             }
-<span class="nc" id="L216">        }</span>
+        }
 
 <span class="fc" id="L218">        List&lt;Horario&gt; pendingSchedules = new ArrayList&lt;&gt;();</span>
 <span class="fc bfc" id="L219" title="All 2 branches covered.">        for (int day = 0; day &lt; 7; day++) {</span>
@@ -226,7 +226,7 @@ public class DevDataInitializer implements ApplicationRunner {
 <span class="pc bpc" id="L226" title="1 of 2 branches missed.">                    if (!existingKeys.contains(key)) {</span>
 <span class="fc" id="L227">                        pendingSchedules.add(new Horario(doctor, date, time));</span>
                     }
-<span class="fc" id="L229">                }</span>
+                }
             }
 <span class="fc bfc" id="L231" title="All 2 branches covered.">            for (ServicioComplementario service : services) {</span>
 <span class="fc bfc" id="L232" title="All 2 branches covered.">                for (LocalTime time : fullHours) {</span>
@@ -234,8 +234,8 @@ public class DevDataInitializer implements ApplicationRunner {
 <span class="pc bpc" id="L234" title="1 of 2 branches missed.">                    if (!existingKeys.contains(key)) {</span>
 <span class="fc" id="L235">                        pendingSchedules.add(new Horario(service, date, time));</span>
                     }
-<span class="fc" id="L237">                }</span>
-<span class="fc" id="L238">            }</span>
+                }
+            }
         }
 <span class="pc bpc" id="L240" title="1 of 2 branches missed.">        if (!pendingSchedules.isEmpty()) {</span>
 <span class="fc" id="L241">            horarioRepository.saveAll(pendingSchedules);</span>
@@ -255,7 +255,7 @@ public class DevDataInitializer implements ApplicationRunner {
 
 <span class="fc" id="L256">        asegurarCuenta(&quot;74829105&quot;, RolUsuario.ADMINISTRADOR, adminPassword, &quot;SIGESMED_DEV_ADMIN_PASSWORD&quot;);</span>
 <span class="fc" id="L257">        asegurarCuenta(&quot;48291637&quot;, RolUsuario.RECEPCIONISTA, receptionistPassword,</span>
-                &quot;SIGESMED_DEV_RECEPCIONISTA_PASSWORD&quot;);
+<span class="fc" id="L258">                &quot;SIGESMED_DEV_RECEPCIONISTA_PASSWORD&quot;);</span>
 
 <span class="fc" id="L260">        Usuario admin = usuarioRepository.findByDni(&quot;74829105&quot;).orElseThrow();</span>
 <span class="fc" id="L261">        administradorRepository.findByUsuario_Id(admin.getId())</span>
@@ -263,7 +263,7 @@ public class DevDataInitializer implements ApplicationRunner {
 <span class="fc" id="L263">        Usuario receptionist = usuarioRepository.findByDni(&quot;48291637&quot;).orElseThrow();</span>
 <span class="fc" id="L264">        recepcionistaRepository.findByUsuario_Id(receptionist.getId())</span>
 <span class="fc" id="L265">                .orElseGet(() -&gt; recepcionistaRepository.save(new Recepcionista(receptionist, &quot;Rosa&quot;, &quot;Mendoza&quot;, &quot;Díaz&quot;,</span>
-                        &quot;48291637&quot;, &quot;recep@policlinico.pe&quot;)));
+<span class="fc" id="L266">                        &quot;48291637&quot;, &quot;recep@policlinico.pe&quot;)));</span>
 
 <span class="fc" id="L268">        return true;</span>
     }
@@ -305,7 +305,7 @@ public class DevDataInitializer implements ApplicationRunner {
 <span class="fc" id="L305">        remapLegacySpecialty(&quot;Odontología&quot;, &quot;Odontología pediátrica&quot;);</span>
 
 <span class="fc" id="L307">        List&lt;String&gt; toClean = List.of(&quot;Cardiología&quot;, &quot;Medicina Interna&quot;, &quot;Traumatología&quot;,</span>
-                &quot;Pediatría&quot;, &quot;Medicina General&quot;, &quot;Odontología&quot;);
+<span class="fc" id="L308">                &quot;Pediatría&quot;, &quot;Medicina General&quot;, &quot;Odontología&quot;);</span>
 <span class="fc bfc" id="L309" title="All 2 branches covered.">        for (String legacy : toClean) {</span>
 <span class="fc" id="L310">            especialidadRepository.findByNombreIgnoreCase(legacy).ifPresent(oldSpecialty -&gt; {</span>
 <span class="pc bpc" id="L311" title="1 of 2 branches missed.">                if (!doctorRepository.existsByEspecialidades_Id(oldSpecialty.getId())</span>
@@ -313,7 +313,7 @@ public class DevDataInitializer implements ApplicationRunner {
 <span class="fc" id="L313">                    especialidadRepository.delete(oldSpecialty);</span>
                 }
 <span class="fc" id="L315">            });</span>
-<span class="fc" id="L316">        }</span>
+        }
 <span class="fc" id="L317">    }</span>
 
     private void remapLegacySpecialty(String legacyName, String officialName) {
@@ -325,7 +325,7 @@ public class DevDataInitializer implements ApplicationRunner {
 <span class="pc bpc" id="L325" title="1 of 2 branches missed.">            for (Cita c : citas) {</span>
 <span class="nc" id="L326">                c.setEspecialidad(target);</span>
 <span class="nc" id="L327">                citaRepository.save(c);</span>
-<span class="nc" id="L328">            }</span>
+            }
 <span class="pc bpc" id="L329" title="1 of 2 branches missed.">            if (!doctorRepository.existsByEspecialidades_Id(oldSpecialty.getId())) {</span>
 <span class="fc" id="L330">                especialidadRepository.delete(oldSpecialty);</span>
             }
