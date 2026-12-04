@@ -1,107 +1,145 @@
-<section class="registration-layout auth-glass-stage" aria-labelledby="register-title">
-  <aside class="auth-aside registration-aside auth-aside--glass">
-    <div class="auth-brand-inner">
-      <a routerLink="/" class="auth-back-home-link">
-        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>
-        Volver al inicio
-      </a>
+<section class="sg-auth-split" aria-labelledby="register-title">
+  <aside class="sg-auth-left">
+    <a routerLink="/" class="sg-auth-brand" aria-label="Volver al inicio del Policlínico Infantil Nuestra Señora del Sagrado Corazón">
+      <span class="sg-auth-brand__logo">
+        <img src="/assets/LogoEmpresa.png" alt="Logo Policlínico Infantil Nuestra Señora del Sagrado Corazón">
+      </span>
+      <span class="sg-auth-brand__copy">
+        <strong>Policlínico Infantil</strong>
+        <span>Nuestra Señora del Sagrado Corazón</span>
+      </span>
+    </a>
 
-      <div class="auth-aside__brand-row">
-        <span class="auth-logo-frame"><img class="brand-logo" src="assets/LogoEmpresa.png" alt="Logo del Policlínico Infantil Nuestra Señora del Sagrado Corazón"></span>
-        <div class="auth-aside__brand-text">
-          <strong>Policlínico Infantil Nuestra Señora del Sagrado Corazón</strong>
-          <span>Diócesis de Chosica · SIGESMED</span>
-        </div>
+    <div class="sg-auth-center">
+      <p class="sg-auth-eyebrow">SIGESMED · Policlínico Infantil</p>
+      <h2>Tu salud y la de tu familia, siempre cerca.</h2>
+      <p>Registra tus datos para consultar disponibilidad, elegir tu médico y organizar las citas de tu familia.</p>
+
+      <div class="sg-auth-pillars" aria-hidden="true">
+        <span class="sg-auth-pillar"><span></span>Reserva en línea 24/7</span>
+        <span class="sg-auth-pillar"><span></span>Ticket PDF + QR</span>
+        <span class="sg-auth-pillar"><span></span>Atención pediátrica</span>
       </div>
 
-      <div class="auth-brand-copy">
-        <span class="auth-gold-pill">Portal del Paciente</span>
-        <h1 id="register-title">Crea tu cuenta en minutos.</h1>
-        <p>Registra tus datos para consultar disponibilidad, elegir tu médico y organizar las citas de tu familia.</p>
+      <div class="sg-auth-portraits" aria-hidden="true">
+        <span class="sg-auth-portrait">
+          <img src="/assets/rediseno/doc-female-1.jpg" alt="" loading="lazy">
+        </span>
+        <span class="sg-auth-portrait sg-auth-portrait--featured">
+          <img src="/assets/rediseno/doc-female-2.jpg" alt="" loading="lazy">
+        </span>
+        <span class="sg-auth-portrait">
+          <img src="/assets/rediseno/doc-female-3.jpg" alt="" loading="lazy">
+        </span>
       </div>
+    </div>
 
-      <div class="auth-hero-photo-card" aria-hidden="true">
-        <img src="/assets/rediseno/clinic-bg.jpg" alt="" loading="lazy">
-      </div>
-
-      <div class="auth-aside__note">
-        <span>Urb. San Gregorio, Ate · Lun a Sáb 8:00 a. m. – 8:00 p. m.</span>
-      </div>
+    <div class="sg-auth-left__foot">
+      <span class="sg-auth-left__loc">San Gregorio, Ate · Diócesis de Chosica</span>
+      <a routerLink="/" class="sg-auth-back">← Volver al inicio</a>
     </div>
   </aside>
 
-  <div class="surface-card registration-card auth-studio-card">
-    <nav class="auth-mode-tabs" aria-label="Opciones de cuenta">
-      <a class="auth-mode-tab" routerLink="/login" [queryParams]="returnUrl ? { returnUrl: returnUrl } : null">Iniciar sesión</a>
-      <a class="auth-mode-tab is-active" routerLink="/registro" aria-current="page">Crear cuenta</a>
-      <a class="auth-mode-tab" routerLink="/recuperar">Recuperar clave</a>
-    </nav>
+  <div class="sg-auth-right">
+    <div class="sg-auth-card sg-auth-card--wide">
+      <nav class="sg-auth-tabs" aria-label="Opciones de cuenta">
+        <a class="sg-auth-tab" routerLink="/login" [queryParams]="returnUrl ? { returnUrl: returnUrl } : null">Iniciar sesión</a>
+        <a class="sg-auth-tab is-active" routerLink="/registro" aria-current="page">Crear cuenta</a>
+        <a class="sg-auth-tab" routerLink="/recuperar">Recuperar acceso</a>
+      </nav>
 
-    <div class="page-heading mb-4">
-      <p class="eyebrow mb-2">Registro de paciente</p>
-      <h2 class="h3">Datos personales</h2>
-      <p class="mb-0">Completa la información solicitada. Los campos con * son obligatorios.</p>
+      <div class="sg-auth-head sg-auth-head--compact">
+        <span class="sg-auth-head__eyebrow">Registro de paciente</span>
+        <h1 id="register-title">Crea tu cuenta</h1>
+        <p>Campos con * obligatorios (solo apellido materno es opcional).</p>
+      </div>
+
+      <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        <div class="sg-auth-grid-2 sg-auth-grid-2--compact mb-2">
+          <div>
+            <label class="form-label" for="name">Nombres *</label>
+            <input id="name" class="form-control form-control-sm" formControlName="nombre" autocomplete="given-name" maxlength="100"
+                   [attr.aria-invalid]="form.controls.nombre.touched && form.controls.nombre.invalid" aria-describedby="name-error">
+            <small id="name-error" class="invalid-feedback d-block" *ngIf="form.controls.nombre.touched && form.controls.nombre.invalid">Ingresa tus nombres.</small>
+          </div>
+          <div>
+            <label class="form-label" for="lastName">Apellido paterno *</label>
+            <input id="lastName" class="form-control form-control-sm" formControlName="apellidoPaterno" autocomplete="family-name" maxlength="100"
+                   [attr.aria-invalid]="form.controls.apellidoPaterno.touched && form.controls.apellidoPaterno.invalid" aria-describedby="lastName-error">
+            <small id="lastName-error" class="invalid-feedback d-block" *ngIf="form.controls.apellidoPaterno.touched && form.controls.apellidoPaterno.invalid">Ingresa tu apellido paterno.</small>
+          </div>
+          <div>
+            <label class="form-label" for="secondLastName">Apellido materno <small class="text-secondary fw-normal">(opc.)</small></label>
+            <input id="secondLastName" class="form-control form-control-sm" formControlName="apellidoMaterno" autocomplete="additional-name" maxlength="100">
+          </div>
+          <div>
+            <label class="form-label" for="dni">DNI (8 dígitos) *</label>
+            <div style="display:flex;align-items:stretch;gap:0.35rem;">
+              <input id="dni" class="form-control form-control-sm" type="text" formControlName="dni" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" autocomplete="off" placeholder="12345678"
+                     (input)="normalizeDigits('dni', 8, $event)"
+                     [attr.aria-invalid]="form.controls.dni.touched && form.controls.dni.invalid" aria-describedby="dni-error">
+              <button type="button" class="btn btn-outline-secondary btn-sm flex-shrink-0" [disabled]="reniecLoading" (click)="consultarDniReniec(true)">
+                {{ reniecLoading ? '…' : 'RENIEC' }}
+              </button>
+            </div>
+            <small id="dni-error" class="invalid-feedback d-block" *ngIf="form.controls.dni.touched && form.controls.dni.invalid">El DNI debe tener 8 dígitos.</small>
+            <small class="form-text text-primary d-block" *ngIf="reniecStatus">{{ reniecStatus }}</small>
+          </div>
+          <div>
+            <label class="form-label" for="birthDate">Fecha de nacimiento *</label>
+            <input id="birthDate" class="form-control form-control-sm" type="date" [max]="latestBirthDate" formControlName="fechaNacimiento"
+                   [attr.aria-invalid]="form.controls.fechaNacimiento.touched && form.controls.fechaNacimiento.invalid" aria-describedby="birthDate-error">
+            <small id="birthDate-error" class="invalid-feedback d-block" *ngIf="form.controls.fechaNacimiento.touched && form.controls.fechaNacimiento.invalid">Debe ser anterior a hoy.</small>
+          </div>
+          <div>
+            <label class="form-label" for="celular">Celular (9 dígitos) *</label>
+            <input id="celular" class="form-control form-control-sm" type="tel" formControlName="celular" inputmode="numeric" pattern="[0-9]{9}" minlength="9" maxlength="9" autocomplete="tel" placeholder="987654321"
+                   (input)="normalizeDigits('celular', 9, $event)"
+                   [attr.aria-invalid]="form.controls.celular.touched && form.controls.celular.invalid" aria-describedby="celular-error">
+            <small id="celular-error" class="invalid-feedback d-block" *ngIf="form.controls.celular.touched && form.controls.celular.invalid">Debe tener 9 dígitos.</small>
+          </div>
+          <div>
+            <label class="form-label" for="email">Correo electrónico *</label>
+            <input id="email" class="form-control form-control-sm" type="email" formControlName="correo" autocomplete="email" maxlength="254" placeholder="nombre@correo.com"
+                   [attr.aria-invalid]="form.controls.correo.touched && form.controls.correo.invalid" aria-describedby="email-error">
+            <small id="email-error" class="invalid-feedback d-block" *ngIf="form.controls.correo.touched && form.controls.correo.invalid">Ingresa un correo válido.</small>
+          </div>
+          <div>
+            <label class="form-label" for="newPassword">Contraseña (máx. 18) *</label>
+            <div style="display:flex;align-items:stretch;gap:0.35rem;">
+              <input id="newPassword" class="form-control form-control-sm" [type]="showPassword ? 'text' : 'password'" formControlName="clave" autocomplete="new-password" maxlength="18" placeholder="Tu contraseña"
+                     [attr.aria-invalid]="form.controls.clave.touched && form.controls.clave.invalid" aria-describedby="password-register-error">
+              <button type="button" class="btn btn-outline-secondary btn-sm flex-shrink-0" (click)="showPassword = !showPassword" [attr.aria-label]="showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'">
+                {{ showPassword ? 'Ocultar' : 'Ver' }}
+              </button>
+            </div>
+            <small id="password-register-error" class="invalid-feedback d-block" *ngIf="form.controls.clave.touched && form.controls.clave.invalid">Obligatoria, hasta 18 caracteres.</small>
+          </div>
+          <div style="grid-column: 1 / -1;">
+            <span class="form-label d-block">Género (personaliza tu avatar) *</span>
+            <div class="sg-gender-group" role="group" aria-label="Género">
+              <button type="button" class="sg-gender-opt" [class.is-active]="form.controls.genero.value === 'male'"
+                      [attr.aria-pressed]="form.controls.genero.value === 'male'" (click)="selectGender('male')">Masculino</button>
+              <button type="button" class="sg-gender-opt" [class.is-active]="form.controls.genero.value === 'female'"
+                      [attr.aria-pressed]="form.controls.genero.value === 'female'" (click)="selectGender('female')">Femenino</button>
+              <button type="button" class="sg-gender-opt" [class.is-active]="form.controls.genero.value === 'neutral'"
+                      [attr.aria-pressed]="form.controls.genero.value === 'neutral'" (click)="selectGender('neutral')">Prefiero no especificar</button>
+            </div>
+            <small class="invalid-feedback d-block" *ngIf="form.controls.genero.touched && form.controls.genero.invalid">Selecciona tu género para personalizar tu perfil.</small>
+          </div>
+        </div>
+
+        <button class="sg-auth-submit" type="submit" [disabled]="loading" [attr.aria-busy]="loading">
+          {{ loading ? 'Creando cuenta…' : '+ Crear cuenta' }}
+        </button>
+      </form>
+
+      <p class="sg-auth-prompt">
+        ¿Ya tienes cuenta?
+        <a routerLink="/login" [queryParams]="returnUrl ? { returnUrl: returnUrl } : null">Iniciar sesión</a>
+      </p>
     </div>
 
-    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
-      <div class="registration-fields">
-        <div>
-          <label class="form-label" for="name">Nombres *</label>
-          <input id="name" class="form-control" formControlName="nombre" autocomplete="given-name" maxlength="100"
-                 [attr.aria-invalid]="form.controls.nombre.touched && form.controls.nombre.invalid" aria-describedby="name-error">
-          <small id="name-error" class="invalid-feedback d-block" *ngIf="form.controls.nombre.touched && form.controls.nombre.invalid">Ingresa tus nombres.</small>
-        </div>
-        <div>
-          <label class="form-label" for="lastName">Apellido paterno *</label>
-          <input id="lastName" class="form-control" formControlName="apellidoPaterno" autocomplete="family-name" maxlength="100"
-                 [attr.aria-invalid]="form.controls.apellidoPaterno.touched && form.controls.apellidoPaterno.invalid" aria-describedby="lastName-error">
-          <small id="lastName-error" class="invalid-feedback d-block" *ngIf="form.controls.apellidoPaterno.touched && form.controls.apellidoPaterno.invalid">Ingresa tu apellido paterno.</small>
-        </div>
-        <div>
-          <label class="form-label" for="secondLastName">Apellido materno <span class="field-optional">(opcional)</span></label>
-          <input id="secondLastName" class="form-control" formControlName="apellidoMaterno" autocomplete="additional-name" maxlength="100">
-        </div>
-        <div>
-          <label class="form-label" for="dni">DNI *</label>
-          <input id="dni" class="form-control" type="text" formControlName="dni" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" autocomplete="off" placeholder="8 dígitos"
-                 (input)="normalizeDigits('dni', 8, $event)"
-                 [attr.aria-invalid]="form.controls.dni.touched && form.controls.dni.invalid" aria-describedby="dni-help dni-error">
-          <small id="dni-help" class="form-text">Escribe los ocho números, sin espacios.</small>
-          <small id="dni-error" class="invalid-feedback d-block" *ngIf="form.controls.dni.touched && form.controls.dni.invalid">El DNI debe tener 8 dígitos numéricos.</small>
-        </div>
-        <div>
-          <label class="form-label" for="birthDate">Fecha de nacimiento *</label>
-          <input id="birthDate" class="form-control" type="date" [max]="latestBirthDate" formControlName="fechaNacimiento"
-                 [attr.aria-invalid]="form.controls.fechaNacimiento.touched && form.controls.fechaNacimiento.invalid" aria-describedby="birthDate-error">
-          <small id="birthDate-error" class="invalid-feedback d-block" *ngIf="form.controls.fechaNacimiento.touched && form.controls.fechaNacimiento.invalid">La fecha de nacimiento debe ser anterior a hoy.</small>
-        </div>
-        <div>
-          <label class="form-label" for="email">Correo electrónico *</label>
-          <input id="email" class="form-control" type="email" formControlName="correo" autocomplete="email" maxlength="254"
-                 [attr.aria-invalid]="form.controls.correo.touched && form.controls.correo.invalid" aria-describedby="email-error">
-          <small id="email-error" class="invalid-feedback d-block" *ngIf="form.controls.correo.touched && form.controls.correo.invalid">Ingresa un correo válido.</small>
-        </div>
-        <div>
-          <label class="form-label" for="celular">Celular *</label>
-          <input id="celular" class="form-control" type="tel" formControlName="celular" inputmode="numeric" pattern="[0-9]{9}" minlength="9" maxlength="9" autocomplete="tel" placeholder="9 dígitos"
-                 (input)="normalizeDigits('celular', 9, $event)"
-                 [attr.aria-invalid]="form.controls.celular.touched && form.controls.celular.invalid" aria-describedby="celular-error">
-          <small id="celular-error" class="invalid-feedback d-block" *ngIf="form.controls.celular.touched && form.controls.celular.invalid">El celular debe tener 9 dígitos numéricos.</small>
-        </div>
-        <div class="registration-password">
-          <label class="form-label" for="newPassword">Contraseña *</label>
-          <input id="newPassword" class="form-control" type="password" formControlName="clave" autocomplete="new-password" maxlength="18"
-                 [attr.aria-invalid]="form.controls.clave.touched && form.controls.clave.invalid" aria-describedby="password-help password-register-error">
-          <small id="password-help" class="form-text">Hasta 18 caracteres.</small>
-          <small id="password-register-error" class="invalid-feedback d-block" *ngIf="form.controls.clave.touched && form.controls.clave.invalid">Ingresa una contraseña de hasta 18 caracteres.</small>
-        </div>
-      </div>
-      <div class="registration-actions">
-        <a class="link-primary fw-bold" routerLink="/login" [queryParams]="returnUrl ? { returnUrl: returnUrl } : null">Volver a iniciar sesión</a>
-        <button class="btn btn-primary px-4 auth-submit-btn" type="submit" [disabled]="loading" [attr.aria-busy]="loading">
-          {{ loading ? 'Creando cuenta…' : 'Crear cuenta' }}
-        </button>
-      </div>
-    </form>
+    <p class="sg-auth-caption">Policlínico Infantil Nuestra Señora del Sagrado Corazón</p>
   </div>
 </section>

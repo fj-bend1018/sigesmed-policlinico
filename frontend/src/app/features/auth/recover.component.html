@@ -1,67 +1,84 @@
-<section class="account-layout auth-glass-stage" aria-labelledby="recover-title">
-  <aside class="account-aside account-aside--glass">
-    <div class="auth-brand-inner">
-      <a routerLink="/" class="auth-back-home-link">
-        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>
-        Volver al inicio
-      </a>
+<section class="sg-auth-split" aria-labelledby="recover-title">
+  <aside class="sg-auth-left">
+    <a routerLink="/" class="sg-auth-brand" aria-label="Volver al inicio del Policlínico Infantil Nuestra Señora del Sagrado Corazón">
+      <span class="sg-auth-brand__logo">
+        <img src="/assets/LogoEmpresa.png" alt="Logo Policlínico Infantil Nuestra Señora del Sagrado Corazón">
+      </span>
+      <span class="sg-auth-brand__copy">
+        <strong>Policlínico Infantil</strong>
+        <span>Nuestra Señora del Sagrado Corazón</span>
+      </span>
+    </a>
 
-      <div class="auth-aside__brand-row">
-        <span class="auth-logo-frame"><img class="brand-logo" src="assets/LogoEmpresa.png" alt="Logo del Policlínico Infantil Nuestra Señora del Sagrado Corazón"></span>
-        <div class="auth-aside__brand-text">
-          <strong>Policlínico Infantil Nuestra Señora del Sagrado Corazón</strong>
-          <span>Diócesis de Chosica · SIGESMED</span>
-        </div>
+    <div class="sg-auth-center">
+      <p class="sg-auth-eyebrow">SIGESMED · Policlínico Infantil</p>
+      <h2>Tu salud y la de tu familia, siempre cerca.</h2>
+      <p>Te guiaremos para restablecer tu contraseña de manera segura mediante tu correo registrado.</p>
+
+      <div class="sg-auth-pillars" aria-hidden="true">
+        <span class="sg-auth-pillar"><span></span>Recuperación segura</span>
+        <span class="sg-auth-pillar"><span></span>Ticket PDF + QR</span>
+        <span class="sg-auth-pillar"><span></span>Soporte en sede</span>
       </div>
 
-      <div class="auth-brand-copy">
-        <span class="auth-gold-pill">Recuperación de Acceso</span>
-        <h1>Recupera el acceso a tu cuenta.</h1>
-        <p>Te guiaremos para restablecer tu contraseña de manera segura mediante tu correo registrado.</p>
+      <div class="sg-auth-portraits" aria-hidden="true">
+        <span class="sg-auth-portrait">
+          <img src="/assets/rediseno/doc-female-1.jpg" alt="" loading="lazy">
+        </span>
+        <span class="sg-auth-portrait sg-auth-portrait--featured">
+          <img src="/assets/rediseno/doc-female-2.jpg" alt="" loading="lazy">
+        </span>
+        <span class="sg-auth-portrait">
+          <img src="/assets/rediseno/doc-female-3.jpg" alt="" loading="lazy">
+        </span>
       </div>
+    </div>
 
-      <div class="auth-hero-photo-card" aria-hidden="true">
-        <img src="/assets/rediseno/hero-slide-2.jpg" alt="" loading="lazy">
-      </div>
-
-      <div class="auth-aside__note">
-        <span>Urb. San Gregorio, Ate · Lun a Sáb 8:00 a. m. – 8:00 p. m.</span>
-      </div>
+    <div class="sg-auth-left__foot">
+      <span class="sg-auth-left__loc">San Gregorio, Ate · Diócesis de Chosica</span>
+      <a routerLink="/" class="sg-auth-back">← Volver al inicio</a>
     </div>
   </aside>
 
-  <div class="surface-card account-card auth-studio-card">
-    <nav class="auth-mode-tabs" aria-label="Opciones de cuenta">
-      <a class="auth-mode-tab" routerLink="/login">Iniciar sesión</a>
-      <a class="auth-mode-tab" routerLink="/registro">Crear cuenta</a>
-      <a class="auth-mode-tab is-active" routerLink="/recuperar" aria-current="page">Recuperar clave</a>
-    </nav>
+  <div class="sg-auth-right">
+    <div class="sg-auth-card">
+      <nav class="sg-auth-tabs" aria-label="Opciones de cuenta">
+        <a class="sg-auth-tab" routerLink="/login">Iniciar sesión</a>
+        <a class="sg-auth-tab" routerLink="/registro">Crear cuenta</a>
+        <a class="sg-auth-tab is-active" routerLink="/recuperar" aria-current="page">Recuperar acceso</a>
+      </nav>
 
-    <div class="page-heading mb-4">
-      <p class="eyebrow mb-2">Un paso a la vez</p>
-      <h2 id="recover-title">Restablece tu contraseña</h2>
-      <p>Ingresa el correo asociado a tu cuenta para recibir un enlace de recuperación.</p>
-    </div>
-
-    <div class="alert alert-success" *ngIf="submitted" role="status" aria-live="polite">
-      Si la cuenta existe, se enviarán instrucciones de recuperación.
-    </div>
-
-    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
-      <div class="mb-4">
-        <label class="form-label" for="recoveryEmail">Correo electrónico</label>
-        <input id="recoveryEmail" class="form-control" type="email" formControlName="correo"
-               autocomplete="email" maxlength="254" placeholder="nombre@correo.com"
-               [attr.aria-invalid]="form.controls.correo.touched && form.controls.correo.invalid"
-               aria-describedby="recovery-help recovery-error">
-        <small id="recovery-help" class="form-text">Usa el correo registrado en tu cuenta.</small>
-        <small id="recovery-error" class="invalid-feedback d-block" *ngIf="form.controls.correo.touched && form.controls.correo.invalid">Ingresa un correo válido de hasta 254 caracteres.</small>
+      <div class="sg-auth-head">
+        <span class="sg-auth-head__eyebrow">Un paso a la vez</span>
+        <h1 id="recover-title">Recupera tu contraseña</h1>
+        <p>Ingresa el correo asociado a tu cuenta para recibir instrucciones de recuperación.</p>
       </div>
-      <button class="btn btn-primary w-100 py-2 auth-submit-btn" type="submit" [disabled]="loading" [attr.aria-busy]="loading">
-        {{ loading ? 'Enviando instrucciones…' : 'Enviar instrucciones' }}
-      </button>
-    </form>
 
-    <div class="account-card__footer"><a class="link-primary fw-bold" routerLink="/login">Volver al inicio de sesión</a></div>
+      <div class="alert alert-success mb-3" *ngIf="submitted" role="status" aria-live="polite">
+        Si la cuenta existe, se enviarán instrucciones de recuperación.
+      </div>
+
+      <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        <div class="mb-3">
+          <label class="form-label fw-semibold" for="recoveryEmail">Correo electrónico</label>
+          <input id="recoveryEmail" class="form-control" type="email" formControlName="correo"
+                 autocomplete="email" maxlength="254" placeholder="nombre@correo.com"
+                 [attr.aria-invalid]="form.controls.correo.touched && form.controls.correo.invalid"
+                 aria-describedby="recovery-help recovery-error">
+          <small id="recovery-help" class="form-text">Usa el correo registrado en tu cuenta.</small>
+          <small id="recovery-error" class="invalid-feedback d-block" *ngIf="form.controls.correo.touched && form.controls.correo.invalid">Ingresa un correo válido de hasta 254 caracteres.</small>
+        </div>
+
+        <button class="sg-auth-submit" type="submit" [disabled]="loading" [attr.aria-busy]="loading">
+          {{ loading ? 'Enviando instrucciones…' : 'Enviar instrucciones' }}
+        </button>
+      </form>
+
+      <p class="sg-auth-prompt">
+        <a routerLink="/login">Volver al inicio de sesión</a>
+      </p>
+    </div>
+
+    <p class="sg-auth-caption">Policlínico Infantil Nuestra Señora del Sagrado Corazón</p>
   </div>
 </section>

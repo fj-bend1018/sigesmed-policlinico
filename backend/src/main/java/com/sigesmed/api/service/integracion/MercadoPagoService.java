@@ -1,0 +1,201 @@
+package com.sigesmed.api.service.integracion;
+
+import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.sigesmed.api.domain.entity.Cita;
+import com.sigesmed.api.domain.entity.Pago;
+import com.sigesmed.api.domain.entity.PagoTransaccion;
+import com.sigesmed.api.domain.enums.EstadoPago;
+import com.sigesmed.api.repository.CitaRepository;
+import com.sigesmed.api.repository.PagoRepository;
+import com.sigesmed.api.repository.PagoTransaccionRepository;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.server.ResponseStatusException;
+
+@Service
+public class MercadoPagoService {
+    public record PreferenciaResult(boolean configurado, String preferenceId, String initPoint, String sandboxInitPoint, String mensaje) { }
+    public record VerificacionResult(String estado, String paymentId, Long citaId, String detalle) { }
+
+    private final String accessToken;
+    private final String webhookSecret;
+    private final String frontendOrigin;
+    private final CitaRepository citaRepository;
+    private final PagoRepository pagoRepository;
+    private final PagoTransaccionRepository transaccionRepository;
+    private final RestClient restClient;
+
+    public MercadoPagoService(
+            @Value("${sigesmed.mercadopago.access-token:}") String accessToken,
+            @Value("${sigesmed.mercadopago.webhook-secret:}") String webhookSecret,
+            @Value("${sigesmed.frontend-origin:http://localhost:4200}") String frontendOrigin,
+            CitaRepository citaRepository,
+            PagoRepository pagoRepository,
+            PagoTransaccionRepository transaccionRepository) {
+        this.accessToken = accessToken == null ? "" : accessToken.trim();
+        this.webhookSecret = webhookSecret == null ? "" : webhookSecret.trim();
+        this.frontendOrigin = frontendOrigin;
+        this.citaRepository = citaRepository;
+        this.pagoRepository = pagoRepository;
+        this.transaccionRepository = transaccionRepository;
+        SimpleClientHttpRequestFactory rf = new SimpleClientHttpRequestFactory();
+        rf.setConnectTimeout(4500);
+        rf.setReadTimeout(7000);
+        this.restClient = RestClient.builder().requestFactory(rf).build();
+    }
+
+    public boolean isConfigurado() {
+        return !accessToken.isBlank();
+    }
+
+    @Transactional
+    public PreferenciaResult crearPreferenciaParaUsuario(Long citaId, BigDecimal monto, Long usuarioId) {
+        Cita cita = citaRepository.findById(citaId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cita no encontrada."));
+        if (usuarioId == null || !cita.getPaciente().getUsuario().getId().equals(usuarioId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Solo el titular puede iniciar el pago.");
+        }
+        return crearPreferenciaConCita(cita, monto);
+    }
+
+    @Transactional
+    public PreferenciaResult crearPreferencia(Long citaId, BigDecimal monto) {
+        Cita cita = citaRepository.findById(citaId)
+                .orElseThrow(() -> new IllegalArgumentException("Cita no encontrada."));
+        return crearPreferenciaConCita(cita, monto);
+    }
+
+    private PreferenciaResult crearPreferenciaConCita(Cita cita, BigDecimal monto) {
+        BigDecimal importe = monto != null && monto.compareTo(BigDecimal.ZERO) > 0
+                ? monto : new BigDecimal("40.00");
+        String titulo = cita.getServicioComplementario() != null
+                ? cita.getServicioComplementario().getNombre()
+                : (cita.getEspecialidad() != null ? "Consulta " + cita.getEspecialidad().getNombre() : "Cita médica SIGESMED");
+
+        if (!isConfigurado()) {
+            transaccionRepository.save(new PagoTransaccion(cita, "MERCADOPAGO_SANDBOX", null, null,
+                    "PENDIENTE", importe, "Mercado Pago Sandbox pendiente de SIGESMED_MP_ACCESS_TOKEN en .env"));
+            return new PreferenciaResult(false, "", "", "",
+                    "Mercado Pago no configurado (define SIGESMED_MP_ACCESS_TOKEN en .env para generar checkout real).");
+        }
+
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("items", List.of(Map.of(
+                "title", titulo + " · Cita #" + cita.getId(),
+                "quantity", 1,
+                "currency_id", "PEN",
+                "unit_price", importe
+        )));
+        body.put("external_reference", String.valueOf(cita.getId()));
+        body.put("back_urls", Map.of(
+                "success", frontendOrigin + "/citas/" + cita.getId() + "/pago?mp=success",
+                "pending", frontendOrigin + "/citas/" + cita.getId() + "/pago?mp=pending",
+                "failure", frontendOrigin + "/citas/" + cita.getId() + "/pago?mp=failure"
+        ));
+        if (frontendOrigin != null && frontendOrigin.trim().toLowerCase().startsWith("https://")) {
+            body.put("auto_return", "approved");
+        }
+        try {
+            JsonNode res = restClient.post()
+                    .uri("https://api.mercadopago.com/checkout/preferences")
+                    .header("Authorization", "Bearer " + accessToken)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(body)
+                    .retrieve()
+                    .body(JsonNode.class);
+            String prefId = res != null ? res.path("id").asText("") : "";
+            String initPoint = res != null ? res.path("init_point").asText("") : "";
+            String sandboxPoint = res != null ? res.path("sandbox_init_point").asText("") : "";
+            transaccionRepository.save(new PagoTransaccion(cita, "MERCADOPAGO_SANDBOX", null, prefId,
+                    "PENDIENTE", importe, "Preferencia creada en Mercado Pago Sandbox"));
+            return new PreferenciaResult(true, prefId, initPoint, sandboxPoint, "Preferencia creada.");
+        } catch (Exception ex) {
+            transaccionRepository.save(new PagoTransaccion(cita, "MERCADOPAGO_SANDBOX", null, null,
+                    "PENDIENTE", importe, "Mercado Pago no respondió al generar preferencia; puedes usar simulación local."));
+            return new PreferenciaResult(false, "", "", "",
+                    "No se pudo conectar con Mercado Pago en este momento. Puedes usar los métodos demostrativos abajo.");
+        }
+    }
+
+    public boolean validarFirmaWebhook(String xSignature, String xRequestId, String dataId) {
+        if (webhookSecret.isBlank()) return true; // Si no hay secreto configurado en dev, se valida consultando la API.
+        if (xSignature == null || xRequestId == null || dataId == null) return false;
+        String ts = "";
+        String v1 = "";
+        for (String part : xSignature.split(",")) {
+            String[] kv = part.trim().split("=", 2);
+            if (kv.length == 2) {
+                if ("ts".equals(kv[0].trim())) ts = kv[1].trim();
+                if ("v1".equals(kv[0].trim())) v1 = kv[1].trim();
+            }
+        }
+        if (ts.isBlank() || v1.isBlank()) return false;
+        try {
+            String manifest = "id:" + dataId + ";request-id:" + xRequestId + ";ts:" + ts + ";";
+            Mac mac = Mac.getInstance("HmacSHA256");
+            mac.init(new SecretKeySpec(webhookSecret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+            byte[] raw = mac.doFinal(manifest.getBytes(StandardCharsets.UTF_8));
+            StringBuilder hex = new StringBuilder();
+            for (byte b : raw) hex.append(String.format("%02x", b));
+            return MessageDigest.isEqual(hex.toString().getBytes(StandardCharsets.UTF_8),
+                    v1.getBytes(StandardCharsets.UTF_8));
+        } catch (Exception ex) {
+            return false;
+        }
+    }
+
+    @Transactional
+    public VerificacionResult verificarYRegistrarPago(String paymentId) {
+        if (!isConfigurado() || paymentId == null || paymentId.isBlank()) {
+            return new VerificacionResult("PENDIENTE", paymentId, null, "Integración no configurada o paymentId vacío.");
+        }
+        if (transaccionRepository.findByExternalId(paymentId).isPresent()) {
+            PagoTransaccion existing = transaccionRepository.findByExternalId(paymentId).get();
+            return new VerificacionResult(existing.getEstado(), paymentId, existing.getCita().getId(), existing.getDetalle());
+        }
+        JsonNode pay = restClient.get()
+                .uri("https://api.mercadopago.com/v1/payments/{id}", paymentId)
+                .header("Authorization", "Bearer " + accessToken)
+                .retrieve()
+                .body(JsonNode.class);
+        if (pay == null) {
+            return new VerificacionResult("PENDIENTE", paymentId, null, "Sin respuesta del proveedor.");
+        }
+        String status = pay.path("status").asText("pending");
+        String extRef = pay.path("external_reference").asText("");
+        BigDecimal amount = pay.path("transaction_amount").decimalValue();
+        Long citaId = extRef.matches("^[0-9]+$") ? Long.parseLong(extRef) : null;
+        String mapped = "approved".equalsIgnoreCase(status) ? "APROBADO"
+                : ("rejected".equalsIgnoreCase(status) || "cancelled".equalsIgnoreCase(status) ? "RECHAZADO" : "PENDIENTE");
+
+        if (citaId != null) {
+            Cita cita = citaRepository.findById(citaId).orElse(null);
+            if (cita != null) {
+                PagoTransaccion tx = new PagoTransaccion(cita, "MERCADOPAGO_SANDBOX", paymentId, null,
+                        mapped, amount, "Estado MP: " + status);
+                transaccionRepository.save(tx);
+                if ("APROBADO".equals(mapped) && cita.getPago() == null) {
+                    Pago pago = pagoRepository.save(new Pago("MERCADOPAGO", amount, EstadoPago.PAGADO,
+                            cita.getPaciente().getUsuario()));
+                    cita.confirmarConPago(pago);
+                    citaRepository.save(cita);
+                }
+            }
+        }
+        return new VerificacionResult(mapped, paymentId, citaId, "Estado proveedor: " + status);
+    }
+}

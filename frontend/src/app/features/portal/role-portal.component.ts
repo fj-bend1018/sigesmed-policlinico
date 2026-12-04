@@ -1,23 +1,28 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit } from '@angular/core';
+import { Component, HostListener, OnInit, Optional } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { Appointment, AppointmentApiService, AvailableSlot, ComplementaryService, Specialty } from '../../core/appointments/appointment-api.service';
+import { DniLookupResult, FeriadoPeru, IntegracionesApiService, MedicamentoItem, RxNormMatch, TransaccionPago } from '../../core/integrations/integraciones-api.service';
 import { AccountProfile, DoctorRecord, PaymentReceipt, ReceptionistRecord, ScheduleRecord, WorkspaceApiService } from '../../core/workspaces/workspace-api.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { UserRole } from '../../core/auth/auth.models';
 import { DNI_PATTERN, hasValidEmail, hasValidOptionalLength, hasValidOptionalPeruMobile, isValidIsoDate } from '../../core/forms/field-rules';
 import { doctorAvatarUrl } from '../../core/utils/doctor-avatar';
+import { PortalNotification, loadReadNotificationIds, persistReadNotificationIds } from '../../core/utils/notifications';
+import { ClinicMapComponent } from '../../shared/clinic-map/clinic-map.component';
 
-type PortalSection = 'appointments' | 'edit' | 'history' | 'profile' | 'doctors' | 'schedules' | 'receptionists'
+type PortalSection = 'appointments' | 'edit' | 'history' | 'profile' | 'payments'
+  | 'overview' | 'specialties' | 'pharmacy' | 'reports' | 'integrations' | 'settings'
+  | 'doctors' | 'schedules' | 'receptionists'
   | 'doctorForm' | 'doctorEditForm' | 'scheduleForm' | 'scheduleEditForm' | 'receptionistForm' | 'receptionistEditForm';
 interface PortalNavigationItem { key: PortalSection; label: string; icon: string; link: string; }
 
 @Component({
   standalone: true,
   selector: 'app-role-portal',
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink, ClinicMapComponent],
   templateUrl: './role-portal.component.html',
   styleUrl: './role-portal.component.scss'
 })
@@ -26,6 +31,15 @@ export class RolePortalComponent implements OnInit {
   readonly weekdays = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
   readonly activeSection: PortalSection;
   readonly recordId: number;
+  readonly todayDate = new Date();
+  mobileMenuOpen = false;
+  notifOpen = false;
+  doctorPage = 1;
+  readonly doctorPageSize = 8;
+  scheduleSearch = '';
+  scheduleStatusFilter = '';
+  schedulePage = 1;
+  readonly schedulePageSize = 10;
   appointments: Appointment[] = [];
   appointment: Appointment | null = null;
   paymentTarget: Appointment | null = null;
@@ -89,29 +103,303 @@ export class RolePortalComponent implements OnInit {
   doctorSearch = '';
   doctorSpecialtyFilter = '';
 
+  reniecDniQuery = '';
+  reniecResultado: DniLookupResult | null = null;
+  transacciones: TransaccionPago[] = [];
+  feriadosPeru: FeriadoPeru[] = [];
+  medicamentos: MedicamentoItem[] = [];
+  recetasRecientes: Array<{ id: number; paciente: string; doctor: string; estado: string; fecha: string }> = [];
+  medForm: MedicamentoItem = { codigo: '', rxcui: '', nombre: '', presentacion: 'Tableta', stock: 20, precio: 1.5 };
+  rxQuery = '';
+  rxMatches: RxNormMatch[] = [];
+  rxSearching = false;
+  private rxDebounceTimer: ReturnType<typeof setTimeout> | null = null;
+  private rxSearchSeq = 0;
+  reporteFiltro = { desde: '', hasta: '' };
+  reporteResumen: { total: number; atendidas: number; ausencias: number; servicios: number } | null = null;
+  integracionesEstado: Array<{ nombre: string; categoria: string; activo: boolean; detalle: string }> = [];
+  appointmentsLoaded = false;
+  private readNotifIds = new Set<string>();
+  private readonly notifScopeKey: string;
+
   constructor(private readonly auth: AuthService, route: ActivatedRoute, private readonly api: WorkspaceApiService,
-      private readonly appointmentApi: AppointmentApiService, private readonly router: Router) {
-    this.role = auth.currentSession()?.rol ?? 'RECEPCIONISTA';
+      private readonly appointmentApi: AppointmentApiService, private readonly router: Router,
+      @Optional() private readonly integracionesApi: IntegracionesApiService) {
+    const session = auth.currentSession() as ({ rol?: UserRole; dni?: string; identifier?: string } | null);
+    this.role = session?.rol ?? 'RECEPCIONISTA';
     this.activeSection = (route.snapshot.data['section'] as PortalSection | undefined)
       ?? (this.role === 'ADMINISTRADOR' ? 'doctors' : 'appointments');
     this.recordId = Number(route.snapshot.paramMap.get('id'));
+    this.notifScopeKey = `${this.role.toLowerCase()}_${session?.dni ?? session?.identifier ?? 'staff'}`;
+    this.readNotifIds = loadReadNotificationIds(this.notifScopeKey);
   }
 
   ngOnInit(): void {
     switch (this.activeSection) {
       case 'appointments': case 'history': this.loadAppointments(); break;
+      case 'payments': this.loadPayments(); break;
       case 'profile': this.loadProfile(); break;
       case 'edit': this.loadAppointment(); break;
       case 'doctors': this.loadDoctors(); break;
       case 'doctorForm': this.loadDoctorForm(false); break;
       case 'doctorEditForm': this.loadDoctorForm(true); break;
-      case 'schedules': this.loadSchedules(); break;
+      case 'schedules':
+        this.loadSchedules();
+        if (this.integracionesApi) {
+          this.integracionesApi.feriados(new Date().getFullYear()).subscribe({ next: f => (this.feriadosPeru = f), error: () => {} });
+        }
+        break;
       case 'scheduleForm': this.loadScheduleForm(false); break;
       case 'scheduleEditForm': this.loadScheduleForm(true); break;
       case 'receptionists': this.loadReceptionists(); break;
       case 'receptionistForm': this.loadReceptionistForm(false); break;
       case 'receptionistEditForm': this.loadReceptionistForm(true); break;
+      case 'overview': this.loadOverview(); break;
+      case 'specialties': this.loadSpecialtiesOverview(); break;
+      case 'pharmacy': this.loadPharmacy(); break;
+      case 'reports': this.cargarResumenReportes(); break;
+      case 'integrations': this.loadIntegrations(); break;
+      case 'settings': this.loading = false; break;
     }
+  }
+
+  private loadOverview(): void {
+    this.loading = true;
+    forkJoin({
+      doctors: this.api.doctors(),
+      schedules: this.api.schedules(),
+      receptionists: this.api.receptionists(),
+      specialties: this.appointmentApi.specialties()
+    }).subscribe({
+      next: ({ doctors, schedules, receptionists, specialties }) => {
+        this.doctors = doctors;
+        this.schedules = schedules;
+        this.receptionists = receptionists;
+        this.specialties = specialties;
+        this.recomputeDoctorAnalytics();
+        this.recomputeScheduleAnalytics();
+        this.loading = false;
+      },
+      error: () => { this.loading = false; }
+    });
+  }
+
+  private loadSpecialtiesOverview(): void {
+    this.loading = true;
+    forkJoin({
+      specialties: this.appointmentApi.specialties(),
+      services: this.appointmentApi.complementaryServices(),
+      doctors: this.api.doctors()
+    }).subscribe({
+      next: ({ specialties, services, doctors }) => {
+        this.specialties = specialties;
+        this.complementaryServices = services;
+        this.doctors = doctors;
+        this.loading = false;
+      },
+      error: () => { this.loading = false; }
+    });
+  }
+
+  doctorsForSpecialty(specName: string): number {
+    return this.doctors.filter(d => d.estado === 'ACTIVO' && d.especialidades.includes(specName)).length;
+  }
+
+  shortSpecialtyLabel(label: string): string {
+    const map: Record<string, string> = {
+      'Otorrinolaringología': 'ORL',
+      'Odontología pediátrica': 'Odontol.',
+      'Psicología infantil': 'Psicología',
+      'Pediatría general': 'Pediatría',
+      'Medicina familiar': 'Medicina',
+      'Nutrición': 'Nutrición'
+    };
+    if (map[label]) return map[label];
+    const firstWord = (label || '').trim().split(/\s+/)[0] || '';
+    return firstWord.length > 10 ? `${firstWord.slice(0, 9)}.` : firstWord;
+  }
+
+  consultarDniReniec(dni: string, fillReceptionistForm = false): void {
+    if (!this.integracionesApi) return;
+    const clean = (dni ?? '').replace(/\D/g, '').slice(0, 8);
+    if (clean.length !== 8) {
+      this.errorMessage = 'El DNI debe tener 8 dígitos numéricos para consultar RENIEC.';
+      return;
+    }
+    this.errorMessage = '';
+    this.integracionesApi.consultarDni(clean).subscribe({
+      next: res => {
+        this.reniecResultado = res;
+        if (fillReceptionistForm && res.nombres) {
+          this.receptionistForm.nombre = res.nombres;
+          this.receptionistForm.apellidoPaterno = res.apellidoPaterno;
+          this.receptionistForm.apellidoMaterno = res.apellidoMaterno;
+        }
+      },
+      error: () => { this.errorMessage = 'No se pudo consultar RENIEC.'; }
+    });
+  }
+
+  loadPayments(): void {
+    if (!this.integracionesApi) return;
+    this.loading = true;
+    this.integracionesApi.listarTransacciones().subscribe({
+      next: tx => { this.transacciones = tx; this.loading = false; },
+      error: () => { this.loading = false; }
+    });
+  }
+
+  verificarTransaccionMp(externalId: string): void {
+    if (!this.integracionesApi || !externalId) return;
+    this.integracionesApi.verificarPagoMp(externalId).subscribe({
+      next: res => {
+        this.successMessage = `Mercado Pago (${res.paymentId}): ${res.estado}`;
+        this.loadPayments();
+      }
+    });
+  }
+
+  descargarTicketPdf(citaId: number): void {
+    if (!this.integracionesApi) return;
+    this.integracionesApi.descargarTicketPdf(citaId).subscribe({
+      next: blob => {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `ticket-cita-${citaId}.pdf`;
+        a.click();
+        URL.revokeObjectURL(url);
+      }
+    });
+  }
+
+  loadPharmacy(): void {
+    if (!this.integracionesApi) return;
+    this.loading = true;
+    forkJoin({
+      meds: this.integracionesApi.listarMedicamentosAdmin(),
+      recetas: this.integracionesApi.recetasRecientesAdmin()
+    }).subscribe({
+      next: ({ meds, recetas }) => {
+        this.medicamentos = meds;
+        this.recetasRecientes = recetas;
+        this.loading = false;
+      },
+      error: () => { this.loading = false; }
+    });
+  }
+
+  onRxQueryAdminChange(value: string): void {
+    this.rxQuery = value;
+    if (this.rxDebounceTimer) {
+      clearTimeout(this.rxDebounceTimer);
+      this.rxDebounceTimer = null;
+    }
+    if (value.trim().length < 2) {
+      this.rxSearchSeq++;
+      this.rxMatches = [];
+      this.rxSearching = false;
+      return;
+    }
+    this.rxSearching = true;
+    this.rxDebounceTimer = setTimeout(() => {
+      this.rxDebounceTimer = null;
+      this.buscarRxNormAdmin();
+    }, 300);
+  }
+
+  buscarRxNormAdmin(): void {
+    const query = this.rxQuery.trim();
+    if (!this.integracionesApi || query.length < 2) {
+      this.rxMatches = [];
+      this.rxSearching = false;
+      return;
+    }
+    const seq = ++this.rxSearchSeq;
+    this.rxSearching = true;
+    this.integracionesApi.buscarRxNorm(query).subscribe({
+      next: m => {
+        if (seq !== this.rxSearchSeq || this.rxQuery.trim().length < 2) return;
+        this.rxMatches = m;
+        this.rxSearching = false;
+      },
+      error: () => {
+        if (seq !== this.rxSearchSeq) return;
+        this.rxMatches = [];
+        this.rxSearching = false;
+      }
+    });
+  }
+
+  limpiarBusquedaRxAdmin(): void {
+    if (this.rxDebounceTimer) {
+      clearTimeout(this.rxDebounceTimer);
+      this.rxDebounceTimer = null;
+    }
+    this.rxSearchSeq++;
+    this.rxQuery = '';
+    this.rxMatches = [];
+    this.rxSearching = false;
+  }
+
+  seleccionarRxNormAdmin(m: RxNormMatch): void {
+    this.medForm.nombre = m.nombre;
+    this.medForm.rxcui = m.rxcui;
+    if (!this.medForm.codigo) this.medForm.codigo = `RX-${m.rxcui}`;
+    this.limpiarBusquedaRxAdmin();
+  }
+
+  crearMedicamentoAdmin(): void {
+    if (!this.integracionesApi || this.saving) return;
+    this.saving = true;
+    this.integracionesApi.crearMedicamentoAdmin(this.medForm).subscribe({
+      next: () => {
+        this.saving = false;
+        this.medForm = { codigo: '', rxcui: '', nombre: '', presentacion: 'Tableta', stock: 20, precio: 1.5 };
+        this.successMessage = 'Medicamento registrado en farmacia.';
+        this.loadPharmacy();
+      },
+      error: () => { this.saving = false; this.errorMessage = 'No se pudo guardar el medicamento.'; }
+    });
+  }
+
+  reponerStockAdmin(med: MedicamentoItem, delta = 10): void {
+    if (!this.integracionesApi || !med.id) return;
+    this.integracionesApi.actualizarMedicamentoAdmin(med.id, { stock: (med.stock || 0) + delta }).subscribe({
+      next: () => this.loadPharmacy()
+    });
+  }
+
+  cargarResumenReportes(): void {
+    if (!this.integracionesApi) return;
+    this.loading = true;
+    this.integracionesApi.resumenReportesAdmin(this.reporteFiltro.desde, this.reporteFiltro.hasta).subscribe({
+      next: r => { this.reporteResumen = r; this.loading = false; },
+      error: () => { this.loading = false; }
+    });
+  }
+
+  descargarExcelReportes(): void {
+    if (!this.integracionesApi) return;
+    this.integracionesApi.descargarReporteExcel(this.reporteFiltro.desde, this.reporteFiltro.hasta).subscribe({
+      next: blob => {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'reporte-citas-sigesmed.xlsx';
+        a.click();
+        URL.revokeObjectURL(url);
+      }
+    });
+  }
+
+  loadIntegrations(): void {
+    if (!this.integracionesApi) return;
+    this.loading = true;
+    this.integracionesApi.estadoIntegracionesAdmin().subscribe({
+      next: list => { this.integracionesEstado = list; this.loading = false; },
+      error: () => { this.loading = false; }
+    });
   }
 
   get isAdmin(): boolean { return this.role === 'ADMINISTRADOR'; }
@@ -140,6 +428,141 @@ export class RolePortalComponent implements OnInit {
     const set = new Set<string>();
     this.doctors.forEach(d => d.especialidades.forEach(s => set.add(s)));
     return Array.from(set).sort((a, b) => a.localeCompare(b, 'es'));
+  }
+
+  get doctorTotalPages(): number {
+    return Math.max(1, Math.ceil(this.filteredDoctors.length / this.doctorPageSize));
+  }
+
+  get pagedDoctors(): DoctorRecord[] {
+    const safe = Math.min(this.doctorPage, this.doctorTotalPages);
+    const start = (safe - 1) * this.doctorPageSize;
+    return this.filteredDoctors.slice(start, start + this.doctorPageSize);
+  }
+
+  setDoctorPage(page: number): void {
+    if (page >= 1 && page <= this.doctorTotalPages) this.doctorPage = page;
+  }
+
+  get filteredSchedules(): ScheduleRecord[] {
+    const q = this.scheduleSearch.trim().toLowerCase();
+    return this.schedules.filter(s => {
+      const target = `${s.doctor ?? ''} ${s.servicio ?? ''} ${s.fecha}`.toLowerCase();
+      const matchesQ = !q || target.includes(q);
+      const matchesStatus = !this.scheduleStatusFilter
+        || (this.scheduleStatusFilter === 'DISPONIBLE' && s.disponible)
+        || (this.scheduleStatusFilter === 'RESERVADO' && !s.disponible);
+      return matchesQ && matchesStatus;
+    });
+  }
+
+  get scheduleTotalPages(): number {
+    return Math.max(1, Math.ceil(this.filteredSchedules.length / this.schedulePageSize));
+  }
+
+  get pagedSchedules(): ScheduleRecord[] {
+    const safe = Math.min(this.schedulePage, this.scheduleTotalPages);
+    const start = (safe - 1) * this.schedulePageSize;
+    return this.filteredSchedules.slice(start, start + this.schedulePageSize);
+  }
+
+  setSchedulePage(page: number): void {
+    if (page >= 1 && page <= this.scheduleTotalPages) this.schedulePage = page;
+  }
+
+  get lowStockCount(): number {
+    return this.medicamentos.filter(m => (m.stock || 0) <= 15).length;
+  }
+
+  get totalStockUnits(): number {
+    return this.medicamentos.reduce((sum, m) => sum + (m.stock || 0), 0);
+  }
+
+  get notifications(): PortalNotification[] {
+    if (this.isAdmin) {
+      return [
+        {
+          id: 'admin-team',
+          title: `Equipo clínico: ${this.activeDoctors.length} médicos activos`,
+          detail: `${this.scheduleStats.available} horarios disponibles publicados.`,
+          link: '/administrador/horarios',
+          tone: 'emerald'
+        },
+        {
+          id: this.lowStockCount > 0 ? `admin-low-stock-${this.lowStockCount}` : 'admin-stock-ok',
+          title: this.lowStockCount > 0 ? `${this.lowStockCount} medicamento(s) con stock bajo` : 'Inventario de farmacia estable',
+          detail: 'Revisa reposición y catálogo RxNorm en Farmacia.',
+          link: '/administrador/farmacia',
+          tone: this.lowStockCount > 0 ? 'gold' : 'emerald'
+        },
+        {
+          id: 'admin-integrations',
+          title: 'Panel de integraciones y APIs',
+          detail: 'Consulta el estado en vivo de RENIEC, Mercado Pago, Google Maps y Gemini.',
+          link: '/administrador/integraciones',
+          tone: 'emerald'
+        }
+      ];
+    }
+    const items: PortalNotification[] = [];
+    if (this.appointmentsLoaded) {
+      if (this.receptionStats.pending > 0) {
+        items.push({
+          id: `rec-pending-${this.receptionStats.pending}`,
+          title: `${this.receptionStats.pending} cita(s) por atender o confirmar`,
+          detail: 'Registra llegadas, cobros presenciales y tickets PDF + QR.',
+          link: '/recepcionista/citas',
+          tone: 'gold'
+        });
+      } else {
+        items.push({
+          id: 'rec-pending-clear',
+          title: 'Ventanilla al día',
+          detail: 'No hay citas pendientes por atender o confirmar en este momento.',
+          link: '/recepcionista/citas',
+          tone: 'emerald'
+        });
+      }
+    }
+    items.push({
+      id: 'rec-payments',
+      title: 'Pagos y comprobantes Mercado Pago',
+      detail: 'Verifica transacciones digitales y emite comprobantes.',
+      link: '/recepcionista/pagos',
+      tone: 'emerald'
+    });
+    return items;
+  }
+
+  isNotificationRead(id: string): boolean {
+    return this.readNotifIds.has(id);
+  }
+
+  get unreadNotificationCount(): number {
+    return this.notifications.filter(n => !this.readNotifIds.has(n.id)).length;
+  }
+
+  toggleNotifications(): void {
+    this.notifOpen = !this.notifOpen;
+    if (this.notifOpen) {
+      this.markAllNotificationsRead();
+    }
+  }
+
+  markNotificationRead(id: string): void {
+    this.readNotifIds.add(id);
+    persistReadNotificationIds(this.notifScopeKey, this.readNotifIds);
+    this.notifOpen = false;
+  }
+
+  markAllNotificationsRead(): void {
+    this.notifications.forEach(n => this.readNotifIds.add(n.id));
+    persistReadNotificationIds(this.notifScopeKey, this.readNotifIds);
+  }
+
+  @HostListener('document:keydown.escape')
+  closeNotifOnEsc(): void {
+    this.notifOpen = false;
   }
 
   doctorSpecialtyStats: Array<{ label: string; count: number; pct: number; barPct: number; color: string; dashArray: string; dashOffset: number }> = [];
@@ -314,13 +737,20 @@ export class RolePortalComponent implements OnInit {
   get navigation(): PortalNavigationItem[] {
     return this.isAdmin
       ? [
+          { key: 'overview', label: 'Panel general', icon: '▦', link: '/administrador/resumen' },
           { key: 'doctors', label: 'Médicos', icon: '✚', link: '/administrador/doctores' },
+          { key: 'specialties', label: 'Especialidades', icon: '♥', link: '/administrador/especialidades' },
           { key: 'schedules', label: 'Horarios', icon: '▣', link: '/administrador/horarios' },
           { key: 'receptionists', label: 'Recepcionistas', icon: '♙', link: '/administrador/recepcionistas' },
+          { key: 'pharmacy', label: 'Farmacia', icon: '✦', link: '/administrador/farmacia' },
+          { key: 'reports', label: 'Reportes', icon: '▤', link: '/administrador/reportes' },
+          { key: 'integrations', label: 'Integraciones', icon: '◈', link: '/administrador/integraciones' },
+          { key: 'settings', label: 'Datos del policlínico', icon: '⚙', link: '/administrador/policlinico' },
           { key: 'profile', label: 'Perfil', icon: '○', link: '/administrador/perfil' }
         ]
       : [
           { key: 'appointments', label: 'Citas', icon: '▣', link: '/recepcionista/citas' },
+          { key: 'payments', label: 'Pagos y comprobantes', icon: '💳', link: '/recepcionista/pagos' },
           { key: 'history', label: 'Historial total', icon: '▤', link: '/recepcionista/historial' },
           { key: 'profile', label: 'Perfil', icon: '○', link: '/recepcionista/perfil' }
         ];
@@ -328,7 +758,10 @@ export class RolePortalComponent implements OnInit {
 
   get sectionTitle(): string {
     const labels: Record<PortalSection, string> = {
-      appointments: 'Gestión de citas', edit: 'Modificar cita', history: 'Historial total', profile: 'Perfil',
+      overview: 'Panel general', specialties: 'Especialidades y servicios', pharmacy: 'Farmacia y medicamentos',
+      reports: 'Reportes e indicadores', integrations: 'Integraciones', settings: 'Datos del policlínico',
+      appointments: 'Gestión de citas', payments: 'Pagos y comprobantes', edit: 'Modificar cita',
+      history: 'Historial total', profile: 'Perfil',
       doctors: 'Gestión de médicos', schedules: 'Gestión de horarios', receptionists: 'Gestión de recepcionistas',
       doctorForm: 'Registrar doctor', doctorEditForm: 'Editar doctor', scheduleForm: 'Registrar horario',
       scheduleEditForm: 'Modificar horario', receptionistForm: 'Registrar recepcionista', receptionistEditForm: 'Editar recepcionista'
@@ -338,10 +771,18 @@ export class RolePortalComponent implements OnInit {
 
   get sectionDescription(): string {
     const descriptions: Record<PortalSection, string> = {
-      appointments: 'Consulta la agenda y localiza una cita.', edit: 'Selecciona un horario para reprogramar la cita.',
+      overview: 'Resumen operativo del equipo médico, horarios publicados y personal.',
+      specialties: 'Áreas clínicas y servicios complementarios activos en la reserva.',
+      pharmacy: 'Catálogo de medicamentos del policlínico e integración RxNorm.',
+      reports: 'Indicadores operativos por rango de fechas y exportación a Excel.',
+      integrations: 'Estado técnico de los servicios externos conectados en SIGESMED.',
+      settings: 'Identidad institucional, canales de contacto y ubicación de la sede.',
+      appointments: 'Consulta la agenda, verifica DNI con RENIEC y descarga tickets PDF.',
+      payments: 'Seguimiento de pagos Mercado Pago Sandbox y comprobantes de cita.',
+      edit: 'Selecciona un horario para reprogramar la cita.',
       history: 'Consulta el registro de citas atendidas e inasistencias.', profile: 'Información de la cuenta de acceso.',
       doctors: 'Administra el registro de médicos y sus especialidades.',
-      schedules: 'Consulta y organiza los horarios de atención.',
+      schedules: 'Consulta y organiza los horarios de atención con feriados nacionales.',
       receptionists: 'Administra las cuentas del personal de recepción.',
       doctorForm: 'Datos del médico y sus especialidades.', doctorEditForm: 'Actualiza los datos del médico seleccionado.',
       scheduleForm: 'Asigna un horario de atención a un médico.', scheduleEditForm: 'Actualiza la fecha y hora del horario seleccionado.',
@@ -359,8 +800,8 @@ export class RolePortalComponent implements OnInit {
     }
     this.loading = true; this.errorMessage = '';
     this.api.receptionAppointments(undefined, this.appointmentDate || undefined, query || undefined).subscribe({
-      next: items => { this.appointments = items; this.recomputeReceptionAnalytics(); this.loading = false; },
-      error: error => { this.fail(error, 'No se pudo cargar la agenda.'); }
+      next: items => { this.appointments = items; this.appointmentsLoaded = true; this.recomputeReceptionAnalytics(); this.loading = false; },
+      error: error => { this.appointmentsLoaded = true; this.fail(error, 'No se pudo cargar la agenda.'); }
     });
   }
 

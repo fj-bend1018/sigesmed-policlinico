@@ -1,9 +1,16 @@
-<section class="legacy-workflow" aria-labelledby="legacy-title">
+<section class="legacy-workflow sg-legacy-shell" aria-labelledby="legacy-title">
   <div class="workspace-heading">
-    <div><p class="eyebrow mb-2">Policlínico Infantil Nuestra Señora del Sagrado Corazón</p><h1 id="legacy-title">{{ title }}</h1><p>{{ description }}</p></div>
+    <div style="display:flex;align-items:center;gap:0.85rem;">
+      <img src="/assets/LogoEmpresa.png" alt="Policlínico Infantil Nuestra Señora del Sagrado Corazón" width="46" height="46" style="border-radius:12px;border:1px solid #D4AF37;background:#fff;padding:3px;object-fit:contain;" />
+      <div>
+        <p class="eyebrow mb-2">Policlínico Infantil Nuestra Señora del Sagrado Corazón · SIGESMED</p>
+        <h1 id="legacy-title" style="font-family:'Newsreader',Georgia,serif;color:#042113;margin:0;">{{ title }}</h1>
+        <p *ngIf="view !== 'error'" style="margin:0.25rem 0 0;color:#475D51;">{{ description }}</p>
+      </div>
+    </div>
   </div>
 
-  <article class="surface-card legacy-card" [ngSwitch]="view">
+  <article class="surface-card legacy-card sg-legacy-card" [ngSwitch]="view">
     <ng-container *ngSwitchCase="'identification'">
       <div class="legacy-card__icon" aria-hidden="true">01</div>
       <p class="eyebrow mb-2">Reserva de atención</p>
@@ -50,12 +57,12 @@
     <ng-container *ngSwitchCase="'error'">
       <div class="legacy-card__icon legacy-card__icon--error" aria-hidden="true">!</div>
       <p class="eyebrow mb-2">Estado de la solicitud</p>
-      <h2>No pudimos completar la solicitud</h2>
-      <p class="legacy-card__lead">Inténtalo nuevamente en unos momentos o vuelve al inicio.</p>
+      <h2>Solicitud no disponible</h2>
+      <p class="legacy-card__lead">La ruta o acción solicitada no está disponible. Puedes volver al inicio o consultar horarios disponibles.</p>
       <div class="workspace-notice" role="status">Código de referencia: no disponible</div>
       <div class="legacy-card__actions">
-        <a class="btn btn-primary" routerLink="/login">Volver al inicio</a>
-        <a class="btn btn-outline-primary" routerLink="/paciente/disponibilidad">Ir a disponibilidad</a>
+        <a class="sg-btn-primary" routerLink="/login">Volver al inicio</a>
+        <a class="sg-btn-outline" routerLink="/paciente/disponibilidad">Ir a disponibilidad</a>
       </div>
     </ng-container>
   </article>

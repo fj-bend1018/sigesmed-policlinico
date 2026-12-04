@@ -3,6 +3,7 @@ import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/route
 import { of } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { AppointmentApiService } from '../../core/appointments/appointment-api.service';
+import { IntegracionesApiService } from '../../core/integrations/integraciones-api.service';
 import { WorkspaceApiService } from '../../core/workspaces/workspace-api.service';
 import { RolePortalComponent } from './role-portal.component';
 
@@ -51,6 +52,17 @@ describe('RolePortalComponent (CN-BUS-003)', () => {
           provide: AuthService,
           useValue: {
             currentSession: () => ({ role: 'RECEPCIONISTA', identifier: '48291637' })
+          }
+        },
+        {
+          provide: IntegracionesApiService,
+          useValue: {
+            feriados: () => of([]),
+            estadoIntegracionesAdmin: () => of([]),
+            listarMedicamentosAdmin: () => of([]),
+            recetasRecientesAdmin: () => of([]),
+            listarTransacciones: () => of([]),
+            resumenReportesAdmin: () => of({ total: 0, atendidas: 0, ausencias: 0, servicios: 0 })
           }
         }
       ]

@@ -1,0 +1,175 @@
+package com.sigesmed.api.controller;
+
+import java.math.BigDecimal;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.sigesmed.api.domain.entity.Cita;
+import com.sigesmed.api.domain.entity.Receta;
+import com.sigesmed.api.repository.CitaRepository;
+import com.sigesmed.api.repository.RecetaRepository;
+import com.sigesmed.api.security.UsuarioPrincipal;
+import com.sigesmed.api.service.integracion.AsistenteService;
+import com.sigesmed.api.service.integracion.DocumentoExportService;
+import com.sigesmed.api.service.integracion.FeriadosService;
+import com.sigesmed.api.service.integracion.MercadoPagoService;
+import com.sigesmed.api.service.integracion.ProveedorDni;
+import com.sigesmed.api.service.integracion.RxNormService;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
+
+@RestController
+@RequestMapping("/api/v1")
+public class IntegracionesController {
+    private final ProveedorDni proveedorDni;
+    private final FeriadosService feriadosService;
+    private final RxNormService rxNormService;
+    private final AsistenteService asistenteService;
+    private final MercadoPagoService mercadoPagoService;
+    private final DocumentoExportService documentoExportService;
+    private final CitaRepository citaRepository;
+    private final RecetaRepository recetaRepository;
+
+    public IntegracionesController(
+            ProveedorDni proveedorDni,
+            FeriadosService feriadosService,
+            RxNormService rxNormService,
+            AsistenteService asistenteService,
+            MercadoPagoService mercadoPagoService,
+            DocumentoExportService documentoExportService,
+            CitaRepository citaRepository,
+            RecetaRepository recetaRepository) {
+        this.proveedorDni = proveedorDni;
+        this.feriadosService = feriadosService;
+        this.rxNormService = rxNormService;
+        this.asistenteService = asistenteService;
+        this.mercadoPagoService = mercadoPagoService;
+        this.documentoExportService = documentoExportService;
+        this.citaRepository = citaRepository;
+        this.recetaRepository = recetaRepository;
+    }
+
+    @GetMapping("/integraciones/dni/{dni}")
+    public ProveedorDni.DniLookupResult consultarDni(@PathVariable String dni) {
+        return proveedorDni.consultar(dni);
+    }
+
+    @GetMapping("/feriados/{anio}")
+    public List<FeriadosService.FeriadoPeru> feriados(@PathVariable int anio) {
+        return feriadosService.obtenerFeriados(anio);
+    }
+
+    @GetMapping("/medicamentos/rxnorm")
+    public List<RxNormService.RxNormMatch> buscarRxNorm(@RequestParam(defaultValue = "") String q) {
+        return rxNormService.buscar(q);
+    }
+
+    public record AsistenteRequest(String pregunta) { }
+
+    @PostMapping("/asistente/consultar")
+    public AsistenteService.AsistenteResponse consultarAsistente(@RequestBody AsistenteRequest req) {
+        return asistenteService.consultar(req != null ? req.pregunta() : "");
+    }
+
+    @GetMapping("/citas/{id}/ticket.pdf")
+    @Transactional(readOnly = true)
+    public ResponseEntity<byte[]> ticketPdf(@PathVariable Long id, @AuthenticationPrincipal UsuarioPrincipal user) {
+        Cita cita = citaRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cita no encontrada."));
+        if ("PACIENTE".equals(user.getRole())
+                && !cita.getPaciente().getUsuario().getId().equals(user.getId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "No puedes descargar este ticket.");
+        }
+        byte[] pdf = documentoExportService.generarTicketCitaPdf(cita);
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_PDF)
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"ticket-cita-" + id + ".pdf\"")
+                .body(pdf);
+    }
+
+    @GetMapping("/recetas/{id}/pdf")
+    @Transactional(readOnly = true)
+    public ResponseEntity<byte[]> recetaPdf(@PathVariable Long id, @AuthenticationPrincipal UsuarioPrincipal user) {
+        Receta receta = recetaRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Receta no encontrada."));
+        if ("PACIENTE".equals(user.getRole())
+                && !receta.getPaciente().getUsuario().getId().equals(user.getId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "No puedes descargar esta receta.");
+        }
+        byte[] pdf = documentoExportService.generarRecetaPdf(receta);
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_PDF)
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"receta-" + id + ".pdf\"")
+                .body(pdf);
+    }
+
+    public record PreferenciaRequest(Long citaId, BigDecimal monto) { }
+
+    @PostMapping("/pagos/mercadopago/preferencia")
+    public MercadoPagoService.PreferenciaResult crearPreferencia(@RequestBody PreferenciaRequest req,
+            @AuthenticationPrincipal UsuarioPrincipal user) {
+        return mercadoPagoService.crearPreferenciaParaUsuario(req.citaId(), req.monto(), user.getId());
+    }
+
+    @GetMapping("/pagos/mercadopago/verificar")
+    public MercadoPagoService.VerificacionResult verificarPago(@RequestParam String paymentId) {
+        return mercadoPagoService.verificarYRegistrarPago(paymentId);
+    }
+
+    @PostMapping("/pagos/mercadopago/webhook")
+    public ResponseEntity<Map<String, Object>> webhookMercadoPago(
+            @RequestHeader(value = "x-signature", required = false) String xSignature,
+            @RequestHeader(value = "x-request-id", required = false) String xRequestId,
+            @RequestParam(value = "data.id", required = false) String dataIdParam,
+            @RequestBody(required = false) JsonNode body) {
+        String dataId = dataIdParam;
+        if ((dataId == null || dataId.isBlank()) && body != null) {
+            dataId = body.path("data").path("id").asText("");
+        }
+        if (!mercadoPagoService.validarFirmaWebhook(xSignature, xRequestId, dataId)) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("ok", false, "error", "Firma inválida"));
+        }
+        if (dataId != null && !dataId.isBlank()) {
+            mercadoPagoService.verificarYRegistrarPago(dataId);
+        }
+        return ResponseEntity.ok(Map.of("ok", true));
+    }
+
+    @GetMapping("/administrador/integraciones/estado")
+    public List<Map<String, Object>> estadoIntegraciones() {
+        List<Map<String, Object>> list = new java.util.ArrayList<>();
+        list.add(item("RENIEC", "Identidad", proveedorDni.isConfigurado(), "Consulta DNI en recepción, médico y administración."));
+        list.add(item("Mercado Pago Sandbox", "Pagos", mercadoPagoService.isConfigurado(), "Checkout Pro, webhook x-signature y conciliación."));
+        list.add(item("Google Calendar + .ics", "Calendario", true, "Exportación directa .ics y plantilla Google Calendar."));
+        list.add(item("Google Maps", "Ubicación", true, "Mapa interactivo oficial de la sede San Gregorio, Ate (-12.02867, -76.90480)."));
+        list.add(item("Ticket PDF + QR", "Documentos", true, "Generación OpenPDF + ZXing QR para citas y recetas."));
+        list.add(item("Gemini + FAQ", "Asistencia", asistenteService.isConfigurado(), "Asistente IA con respaldo automático en FAQ local."));
+        list.add(item("Nager.Date", "Feriados", true, "Feriados oficiales de Perú para horarios y reservas."));
+        list.add(item("RxNorm", "Farmacia", true, "Catálogo normalizado de medicamentos NIH/NLM."));
+        return list;
+    }
+
+    private Map<String, Object> item(String nombre, String categoria, boolean activo, String detalle) {
+        Map<String, Object> map = new LinkedHashMap<>();
+        map.put("nombre", nombre);
+        map.put("categoria", categoria);
+        map.put("activo", activo);
+        map.put("detalle", detalle);
+        return map;
+    }
+}

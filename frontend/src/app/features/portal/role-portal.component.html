@@ -1,531 +1,834 @@
-<section class="v7-staff-shell staff-workspace" aria-labelledby="staff-page-title">
-  <div class="v7-staff-layout">
-    <aside class="v7-staff-sidebar" [attr.aria-label]="'Navegación de ' + portalTitle">
-      <div class="v7-staff-brand">
-        <span class="v7-staff-brand__logo"><img src="/assets/LogoEmpresa.png" alt=""></span>
+<section class="sg-shell" aria-labelledby="staff-page-title">
+  <div class="sg-layout">
+    <aside class="sg-sidebar" [class.is-open]="mobileMenuOpen" [attr.aria-label]="'Navegación de ' + portalTitle">
+      <div class="sg-brand">
+        <span class="sg-brand__logo">
+          <img src="/assets/LogoEmpresa.png" alt="Logo Policlínico Infantil Nuestra Señora del Sagrado Corazón">
+        </span>
         <div>
-          <strong>{{ portalTitle }}</strong>
-          <small>SIGESMED · {{ roleLabel }}</small>
+          <strong class="sg-brand__title">Policlínico Infantil</strong>
+          <small class="sg-brand__sub">Nuestra Señora del Sagrado Corazón</small>
         </div>
       </div>
 
-      <nav class="v7-staff-nav" aria-label="Secciones del portal">
+      <span class="sg-nav-label">{{ isAdmin ? 'Portal Administrador' : 'Portal Recepción' }}</span>
+      <nav class="sg-nav" aria-label="Secciones del portal">
         <a *ngFor="let item of navigation" [routerLink]="item.link" [class.is-active]="activeSection === item.key"
-           [attr.aria-current]="activeSection === item.key ? 'page' : null">
-          <span class="v7-staff-nav__icon" aria-hidden="true">{{ item.icon }}</span>
+           [attr.aria-current]="activeSection === item.key ? 'page' : null"
+           (click)="mobileMenuOpen = false">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" [ngSwitch]="item.key">
+            <ng-container *ngSwitchCase="'overview'">
+              <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+              <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+              <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+              <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+            </ng-container>
+            <ng-container *ngSwitchCase="'specialties'">
+              <path d="M12 21s-7-4.35-7-10a4 4 0 0 1 7-2.65A4 4 0 0 1 19 11c0 5.65-7 10-7 10Z"></path>
+            </ng-container>
+            <ng-container *ngSwitchCase="'settings'">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.02 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"></path>
+            </ng-container>
+            <ng-container *ngSwitchCase="'appointments'">
+              <rect x="3.5" y="5" width="17" height="16" rx="2"></rect>
+              <path d="M8 3v4M16 3v4M4 10h16"></path>
+            </ng-container>
+            <ng-container *ngSwitchCase="'history'">
+              <path d="M5 4.5h14a1.5 1.5 0 0 1 1.5 1.5v14H6a2 2 0 0 1-2-2V6a1.5 1.5 0 0 1 1-1.42"></path>
+              <path d="M8 9h8M8 13h8M8 17h5"></path>
+            </ng-container>
+            <ng-container *ngSwitchCase="'doctors'">
+              <path d="M16 21v-2a4 4 0 0 0-8 0v2"></path>
+              <circle cx="12" cy="7" r="4"></circle>
+            </ng-container>
+            <ng-container *ngSwitchCase="'schedules'">
+              <circle cx="12" cy="12" r="9"></circle>
+              <path d="M12 7v5l3 2"></path>
+            </ng-container>
+            <ng-container *ngSwitchCase="'receptionists'">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2"></path>
+              <circle cx="10" cy="7" r="4"></circle>
+              <path d="M21 21v-2a4 4 0 0 0-3-3.87"></path>
+            </ng-container>
+            <ng-container *ngSwitchCase="'payments'">
+              <rect x="2" y="5" width="20" height="14" rx="2"></rect>
+              <path d="M2 10h20M6 15h4"></path>
+            </ng-container>
+            <ng-container *ngSwitchCase="'pharmacy'">
+              <path d="M10.5 20.5 3.5 13.5a4.95 4.95 0 1 1 7-7l7 7a4.95 4.95 0 1 1-7 7Z"></path>
+              <path d="m8.5 8.5 7 7"></path>
+            </ng-container>
+            <ng-container *ngSwitchCase="'reports'">
+              <path d="M4 20h16"></path>
+              <rect x="6" y="10" width="3" height="7" rx="1"></rect>
+              <rect x="11" y="6" width="3" height="11" rx="1"></rect>
+              <rect x="16" y="12" width="3" height="5" rx="1"></rect>
+            </ng-container>
+            <ng-container *ngSwitchCase="'integrations'">
+              <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+              <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+            </ng-container>
+            <ng-container *ngSwitchDefault>
+              <circle cx="12" cy="8" r="4"></circle>
+              <path d="M4.5 21a7.5 7.5 0 0 1 15 0"></path>
+            </ng-container>
+          </svg>
           <span>{{ item.label }}</span>
+          <span class="sg-nav__arrow" aria-hidden="true" *ngIf="activeSection === item.key">›</span>
         </a>
       </nav>
 
-      <div class="v7-staff-sidebar__footer">
-        <div class="v7-staff-sidebar__note">
-          Nuestra Señora del Sagrado Corazón · San Gregorio, Ate
+      <div class="sg-sidebar__footer">
+        <div class="sg-profile-mini">
+          <img [src]="isAdmin ? '/assets/rediseno/doc-male-1.jpg' : '/assets/rediseno/doc-female-3.jpg'" alt="" aria-hidden="true">
+          <div>
+            <strong>{{ roleLabel }}</strong>
+            <span>Sesión {{ isAdmin ? 'administrador' : 'recepción' }}</span>
+          </div>
         </div>
-        <button type="button" class="v7-staff-logout" (click)="logout()">
-          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
-          Cerrar sesión
-        </button>
+        <div class="sg-shield-note">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 19 6v5c0 4.5-2.8 8-7 10-4.2-2-7-5.5-7-10V6l7-3Z"></path><path d="m9 12 2 2 4-4"></path></svg>
+          <span>Atención protegida · Acceso según tu rol en el policlínico.</span>
+        </div>
+        <button type="button" class="sg-logout-btn" (click)="logout()">→ Cerrar sesión</button>
       </div>
     </aside>
 
-    <div class="v7-staff-main">
-      <div class="v7-staff-topbar">
-        <div class="v7-staff-topbar__crumbs">
-          <span class="v7-staff-role-pill">{{ roleLabel }}</span>
-          <span class="v7-staff-topbar__sep">/</span>
+    <div class="sg-workspace">
+      <div class="sg-topbar">
+        <div class="sg-topbar__left">
+          <button type="button" class="sg-mobile-menu-btn" (click)="mobileMenuOpen = !mobileMenuOpen" aria-label="Abrir menú lateral">☰</button>
+          <span class="sg-role-pill">{{ roleLabel }}</span>
+          <span aria-hidden="true">/</span>
           <strong>{{ sectionTitle }}</strong>
         </div>
-        <div class="v7-staff-topbar__meta">
-          <span>Lun–Sáb · 8:00 a. m. – 8:00 p. m.</span>
+        <div class="sg-topbar__right">
+          <span class="sg-status-dot">San Gregorio · Operativo</span>
+          <span class="sg-date-chip">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3.5" y="5" width="17" height="16" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>
+            {{ todayDate | date:'d MMM y' }}
+          </span>
+          <div class="sg-notif-wrap">
+            <button type="button" class="sg-bell-btn" (click)="toggleNotifications()" [attr.aria-expanded]="notifOpen" aria-label="Notificaciones del portal">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+              <span class="sg-notif-badge" *ngIf="unreadNotificationCount > 0">{{ unreadNotificationCount }}</span>
+            </button>
+            <div class="sg-notif-panel" *ngIf="notifOpen" role="region" aria-label="Centro de alertas">
+              <div class="sg-notif-panel__head">
+                <span>Alertas operativas · {{ unreadNotificationCount > 0 ? unreadNotificationCount + ' sin leer' : 'Todo leído' }}</span>
+                <div class="sg-notif-panel__actions">
+                  <button type="button" class="sg-notif-panel__close" aria-label="Cerrar alertas" (click)="notifOpen = false">×</button>
+                </div>
+              </div>
+              <div class="sg-notif-list">
+                <a class="sg-notif-item" *ngFor="let n of notifications" [routerLink]="n.link"
+                   [class.sg-notif-item--read]="isNotificationRead(n.id)"
+                   [class.sg-notif-item--unread]="!isNotificationRead(n.id)"
+                   (click)="markNotificationRead(n.id)">
+                  <div class="sg-notif-item__top">
+                    <strong>{{ n.title }}</strong>
+                    <span class="sg-notif-tag" [class.sg-notif-tag--read]="isNotificationRead(n.id)" [class.sg-notif-tag--new]="!isNotificationRead(n.id)">
+                      {{ isNotificationRead(n.id) ? 'Leída' : 'Nueva' }}
+                    </span>
+                  </div>
+                  <span class="sg-notif-detail">{{ n.detail }}</span>
+                </a>
+              </div>
+            </div>
+          </div>
+          <a class="sg-user-chip" [routerLink]="isAdmin ? '/administrador/perfil' : '/recepcionista/perfil'">
+            <img [src]="isAdmin ? '/assets/rediseno/doc-male-1.jpg' : '/assets/rediseno/doc-female-3.jpg'" alt="">
+            <div>
+              <span>{{ roleLabel }}</span>
+              <small>{{ isAdmin ? 'Dirección' : 'Ventanilla' }}</small>
+            </div>
+          </a>
         </div>
       </div>
 
-      <header class="v7-staff-hero">
-        <div>
-          <p class="v7-staff-hero__eyebrow">SIGESMED · {{ portalTitle }}</p>
-          <h1 id="staff-page-title">{{ sectionTitle }}</h1>
-          <p class="v7-staff-hero__desc">{{ sectionDescription }}</p>
-        </div>
-      </header>
+      <main class="sg-main">
+        <header class="sg-page-head" *ngIf="activeSection !== 'overview' && activeSection !== 'appointments'">
+          <div>
+            <p class="sg-eyebrow">{{ isAdmin ? 'Dirección del Policlínico' : 'Portal de Recepción' }}</p>
+            <h1 id="staff-page-title" class="sg-page-title">{{ sectionTitle }}</h1>
+            <p class="sg-page-subtitle">{{ sectionDescription }}</p>
+          </div>
+          <div class="sg-head-actions">
+            <a *ngIf="activeSection === 'doctors'" class="sg-btn-primary" routerLink="/administrador/doctores/nuevo">+ Añadir profesional</a>
+            <ng-container *ngIf="activeSection === 'schedules'">
+              <button class="sg-btn-outline" type="button" (click)="toggleRecurringMode()">
+                {{ recurringMode ? 'Cerrar recurrentes' : 'Horarios recurrentes' }}
+              </button>
+              <a class="sg-btn-primary" routerLink="/administrador/horarios/nuevo">+ Crear horario</a>
+            </ng-container>
+            <a *ngIf="activeSection === 'receptionists'" class="sg-btn-primary" routerLink="/administrador/recepcionistas/nuevo">+ Agregar recepcionista</a>
+            <a *ngIf="activeSection === 'payments'" class="sg-btn-outline" routerLink="/recepcionista/citas">← Volver a citas</a>
+            <a *ngIf="activeSection === 'integrations'" class="sg-btn-outline" routerLink="/administrador/resumen">← Volver al panel</a>
+          </div>
+        </header>
 
-      <div class="v7-staff-panel">
         <div *ngIf="errorMessage" class="alert alert-danger" role="alert">{{ errorMessage }}</div>
         <div *ngIf="successMessage" class="alert alert-success" role="status">{{ successMessage }}</div>
-        <div *ngIf="loading" class="v7-skeleton-wrap" role="status" aria-live="polite" aria-label="Cargando información">
-          <div class="v7-skeleton-kpis">
-            <span class="v7-skeleton-box"></span>
-            <span class="v7-skeleton-box"></span>
-            <span class="v7-skeleton-box"></span>
-            <span class="v7-skeleton-box"></span>
+
+        <div *ngIf="loading" class="sg-card" role="status" aria-live="polite" aria-label="Cargando información">
+          <div class="sg-kpi-grid">
+            <div class="sg-skeleton" style="height: 82px;"></div>
+            <div class="sg-skeleton" style="height: 82px;"></div>
+            <div class="sg-skeleton" style="height: 82px;"></div>
+            <div class="sg-skeleton" style="height: 82px;"></div>
           </div>
-          <div class="v7-skeleton-table"></div>
+          <div class="sg-skeleton" style="height: 210px;"></div>
         </div>
 
-      <ng-container [ngSwitch]="activeSection">
-        <ng-container *ngSwitchCase="'appointments'">
-          <div class="staff-kpi-strip staff-kpi-strip--4" aria-label="Indicadores rápidos de recepción">
-            <div class="staff-kpi-card v7-anim-card" style="--d:0ms">
-              <span class="staff-kpi-card__label">Total en agenda</span>
-              <strong class="staff-kpi-card__value">{{ receptionStats.total }}</strong>
-              <span class="staff-kpi-card__hint">Registros cargados</span>
-            </div>
-            <div class="staff-kpi-card staff-kpi-card--gold v7-anim-card" style="--d:70ms">
-              <span class="staff-kpi-card__label">Por atender</span>
-              <strong class="staff-kpi-card__value">{{ receptionStats.pending }}</strong>
-              <span class="staff-kpi-card__hint">Reservadas y confirmadas</span>
-            </div>
-            <div class="staff-kpi-card v7-anim-card" style="--d:140ms">
-              <span class="staff-kpi-card__label">Atendidas</span>
-              <strong class="staff-kpi-card__value">{{ receptionStats.attended }}</strong>
-              <span class="staff-kpi-card__hint">Consultas completadas</span>
-            </div>
-            <div class="staff-kpi-card v7-anim-card" style="--d:210ms">
-              <span class="staff-kpi-card__label">Canceladas / Inasist.</span>
-              <strong class="staff-kpi-card__value">{{ receptionStats.cancelledOrMissed }}</strong>
-              <span class="staff-kpi-card__hint">Histórico del filtro</span>
-            </div>
-          </div>
-
-          <div class="v7-analytics-grid" *ngIf="!loading">
-            <article class="v7-chart-card v7-anim-card" style="--d:120ms">
-              <div class="v7-chart-card__head">
+        <ng-container [ngSwitch]="activeSection">
+          <!-- ADMIN PANEL GENERAL (admin-overview) -->
+          <ng-container *ngSwitchCase="'overview'">
+            <div class="sg-hero-band" *ngIf="!loading">
+              <div class="sg-hero-band__lead">
+                <img class="sg-welcome-card__avatar" src="/assets/rediseno/doc-male-1.jpg" alt="" aria-hidden="true">
                 <div>
-                  <h3>Citas por franja horaria</h3>
-                  <small>Distribución entre 08:00 a. m. y 08:00 p. m.</small>
+                  <p class="sg-eyebrow">Dirección del Policlínico</p>
+                  <h1 id="staff-page-title">Panel general · Resumen operativo</h1>
+                  <p>Equipo clínico, disponibilidad de horarios, farmacia y estado de integraciones.</p>
                 </div>
-                <span class="v7-chart-badge">{{ receptionStats.total }} citas</span>
               </div>
-              <div class="v7-bar-chart">
-                <div class="v7-bar-col" *ngFor="let bucket of receptionTimeBuckets; let i = index" [style.--i]="i">
-                  <span class="v7-bar-val">{{ bucket.count }}</span>
-                  <div class="v7-bar-track">
-                    <div class="v7-bar-fill" [class.is-peak]="bucket.peak" [style.height.%]="bucket.pct"></div>
+              <div class="sg-hero-band__actions">
+                <span class="sg-pill">Actualizado hoy</span>
+                <a class="sg-btn-outline" routerLink="/administrador/reportes">Reportes Excel</a>
+                <a class="sg-btn-primary" routerLink="/administrador/integraciones">Integraciones</a>
+              </div>
+            </div>
+
+            <div class="sg-kpi-grid" *ngIf="!loading">
+              <div class="sg-kpi">
+                <span class="sg-kpi__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-8 0v2"/><circle cx="12" cy="7" r="4"/></svg></span>
+                <div><span class="sg-kpi__label">Profesionales</span><strong class="sg-kpi__value">{{ doctors.length }}</strong><small class="sg-kpi__hint">{{ activeDoctors.length }} activos en el sistema</small></div>
+              </div>
+              <div class="sg-kpi">
+                <span class="sg-kpi__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 21s-7-4.35-7-10a4 4 0 0 1 7-2.65A4 4 0 0 1 19 11c0 5.65-7 10-7 10Z"/></svg></span>
+                <div><span class="sg-kpi__label">Especialidades</span><strong class="sg-kpi__value">{{ specialties.length }}</strong><small class="sg-kpi__hint">Áreas clínicas activas</small></div>
+              </div>
+              <div class="sg-kpi sg-kpi--gold">
+                <span class="sg-kpi__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+                <div><span class="sg-kpi__label">Horarios</span><strong class="sg-kpi__value">{{ scheduleStats.total }}</strong><small class="sg-kpi__hint">{{ scheduleStats.available }} disponibles · paginados</small></div>
+              </div>
+              <div class="sg-kpi">
+                <span class="sg-kpi__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/></svg></span>
+                <div><span class="sg-kpi__label">Recepción</span><strong class="sg-kpi__value">{{ receptionists.length }}</strong><small class="sg-kpi__hint">Cuentas operativas</small></div>
+              </div>
+            </div>
+
+            <div class="sg-split-2 mb-3" *ngIf="!loading">
+              <div class="sg-card mb-0" *ngIf="doctorSpecialtyStats.length">
+                <div class="sg-card__head">
+                  <div>
+                    <h3>Distribución clínica por área</h3>
+                    <small class="text-secondary">Médicos activos por especialidad</small>
                   </div>
-                  <span class="v7-bar-label">{{ bucket.label }}</span>
+                  <span class="sg-pill">{{ doctors.length }} médicos</span>
+                </div>
+                <div class="v7-bar-chart">
+                  <div class="v7-bar-col" *ngFor="let item of doctorSpecialtyStats; let i = index" [style.--i]="i">
+                    <span class="v7-bar-val">{{ item.count }}</span>
+                    <div class="v7-bar-track">
+                      <div class="v7-bar-fill" [class.is-peak]="i === 0" [style.height.%]="item.barPct"></div>
+                    </div>
+                    <span class="v7-bar-label" [title]="item.label">{{ shortSpecialtyLabel(item.label) }}</span>
+                  </div>
                 </div>
               </div>
-            </article>
 
-            <article class="v7-chart-card v7-anim-card" style="--d:180ms">
-              <div class="v7-chart-card__head">
-                <div>
-                  <h3>Estado del día</h3>
-                  <small>Proporción actual de la agenda</small>
-                </div>
-              </div>
-              <div class="v7-donut-wrap" *ngIf="receptionStatusDonut.length; else emptyDonut">
-                <svg class="v7-donut-svg" viewBox="0 0 100 100" aria-hidden="true">
-                  <circle class="v7-donut-bg" cx="50" cy="50" r="38" />
-                  <circle *ngFor="let seg of receptionStatusDonut" class="v7-donut-seg"
-                          cx="50" cy="50" r="38"
-                          [attr.stroke]="seg.color"
-                          [attr.stroke-dasharray]="seg.dashArray"
-                          [attr.stroke-dashoffset]="seg.dashOffset" />
-                </svg>
-                <div class="v7-donut-center">
-                  <strong>{{ receptionStats.total }}</strong>
-                  <span>citas</span>
-                </div>
-              </div>
-              <ng-template #emptyDonut>
-                <p class="v7-chart-empty">Sin citas registradas todavía en este filtro.</p>
-              </ng-template>
-              <ul class="v7-donut-legend" *ngIf="receptionStatusDonut.length">
-                <li *ngFor="let seg of receptionStatusDonut">
-                  <span class="v7-legend-dot" [style.background]="seg.color"></span>
-                  <span>{{ seg.label }}</span>
-                  <strong>{{ seg.count }}</strong>
-                </li>
-              </ul>
-            </article>
-          </div>
-
-          <div class="workspace-toolbar">
-            <label class="visually-hidden" for="appointment-search">Buscar paciente o cita</label>
-            <input id="appointment-search" name="searchText" class="form-control" type="search" maxlength="100"
-                   placeholder="Buscar paciente, DNI o médico"
-                   [ngModel]="searchText"
-                   (ngModelChange)="searchText = normalizeSearchInput($event)"
-                   (input)="searchText = normalizeSearchInputEvent($event)"
-                   (keyup.enter)="loadAppointments()">
-            <label class="visually-hidden" for="appointment-date">Filtrar por fecha</label>
-            <input id="appointment-date" name="appointmentDate" class="form-control" type="date" [(ngModel)]="appointmentDate">
-            <button class="btn btn-outline-primary" type="button" (click)="loadAppointments()" [disabled]="loading">Buscar</button>
-          </div>
-          <div class="workspace-table-wrap" *ngIf="!loading && visibleAppointments.length">
-            <table class="workspace-table">
-              <thead><tr><th>Paciente</th><th>Atención</th><th>Médico</th><th>Fecha y hora</th><th>Estado</th><th>Acciones</th></tr></thead>
-              <tbody><tr *ngFor="let appointment of visibleAppointments">
-                <td>
-                  <div class="staff-patient-cell">
-                    <span class="staff-patient-cell__avatar" aria-hidden="true">{{ (appointment.paciente || 'P').slice(0, 1) }}</span>
+              <div class="sg-card mb-0">
+                <div class="sg-card__head"><h3>Prioridades del día</h3></div>
+                <div class="sg-timeline">
+                  <div class="sg-timeline__item">
                     <div>
-                      <strong>{{ appointment.paciente }}</strong>
-                      <small class="d-block text-secondary">DNI {{ appointment.pacienteDni }}</small>
+                      <strong>Integraciones y APIs</strong>
+                      <small class="d-block text-secondary">Verificar estado RENIEC, Mercado Pago y RxNorm</small>
+                    </div>
+                    <a class="sg-pill sg-pill--gold text-decoration-none" routerLink="/administrador/integraciones">Revisar</a>
+                  </div>
+                  <div class="sg-timeline__item">
+                    <div>
+                      <strong>Farmacia y stock</strong>
+                      <small class="d-block text-secondary">Control de reposición de medicamentos</small>
+                    </div>
+                    <a class="sg-pill sg-pill--gold text-decoration-none" routerLink="/administrador/farmacia">Atención</a>
+                  </div>
+                  <div class="sg-timeline__item">
+                    <div>
+                      <strong>Feriados y agenda</strong>
+                      <small class="d-block text-secondary">Horarios próximos con Nager.Date Perú</small>
+                    </div>
+                    <a class="sg-pill text-decoration-none" routerLink="/administrador/horarios">Agenda</a>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="sg-section-head" *ngIf="!loading">
+              <h2>Gestión del policlínico</h2>
+              <small>Accesos a módulos operativos</small>
+            </div>
+            <div class="sg-prep-grid sg-prep-grid--4" *ngIf="!loading">
+              <article class="sg-prep-card">
+                <span class="sg-prep-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-8 0v2"/><circle cx="12" cy="7" r="4"/></svg></span>
+                <h3>Profesionales</h3>
+                <p>Equipo, especialidades y disponibilidad.</p>
+                <div class="sg-prep-card__actions"><a class="sg-action-soft" routerLink="/administrador/doctores">→ Gestionar</a></div>
+              </article>
+              <article class="sg-prep-card">
+                <span class="sg-prep-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="16" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/></svg></span>
+                <h3>Horarios</h3>
+                <p>Agenda, feriados y bloqueos.</p>
+                <div class="sg-prep-card__actions"><a class="sg-action-soft" routerLink="/administrador/horarios">→ Gestionar</a></div>
+              </article>
+              <article class="sg-prep-card">
+                <span class="sg-prep-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M10.5 20.5 3.5 13.5a4.95 4.95 0 1 1 7-7l7 7a4.95 4.95 0 1 1-7 7Z"/></svg></span>
+                <h3>Farmacia</h3>
+                <p>Inventario y recetas emitidas.</p>
+                <div class="sg-prep-card__actions"><a class="sg-action-soft" routerLink="/administrador/farmacia">→ Gestionar</a></div>
+              </article>
+              <article class="sg-prep-card">
+                <span class="sg-prep-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></span>
+                <h3>Integraciones</h3>
+                <p>Conexiones y configuración.</p>
+                <div class="sg-prep-card__actions"><a class="sg-action-soft" routerLink="/administrador/integraciones">→ Revisar</a></div>
+              </article>
+            </div>
+          </ng-container>
+
+          <!-- ADMIN ESPECIALIDADES Y SERVICIOS (admin-specialties) -->
+          <ng-container *ngSwitchCase="'specialties'">
+            <div class="sg-kpi-grid" *ngIf="!loading">
+              <div class="sg-kpi">
+                <span class="sg-kpi__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 21s-7-4.35-7-10a4 4 0 0 1 7-2.65A4 4 0 0 1 19 11c0 5.65-7 10-7 10Z"/></svg></span>
+                <div><span class="sg-kpi__label">Especialidades médicas</span><strong class="sg-kpi__value">{{ specialties.length }}</strong><small class="sg-kpi__hint">Consultorio externo</small></div>
+              </div>
+              <div class="sg-kpi sg-kpi--gold">
+                <span class="sg-kpi__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg></span>
+                <div><span class="sg-kpi__label">Servicios complementarios</span><strong class="sg-kpi__value">{{ complementaryServices.length }}</strong><small class="sg-kpi__hint">Agenda directa sin médico</small></div>
+              </div>
+              <div class="sg-kpi">
+                <span class="sg-kpi__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-8 0v2"/><circle cx="12" cy="7" r="4"/></svg></span>
+                <div><span class="sg-kpi__label">Staff médico activo</span><strong class="sg-kpi__value">{{ activeDoctors.length }}</strong><small class="sg-kpi__hint">Profesionales asignados</small></div>
+              </div>
+              <div class="sg-kpi">
+                <span class="sg-kpi__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m9 12 2 2 4-4"/></svg></span>
+                <div><span class="sg-kpi__label">Estado en reserva</span><strong class="sg-kpi__value">Activas</strong><small class="sg-kpi__hint">Visibles para pacientes</small></div>
+              </div>
+            </div>
+
+            <div class="sg-table-card" *ngIf="!loading">
+              <div class="sg-table-card__head"><h2>Áreas registradas</h2><span class="sg-pill">{{ specialties.length + complementaryServices.length }} áreas</span></div>
+              <div class="sg-table-wrap">
+                <table class="sg-table">
+                  <thead><tr><th>Área</th><th>Tipo</th><th>Médicos activos</th><th>Estado</th></tr></thead>
+                  <tbody>
+                    <tr *ngFor="let spec of specialties">
+                      <td><strong>{{ spec.nombre }}</strong></td>
+                      <td>Consulta médica</td>
+                      <td>{{ doctorsForSpecialty(spec.nombre) }} profesionales</td>
+                      <td><span class="sg-pill">Activa</span></td>
+                    </tr>
+                    <tr *ngFor="let srv of complementaryServices">
+                      <td><strong>{{ srv.nombre }}</strong></td>
+                      <td>Servicio complementario</td>
+                      <td>Agenda propia</td>
+                      <td><span class="sg-pill">Activa</span></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </ng-container>
+
+          <!-- ADMIN DATOS DEL POLICLÍNICO (admin-settings) -->
+          <ng-container *ngSwitchCase="'settings'">
+            <div class="sg-split-2">
+              <div class="sg-card">
+                <div class="sg-card__head"><h2>Identidad institucional</h2></div>
+                <div class="d-flex align-items-center gap-3 mb-3">
+                  <img src="/assets/LogoEmpresa.png" alt="Logo Policlínico Infantil Nuestra Señora del Sagrado Corazón" style="width:60px;height:60px;object-fit:contain;border-radius:12px;border:2px solid #D4AF37;padding:4px;background:#fff;">
+                  <div>
+                    <strong class="d-block">Policlínico Infantil Nuestra Señora del Sagrado Corazón</strong>
+                    <small class="text-secondary">Obra social · Diócesis de Chosica · San Gregorio, Ate</small>
+                  </div>
+                </div>
+                <div class="sg-split-2 mb-2">
+                  <div><label class="form-label small fw-semibold" for="set-tel1">Teléfono principal</label><input id="set-tel1" name="tel1" class="form-control" value="(01) 351-6775" readonly></div>
+                  <div><label class="form-label small fw-semibold" for="set-tel2">Teléfono secundario</label><input id="set-tel2" name="tel2" class="form-control" value="(01) 352-0695" readonly></div>
+                </div>
+                <div class="d-grid gap-2">
+                  <div><label class="form-label small fw-semibold" for="set-correo">Correo institucional</label><input id="set-correo" name="correoInst" class="form-control" value="psaludchosica@hotmail.com" readonly></div>
+                  <div><label class="form-label small fw-semibold" for="set-horario">Horario de atención</label><input id="set-horario" name="horarioInst" class="form-control" value="Lun a sáb · 8:00 a. m. – 8:00 p. m." readonly></div>
+                </div>
+              </div>
+              <div class="sg-card">
+                <div class="sg-card__head"><h2>Dirección de atención</h2></div>
+                <p class="small text-secondary mb-2">Esquina de Av. Alfonso Ugarte con Av. La Esperanza, San Gregorio, Ate, Lima.</p>
+                <div class="mb-3">
+                  <app-clinic-map height="220px"></app-clinic-map>
+                </div>
+                <a class="sg-btn-outline btn-sm" href="https://www.google.com/maps/search/?api=1&query=-12.02867,-76.90480" target="_blank" rel="noopener">Ver sede en Google Maps</a>
+              </div>
+            </div>
+          </ng-container>
+
+          <!-- RECEPCIÓN CITAS DE HOY (reception-home) -->
+          <ng-container *ngSwitchCase="'appointments'">
+            <div class="sg-hero-band">
+              <div class="sg-hero-band__lead">
+                <img class="sg-welcome-card__avatar" src="/assets/rediseno/doc-female-3.jpg" alt="" aria-hidden="true">
+                <div>
+                  <p class="sg-eyebrow">Portal de Recepción</p>
+                  <h1 id="staff-page-title">Gestión de citas · Ventanilla</h1>
+                  <p>Verifica DNI con RENIEC, registra pagos presenciales y emite tickets PDF con QR.</p>
+                </div>
+              </div>
+              <div class="sg-hero-band__actions">
+                <span class="sg-pill">En servicio</span>
+                <a class="sg-btn-outline" routerLink="/recepcionista/pagos">Pagos y caja</a>
+                <a class="sg-btn-primary" routerLink="/recepcionista/historial">Historial total</a>
+              </div>
+            </div>
+
+            <div class="sg-kpi-grid" aria-label="Indicadores rápidos de recepción">
+              <div class="sg-kpi">
+                <span class="sg-kpi__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="16" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/></svg></span>
+                <div><span class="sg-kpi__label">Programadas</span><strong class="sg-kpi__value">{{ receptionStats.total }}</strong><small class="sg-kpi__hint">Registros en filtro</small></div>
+              </div>
+              <div class="sg-kpi sg-kpi--gold">
+                <span class="sg-kpi__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+                <div><span class="sg-kpi__label">Por atender</span><strong class="sg-kpi__value">{{ receptionStats.pending }}</strong><small class="sg-kpi__hint">Reservadas y confirmadas</small></div>
+              </div>
+              <div class="sg-kpi">
+                <span class="sg-kpi__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m9 12 2 2 4-4"/></svg></span>
+                <div><span class="sg-kpi__label">Atendidas</span><strong class="sg-kpi__value">{{ receptionStats.attended }}</strong><small class="sg-kpi__hint">Consultas completadas</small></div>
+              </div>
+              <div class="sg-kpi">
+                <span class="sg-kpi__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6m0-6-6 6"/></svg></span>
+                <div><span class="sg-kpi__label">Canceladas / Inasist.</span><strong class="sg-kpi__value">{{ receptionStats.cancelledOrMissed }}</strong><small class="sg-kpi__hint">Histórico del filtro</small></div>
+              </div>
+            </div>
+
+            <div class="sg-filter-card">
+              <div class="sg-filter-row">
+                <div>
+                  <label class="form-label small fw-semibold" for="appointment-search">Paciente, DNI o médico</label>
+                  <input id="appointment-search" name="searchText" class="form-control" type="search" maxlength="100"
+                         placeholder="Busca en la agenda de hoy"
+                         [ngModel]="searchText"
+                         (ngModelChange)="searchText = normalizeSearchInput($event)"
+                         (input)="searchText = normalizeSearchInputEvent($event)"
+                         (keyup.enter)="loadAppointments()">
+                </div>
+                <div>
+                  <label class="form-label small fw-semibold" for="appointment-date">Fecha</label>
+                  <input id="appointment-date" name="appointmentDate" class="form-control" type="date" [(ngModel)]="appointmentDate">
+                </div>
+                <div>
+                  <button class="sg-btn-primary w-100" type="button" (click)="loadAppointments()" [disabled]="loading">Buscar agenda</button>
+                </div>
+                <div></div>
+              </div>
+            </div>
+
+            <div class="sg-split-aside">
+              <div>
+                <div class="sg-table-card" *ngIf="!loading && visibleAppointments.length">
+                  <div class="sg-table-wrap">
+                    <table class="sg-table">
+                      <thead><tr><th>Hora</th><th>Paciente</th><th>Atención</th><th>Profesional</th><th>Estado</th><th>Acción</th></tr></thead>
+                      <tbody>
+                        <tr *ngFor="let appointment of visibleAppointments">
+                          <td><strong>{{ appointment.fecha | date:'d MMM' }}</strong><small class="d-block text-secondary">{{ appointment.hora.slice(0, 5) }}</small></td>
+                          <td>
+                            <div class="sg-person-cell">
+                              <span class="sg-person-cell__avatar" aria-hidden="true">{{ (appointment.paciente || 'P').slice(0, 1) }}</span>
+                              <div>
+                                <strong>{{ appointment.paciente }}</strong>
+                                <small class="d-block text-secondary">DNI {{ appointment.pacienteDni }}</small>
+                              </div>
+                            </div>
+                          </td>
+                          <td>{{ specialtyLabel(appointment) }}</td>
+                          <td>{{ appointment.doctor || '—' }}</td>
+                          <td><span class="sg-pill" [attr.data-status]="appointment.estado">{{ statusLabel(appointment.estado) }}</span></td>
+                          <td>
+                            <div class="sg-table-actions">
+                              <button *ngIf="appointment.estado === 'RESERVADA'" class="sg-action-dark" type="button" (click)="openPaymentForm(appointment)">Registrar pago</button>
+                              <a *ngIf="appointment.estado === 'RESERVADA'" class="sg-action-soft" [routerLink]="['/recepcionista/citas', appointment.id, 'modificar']">Reprogramar</a>
+                              <button class="sg-action-neutral" type="button" (click)="closeAppointment(appointment, 'ATENDIDA')">Atendida</button>
+                              <button class="sg-action-neutral" type="button" (click)="closeAppointment(appointment, 'NO_ASISTIO')">No asistió</button>
+                              <button class="sg-action-soft" type="button" (click)="descargarTicketPdf(appointment.id)">Ticket PDF</button>
+                              <button class="sg-action-danger" type="button" (click)="cancel(appointment)" [disabled]="appointment.estado !== 'RESERVADA'">Cancelar</button>
+                            </div>
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                <div class="sg-card text-center py-4" *ngIf="!loading && !visibleAppointments.length && !errorMessage" role="status">
+                  <h3 class="h5">No hay citas para mostrar</h3>
+                  <p class="text-secondary small mb-0">Las citas que coincidan con la búsqueda aparecerán aquí.</p>
+                </div>
+
+                <form id="reception-payment-form" class="sg-card mt-3" *ngIf="paymentTarget as target" (ngSubmit)="submitPayment()" novalidate>
+                  <p class="sg-eyebrow mb-1">Pago presencial · Cita #{{ target.id }}</p>
+                  <h3 class="h5">Registrar pago de {{ target.paciente }}</h3>
+                  <div class="sg-split-2 mt-3">
+                    <div>
+                      <label class="form-label small fw-semibold" for="payment-method">Método de pago</label>
+                      <select id="payment-method" name="metodo" class="form-select" required [(ngModel)]="paymentForm.metodo">
+                        <option value="">Selecciona un método</option>
+                        <option value="EFECTIVO">Efectivo</option>
+                        <option value="TARJETA">Tarjeta</option>
+                        <option value="YAPE">Yape</option>
+                        <option value="PLIN">Plin</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label class="form-label small fw-semibold" for="payment-amount">Monto (S/)</label>
+                      <input id="payment-amount" name="monto" class="form-control" type="number" step="0.01" min="0.01" required [(ngModel)]="paymentForm.monto">
                     </div>
                   </div>
-                </td>
-                <td><span class="staff-specialty-pill">{{ specialtyLabel(appointment) }}</span></td>
-                <td>{{ appointment.doctor || '—' }}</td>
-                <td><span class="staff-datetime-chip">{{ appointment.fecha | date:'d MMM y' }} · {{ appointment.hora.slice(0, 5) }}</span></td>
-                <td><span class="badge-status" [attr.data-status]="appointment.estado">{{ statusLabel(appointment.estado) }}</span></td>
-                <td>
-                  <div class="workspace-actions">
-                    <button *ngIf="appointment.estado === 'RESERVADA'" class="btn btn-sm btn-primary" type="button" (click)="openPaymentForm(appointment)">Registrar pago</button>
-                    <a *ngIf="appointment.estado === 'RESERVADA'" class="btn btn-sm btn-outline-primary" [routerLink]="['/recepcionista/citas', appointment.id, 'modificar']">Reprogramar</a>
-                    <button class="btn btn-sm btn-outline-success" type="button" (click)="closeAppointment(appointment, 'ATENDIDA')">Atendida</button>
-                    <button class="btn btn-sm btn-outline-secondary" type="button" (click)="closeAppointment(appointment, 'NO_ASISTIO')">No asistió</button>
-                    <button class="btn btn-sm btn-outline-danger" type="button" (click)="cancel(appointment)" [disabled]="appointment.estado !== 'RESERVADA'">Cancelar</button>
+                  <div class="d-flex justify-content-end gap-2 mt-3">
+                    <button class="sg-btn-outline" type="button" (click)="cancelPaymentForm()">Cancelar</button>
+                    <button class="sg-btn-primary" type="submit" [disabled]="saving">{{ saving ? 'Registrando…' : 'Confirmar pago' }}</button>
                   </div>
-                </td>
-              </tr></tbody>
-            </table>
-          </div>
+                </form>
 
-          <form id="reception-payment-form" class="workspace-form-card mt-4" *ngIf="paymentTarget as target" (ngSubmit)="submitPayment()" novalidate>
-            <p class="eyebrow mb-2">Pago presencial · Cita #{{ target.id }}</p>
-            <h3>Registrar pago de {{ target.paciente }}</h3>
-            <div class="workspace-form-grid mt-3">
-              <div>
-                <label class="form-label" for="payment-method">Método de pago</label>
-                <select id="payment-method" name="metodo" class="form-select" required [(ngModel)]="paymentForm.metodo">
-                  <option value="">Selecciona un método</option>
-                  <option value="EFECTIVO">Efectivo</option>
-                  <option value="TARJETA">Tarjeta</option>
-                  <option value="YAPE">Yape</option>
-                  <option value="PLIN">Plin</option>
-                </select>
+                <div id="payment-receipt" class="sg-card mt-3" *ngIf="paymentReceipt as receipt">
+                  <div class="sg-card__head"><h3>Pago registrado — {{ receipt.estadoCita }}</h3><span class="sg-pill">{{ receipt.codigoComprobante }}</span></div>
+                  <dl class="row gy-2 small mb-0">
+                    <dt class="col-sm-4 text-secondary">Paciente</dt><dd class="col-sm-8">{{ receipt.paciente }} · DNI {{ receipt.pacienteDni }}</dd>
+                    <dt class="col-sm-4 text-secondary">Atención</dt><dd class="col-sm-8">{{ receipt.atencion }}<span *ngIf="receipt.doctor"> · {{ receipt.doctor }}</span></dd>
+                    <dt class="col-sm-4 text-secondary">Fecha y hora</dt><dd class="col-sm-8">{{ receipt.fecha | date:'d MMM y' }} · {{ receipt.hora.slice(0, 5) }}</dd>
+                    <dt class="col-sm-4 text-secondary">Método y monto</dt><dd class="col-sm-8">{{ receipt.metodo }} · S/ {{ receipt.monto | number:'1.2-2' }}</dd>
+                    <dt class="col-sm-4 text-secondary">Registrado por</dt><dd class="col-sm-8">DNI {{ receipt.registradoPorDni }}</dd>
+                  </dl>
+                </div>
               </div>
-              <div>
-                <label class="form-label" for="payment-amount">Monto (S/)</label>
-                <input id="payment-amount" name="monto" class="form-control" type="number" step="0.01" min="0.01" required [(ngModel)]="paymentForm.monto">
-              </div>
-            </div>
-            <div class="workspace-actions mt-4">
-              <button class="btn btn-primary" type="submit" [disabled]="saving">{{ saving ? 'Registrando…' : 'Confirmar pago' }}</button>
-              <button class="btn btn-outline-secondary" type="button" (click)="cancelPaymentForm()">Cancelar</button>
-            </div>
-          </form>
 
-          <div id="payment-receipt" class="workspace-form-card mt-4" *ngIf="paymentReceipt as receipt">
-            <p class="eyebrow mb-2">Comprobante de pago · {{ receipt.codigoComprobante }}</p>
-            <h3>Pago registrado — {{ receipt.estadoCita }}</h3>
-            <dl class="profile-details profile-details--compact mt-3">
-              <div><dt>Paciente</dt><dd>{{ receipt.paciente }} · DNI {{ receipt.pacienteDni }}</dd></div>
-              <div><dt>Atención</dt><dd>{{ receipt.atencion }}<span *ngIf="receipt.doctor"> · {{ receipt.doctor }}</span></dd></div>
-              <div><dt>Fecha y hora</dt><dd>{{ receipt.fecha | date:'d MMM y' }} · {{ receipt.hora.slice(0, 5) }}</dd></div>
-              <div><dt>Método y monto</dt><dd>{{ receipt.metodo }} · S/ {{ receipt.monto | number:'1.2-2' }}</dd></div>
-              <div><dt>Registrado por</dt><dd>DNI {{ receipt.registradoPorDni }}</dd></div>
-            </dl>
-          </div>
-          <div class="workspace-empty" *ngIf="!loading && !visibleAppointments.length && !errorMessage" role="status">
-            <span class="workspace-empty__icon" aria-hidden="true">▣</span><h3>No hay citas para mostrar</h3>
-            <p>Las citas que coincidan con la búsqueda aparecerán aquí.</p>
-          </div>
-        </ng-container>
+              <aside class="sg-aside-stack">
+                <div class="sg-card mb-0">
+                  <div class="sg-card__head"><h3>Buscar DNI (RENIEC)</h3><span class="sg-pill sg-pill--gold">Personal</span></div>
+                  <div class="d-grid gap-2">
+                    <label class="visually-hidden" for="reception-reniec-dni">Consultar DNI en RENIEC</label>
+                    <input id="reception-reniec-dni" name="reniecDniQuery" class="form-control" type="text" inputmode="numeric" maxlength="8"
+                           placeholder="8 dígitos de DNI"
+                           [ngModel]="reniecDniQuery"
+                           (ngModelChange)="reniecDniQuery = normalizeDniInput($event)"
+                           (keyup.enter)="consultarDniReniec(reniecDniQuery)">
+                    <button class="sg-action-soft w-100 justify-content-center" type="button" (click)="consultarDniReniec(reniecDniQuery)">Consultar RENIEC</button>
+                  </div>
+                  <div class="alert alert-info mb-0 mt-2 small" *ngIf="reniecResultado as r">
+                    <strong>DNI {{ r.dni }} · {{ r.nombreCompleto || 'Sin datos registrados' }}</strong>
+                    <span class="d-block">Fuente: {{ r.fuente }} · {{ r.mensaje }}</span>
+                  </div>
+                </div>
 
-        <ng-container *ngSwitchCase="'history'">
-          <div class="workspace-toolbar">
-            <label class="visually-hidden" for="history-search">Buscar en el historial</label>
-            <input id="history-search" name="searchText" class="form-control" type="search" maxlength="100"
-                   placeholder="Buscar paciente, DNI o médico"
-                   [ngModel]="searchText"
-                   (ngModelChange)="searchText = normalizeSearchInput($event)"
-                   (input)="searchText = normalizeSearchInputEvent($event)"
-                   (keyup.enter)="loadAppointments()">
-            <button class="btn btn-outline-primary" type="button" (click)="loadAppointments()" [disabled]="loading">Buscar</button>
-          </div>
-          <div class="workspace-table-wrap" *ngIf="!loading && visibleAppointments.length">
-            <table class="workspace-table">
-              <thead><tr><th>Paciente</th><th>Atención</th><th>Médico</th><th>Fecha</th><th>Estado</th></tr></thead>
-              <tbody><tr *ngFor="let appointment of visibleAppointments">
-                <td>
-                  <div class="staff-patient-cell">
-                    <span class="staff-patient-cell__avatar" aria-hidden="true">{{ (appointment.paciente || 'P').slice(0, 1) }}</span>
-                    <div>
-                      <strong>{{ appointment.paciente }}</strong>
-                      <small class="d-block text-secondary">DNI {{ appointment.pacienteDni }}</small>
+                <div class="sg-card mb-0">
+                  <div class="sg-card__head"><h3>Próximos movimientos</h3></div>
+                  <div class="sg-timeline" *ngIf="visibleAppointments.length; else sinMovs">
+                    <div class="sg-timeline__item" *ngFor="let item of visibleAppointments | slice:0:3">
+                      <div>
+                        <strong>{{ item.hora.slice(0, 5) }} · {{ item.paciente }}</strong>
+                        <small class="d-block text-secondary">{{ specialtyLabel(item) }}</small>
+                      </div>
+                      <span class="sg-pill" [attr.data-status]="item.estado">{{ statusLabel(item.estado) }}</span>
                     </div>
                   </div>
-                </td>
-                <td><span class="staff-specialty-pill">{{ specialtyLabel(appointment) }}</span></td>
-                <td>{{ appointment.doctor || '—' }}</td>
-                <td><span class="staff-datetime-chip">{{ appointment.fecha | date:'d MMM y' }} · {{ appointment.hora.slice(0, 5) }}</span></td>
-                <td><span class="badge-status" [attr.data-status]="appointment.estado">{{ statusLabel(appointment.estado) }}</span></td>
-              </tr></tbody>
-            </table>
-          </div>
-          <div class="workspace-empty" *ngIf="!loading && !visibleAppointments.length && !errorMessage" role="status">
-            <span class="workspace-empty__icon" aria-hidden="true">▤</span><h3>El historial está vacío</h3>
-            <p>Las citas atendidas, canceladas e inasistencias se mostrarán aquí.</p>
-          </div>
-        </ng-container>
-
-        <ng-container *ngSwitchCase="'edit'">
-          <div class="workspace-form-card" *ngIf="appointment">
-            <p class="eyebrow mb-2">Cita #{{ appointment.id }}</p><h3>Reprogramar cita</h3>
-            <dl class="profile-details profile-details--compact mt-3">
-              <div><dt>Paciente</dt><dd>{{ appointment.paciente }} · DNI {{ appointment.pacienteDni }}</dd></div>
-              <div><dt>{{ appointment.servicio ? 'Servicio complementario' : 'Especialidad' }}</dt><dd>{{ specialtyLabel(appointment) }}</dd></div>
-              <div *ngIf="appointment.doctor"><dt>Médico</dt><dd>{{ appointment.doctor }}</dd></div>
-              <div><dt>Horario actual</dt><dd>{{ appointment.fecha | date:'d MMM y' }} · {{ appointment.hora.slice(0, 5) }}</dd></div>
-            </dl>
-            <div class="workspace-form-grid mt-4">
-              <div><label class="form-label" for="staff-reschedule-date">Nueva fecha</label>
-                <input id="staff-reschedule-date" name="rescheduleDate" class="form-control" type="date" [min]="minDate" required
-                       [(ngModel)]="rescheduleDate" (change)="loadAppointmentSlots()"></div>
-              <div><label class="form-label" for="staff-reschedule-slot">Horario disponible</label>
-                <select id="staff-reschedule-slot" name="selectedSlotId" class="form-select" required [(ngModel)]="selectedSlotId">
-                  <option value="">Selecciona un horario</option>
-                  <option *ngFor="let slot of appointmentSlots" [value]="slot.id">{{ slot.hora.slice(0, 5) }}</option>
-                </select></div>
-            </div>
-            <p *ngIf="!loading && appointmentSlots.length === 0" class="text-secondary mt-3">No hay horarios disponibles para esa fecha.</p>
-            <button class="btn btn-primary mt-4" type="button" [disabled]="saving || !selectedSlotId" (click)="rescheduleAppointment()">{{ saving ? 'Guardando…' : 'Guardar nuevo horario' }}</button>
-          </div>
-        </ng-container>
-
-        <ng-container *ngSwitchCase="'profile'">
-          <form class="workspace-form-card" *ngIf="profile" (ngSubmit)="saveProfile()">
-            <p class="eyebrow mb-2">Datos de la cuenta</p><h3>{{ profile.nombre || roleLabel }} {{ profile.apellidoPaterno || '' }}</h3>
-            <div class="workspace-form-grid mt-4">
-              <div><label class="form-label" for="staff-dni">DNI</label><input id="staff-dni" class="form-control" [value]="profile.dni" readonly></div>
-              <div><label class="form-label" for="staff-email">Correo electrónico</label>
-                <input id="staff-email" name="correo" class="form-control" type="email" required maxlength="254" [(ngModel)]="profileForm.correo"></div>
-              <div><label class="form-label" for="staff-phone">Celular</label>
-                <input id="staff-phone" name="celular" class="form-control" type="tel" inputmode="numeric" pattern="[0-9]{9}" minlength="9" maxlength="9" [ngModel]="profileForm.celular" (ngModelChange)="profileForm.celular = normalizeCellularInput($event)" (input)="profileForm.celular = normalizeCellularInputEvent($event)" (focus)="selectInvalidCellular($event, profileForm.celular)"><small class="invalid-feedback d-block" *ngIf="isInvalidCellular(profileForm.celular)">Escribe exactamente 9 dígitos.</small></div>
-              <div class="workspace-form-grid__wide"><label class="form-label" for="staff-address">Dirección</label>
-                <input id="staff-address" name="direccion" class="form-control" type="text" maxlength="300" [(ngModel)]="profileForm.direccion"></div>
-            </div>
-            <button class="btn btn-primary mt-4" type="submit" [disabled]="saving">{{ saving ? 'Guardando…' : 'Guardar cambios' }}</button>
-          </form>
-        </ng-container>
-
-        <ng-container *ngSwitchCase="'doctors'">
-          <div class="staff-kpi-strip staff-kpi-strip--4" aria-label="Resumen de médicos">
-            <div class="staff-kpi-card v7-anim-card" style="--d:0ms">
-              <span class="staff-kpi-card__label">Staff médico registrado</span>
-              <strong class="staff-kpi-card__value">{{ doctors.length }}</strong>
-              <span class="staff-kpi-card__hint">Profesionales en el directorio</span>
-            </div>
-            <div class="staff-kpi-card staff-kpi-card--gold v7-anim-card" style="--d:70ms">
-              <span class="staff-kpi-card__label">Médicos activos</span>
-              <strong class="staff-kpi-card__value">{{ activeDoctors.length }}</strong>
-              <span class="staff-kpi-card__hint">Habilitados para programación</span>
-            </div>
-            <div class="staff-kpi-card v7-anim-card" style="--d:140ms">
-              <span class="staff-kpi-card__label">Especialidades oficiales</span>
-              <strong class="staff-kpi-card__value">{{ specialtyFilterOptions.length || 6 }}</strong>
-              <span class="staff-kpi-card__hint">Cobertura integral del policlínico</span>
-            </div>
-            <div class="staff-kpi-card v7-anim-card" style="--d:210ms">
-              <span class="staff-kpi-card__label">Servicios compl.</span>
-              <strong class="staff-kpi-card__value">2</strong>
-              <span class="staff-kpi-card__hint">Laboratorio y ecografías</span>
-            </div>
-          </div>
-
-          <div class="v7-analytics-grid" *ngIf="!loading && doctorSpecialtyStats.length">
-            <article class="v7-chart-card v7-anim-card" style="--d:120ms">
-              <div class="v7-chart-card__head">
-                <div>
-                  <h3>Médicos por especialidad</h3>
-                  <small>Distribución del staff clínico activo</small>
+                  <ng-template #sinMovs><p class="text-secondary small mb-0">Sin citas pendientes en este filtro.</p></ng-template>
                 </div>
-                <span class="v7-chart-badge">{{ doctors.length }} médicos</span>
-              </div>
-              <div class="v7-bar-chart">
-                <div class="v7-bar-col" *ngFor="let item of doctorSpecialtyStats; let i = index" [style.--i]="i">
-                  <span class="v7-bar-val">{{ item.count }}</span>
-                  <div class="v7-bar-track">
-                    <div class="v7-bar-fill" [class.is-peak]="i === 0" [style.height.%]="item.barPct"></div>
+
+                <div class="sg-card mb-0">
+                  <div class="sg-card__head"><h3>Accesos rápidos</h3></div>
+                  <div class="d-flex flex-wrap gap-2">
+                    <a class="sg-btn-outline btn-sm" routerLink="/recepcionista/pagos">Pagos y caja</a>
+                    <a class="sg-btn-outline btn-sm" routerLink="/recepcionista/historial">Historial</a>
                   </div>
-                  <span class="v7-bar-label" [title]="item.label">{{ item.label.split(' ')[0] }}</span>
                 </div>
-              </div>
-            </article>
+              </aside>
+            </div>
+          </ng-container>
 
-            <article class="v7-chart-card v7-anim-card" style="--d:180ms">
-              <div class="v7-chart-card__head">
+          <!-- HISTORIAL RECEPCIÓN (reception-history) -->
+          <ng-container *ngSwitchCase="'history'">
+            <div class="sg-filter-card">
+              <div class="sg-filter-row">
                 <div>
-                  <h3>Cobertura por área</h3>
-                  <small>Participación por especialidad</small>
+                  <label class="form-label small fw-semibold" for="history-search">Buscar paciente, DNI o médico</label>
+                  <input id="history-search" name="searchText" class="form-control" type="search" maxlength="100"
+                         placeholder="Buscar paciente, DNI o médico"
+                         [ngModel]="searchText"
+                         (ngModelChange)="searchText = normalizeSearchInput($event)"
+                         (input)="searchText = normalizeSearchInputEvent($event)"
+                         (keyup.enter)="loadAppointments()">
+                </div>
+                <div><button class="sg-btn-primary" type="button" (click)="loadAppointments()" [disabled]="loading">Buscar</button></div>
+                <div></div><div></div>
+              </div>
+            </div>
+
+            <div class="sg-table-card" *ngIf="!loading && visibleAppointments.length">
+              <div class="sg-table-card__head"><h2>Registros recientes</h2><span class="sg-pill">{{ visibleAppointments.length }} citas</span></div>
+              <div class="sg-table-wrap">
+                <table class="sg-table">
+                  <thead><tr><th>Fecha</th><th>Paciente</th><th>Atención</th><th>Profesional</th><th>Estado</th></tr></thead>
+                  <tbody><tr *ngFor="let appointment of visibleAppointments">
+                    <td>{{ appointment.fecha | date:'d MMM y' }} · {{ appointment.hora.slice(0, 5) }}</td>
+                    <td>
+                      <div class="sg-person-cell">
+                        <span class="sg-person-cell__avatar" aria-hidden="true">{{ (appointment.paciente || 'P').slice(0, 1) }}</span>
+                        <div><strong>{{ appointment.paciente }}</strong><small class="d-block text-secondary">DNI {{ appointment.pacienteDni }}</small></div>
+                      </div>
+                    </td>
+                    <td>{{ specialtyLabel(appointment) }}</td>
+                    <td>{{ appointment.doctor || '—' }}</td>
+                    <td><span class="sg-pill" [attr.data-status]="appointment.estado">{{ statusLabel(appointment.estado) }}</span></td>
+                  </tr></tbody>
+                </table>
+              </div>
+            </div>
+            <div class="sg-card text-center py-4" *ngIf="!loading && !visibleAppointments.length && !errorMessage" role="status">
+              <h3 class="h5">El historial está vacío</h3>
+              <p class="text-secondary small mb-0">Las citas atendidas, canceladas e inasistencias se mostrarán aquí.</p>
+            </div>
+          </ng-container>
+
+          <!-- REPROGRAMAR RECEPCIÓN (reception-appointment-edit) -->
+          <ng-container *ngSwitchCase="'edit'">
+            <div class="sg-split-aside" *ngIf="appointment">
+              <div class="sg-card">
+                <div class="sg-card__head"><h2>Nuevo horario · Cita #{{ appointment.id }}</h2></div>
+                <div class="sg-split-2">
+                  <div><label class="form-label small fw-semibold" for="staff-reschedule-date">Nueva fecha</label>
+                    <input id="staff-reschedule-date" name="rescheduleDate" class="form-control" type="date" [min]="minDate" required
+                           [(ngModel)]="rescheduleDate" (change)="loadAppointmentSlots()"></div>
+                  <div><label class="form-label small fw-semibold" for="staff-reschedule-slot">Horario disponible</label>
+                    <select id="staff-reschedule-slot" name="selectedSlotId" class="form-select" required [(ngModel)]="selectedSlotId">
+                      <option value="">Selecciona un horario</option>
+                      <option *ngFor="let slot of appointmentSlots" [value]="slot.id">{{ slot.hora.slice(0, 5) }}</option>
+                    </select></div>
+                </div>
+                <p *ngIf="!loading && appointmentSlots.length === 0" class="text-secondary small mt-3">No hay horarios disponibles para esa fecha.</p>
+                <div class="d-flex justify-content-end gap-2 mt-4">
+                  <a class="sg-btn-outline" routerLink="/recepcionista/citas">Volver</a>
+                  <button class="sg-btn-primary" type="button" [disabled]="saving || !selectedSlotId" (click)="rescheduleAppointment()">{{ saving ? 'Guardando…' : 'Guardar nuevo horario' }}</button>
                 </div>
               </div>
-              <div class="v7-donut-wrap">
-                <svg class="v7-donut-svg" viewBox="0 0 100 100" aria-hidden="true">
-                  <circle class="v7-donut-bg" cx="50" cy="50" r="38" />
-                  <circle *ngFor="let seg of doctorSpecialtyStats" class="v7-donut-seg"
-                          cx="50" cy="50" r="38"
-                          [attr.stroke]="seg.color"
-                          [attr.stroke-dasharray]="seg.dashArray"
-                          [attr.stroke-dashoffset]="seg.dashOffset" />
-                </svg>
-                <div class="v7-donut-center">
-                  <strong>{{ doctors.length }}</strong>
-                  <span>médicos</span>
+              <aside class="sg-card mb-0">
+                <div class="sg-card__head"><h3>Cita actual</h3></div>
+                <p class="small mb-1"><strong>Paciente:</strong> {{ appointment.paciente }} · DNI {{ appointment.pacienteDni }}</p>
+                <p class="small mb-1"><strong>{{ appointment.servicio ? 'Servicio' : 'Especialidad' }}:</strong> {{ specialtyLabel(appointment) }}</p>
+                <p class="small mb-1" *ngIf="appointment.doctor"><strong>Médico:</strong> {{ appointment.doctor }}</p>
+                <p class="small mb-0"><strong>Horario actual:</strong> {{ appointment.fecha | date:'d MMM y' }} · {{ appointment.hora.slice(0, 5) }}</p>
+              </aside>
+            </div>
+          </ng-container>
+
+          <!-- PERFIL STAFF (profile) -->
+          <ng-container *ngSwitchCase="'profile'">
+            <div class="sg-welcome-card" *ngIf="profile">
+              <div class="sg-welcome-card__lead">
+                <img class="sg-welcome-card__avatar" [src]="isAdmin ? '/assets/rediseno/doc-male-1.jpg' : '/assets/rediseno/doc-female-3.jpg'" alt="" aria-hidden="true">
+                <div>
+                  <p class="sg-welcome-card__eyebrow">Cuenta de {{ roleLabel }}</p>
+                  <h2>{{ profile.nombre || roleLabel }} {{ profile.apellidoPaterno || '' }}</h2>
+                  <p>DNI {{ profile.dni }}</p>
                 </div>
               </div>
-              <ul class="v7-donut-legend">
-                <li *ngFor="let seg of doctorSpecialtyStats">
-                  <span class="v7-legend-dot" [style.background]="seg.color"></span>
-                  <span>{{ seg.label }}</span>
-                  <strong>{{ seg.count }}</strong>
-                </li>
-              </ul>
-            </article>
-          </div>
+              <span class="sg-pill">Activa</span>
+            </div>
+            <form class="sg-card" *ngIf="profile" (ngSubmit)="saveProfile()">
+              <div class="sg-card__head"><h2>Datos personales</h2></div>
+              <div class="sg-split-2">
+                <div><label class="form-label small fw-semibold" for="staff-dni">DNI</label><input id="staff-dni" class="form-control" [value]="profile.dni" readonly></div>
+                <div><label class="form-label small fw-semibold" for="staff-email">Correo electrónico</label>
+                  <input id="staff-email" name="correo" class="form-control" type="email" required maxlength="254" [(ngModel)]="profileForm.correo"></div>
+                <div><label class="form-label small fw-semibold" for="staff-phone">Celular</label>
+                  <input id="staff-phone" name="celular" class="form-control" type="tel" inputmode="numeric" pattern="[0-9]{9}" minlength="9" maxlength="9" [ngModel]="profileForm.celular" (ngModelChange)="profileForm.celular = normalizeCellularInput($event)" (input)="profileForm.celular = normalizeCellularInputEvent($event)" (focus)="selectInvalidCellular($event, profileForm.celular)"><small class="invalid-feedback d-block" *ngIf="isInvalidCellular(profileForm.celular)">Escribe exactamente 9 dígitos.</small></div>
+                <div><label class="form-label small fw-semibold" for="staff-address">Dirección</label>
+                  <input id="staff-address" name="direccion" class="form-control" type="text" maxlength="300" [(ngModel)]="profileForm.direccion"></div>
+              </div>
+              <div class="mt-4"><button class="sg-btn-primary" type="submit" [disabled]="saving">{{ saving ? 'Guardando…' : 'Guardar cambios' }}</button></div>
+            </form>
+          </ng-container>
 
-          <div class="workspace-toolbar">
-            <label class="visually-hidden" for="admin-doc-search">Buscar médico por nombre o CMP</label>
-            <input id="admin-doc-search" name="doctorSearch" class="form-control" type="search" maxlength="160"
-                   placeholder="Buscar por nombre o CMP…" [(ngModel)]="doctorSearch">
-            <label class="visually-hidden" for="admin-doc-spec">Filtrar por especialidad</label>
-            <select id="admin-doc-spec" name="doctorSpecialtyFilter" class="form-select" [(ngModel)]="doctorSpecialtyFilter">
-              <option value="">Todas las especialidades</option>
-              <option *ngFor="let spec of specialtyFilterOptions" [value]="spec">{{ spec }}</option>
-            </select>
-            <a class="btn btn-primary" routerLink="/administrador/doctores/nuevo">Agregar doctor</a>
-          </div>
-          <div class="workspace-table-wrap" *ngIf="!loading && filteredDoctors.length">
-            <table class="workspace-table"><thead><tr><th>Nombre</th><th>CMP</th><th>Especialidades</th><th>Estado</th><th>Acciones</th></tr></thead>
-              <tbody><tr *ngFor="let doctor of filteredDoctors; let idx = index">
-                <td>
-                  <div class="admin-doctor-cell">
-                    <img class="admin-doctor-cell__photo" [src]="doctorAvatar(doctor.nombre, idx)" alt="">
-                    <strong>{{ doctor.nombre }}</strong>
-                  </div>
-                </td>
-                <td><span class="admin-cmp-badge">{{ doctor.cmp }}</span></td>
-                <td><span class="staff-specialty-pill">{{ doctor.especialidades.join(', ') }}</span></td>
-                <td><span class="admin-state-pill" [attr.data-state]="doctor.estado">{{ doctor.estado }}</span></td>
-                <td><div class="workspace-actions"><a class="btn btn-sm btn-outline-primary" [routerLink]="['/administrador/doctores', doctor.id, 'editar']">Editar</a>
-                  <button class="btn btn-sm btn-outline-secondary" type="button" (click)="toggleDoctor(doctor)">{{ doctor.estado === 'ACTIVO' ? 'Desactivar' : 'Activar' }}</button></div></td>
-              </tr></tbody>
-            </table>
-          </div>
-          <div class="workspace-empty" *ngIf="!loading && !doctors.length && !errorMessage" role="status"><span class="workspace-empty__icon" aria-hidden="true">✚</span>
-            <h3>Aún no hay médicos registrados</h3><p>Agrega un médico para comenzar a organizar la agenda.</p></div>
-        </ng-container>
+          <!-- ADMIN PROFESIONALES / DOCTORES (admin-doctors) -->
+          <ng-container *ngSwitchCase="'doctors'">
+            <div class="sg-kpi-grid" aria-label="Resumen de médicos">
+              <div class="sg-kpi">
+                <span class="sg-kpi__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-8 0v2"/><circle cx="12" cy="7" r="4"/></svg></span>
+                <div><span class="sg-kpi__label">Profesionales registrados</span><strong class="sg-kpi__value">{{ doctors.length }}</strong><small class="sg-kpi__hint">Directorio clínico</small></div>
+              </div>
+              <div class="sg-kpi sg-kpi--gold">
+                <span class="sg-kpi__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m9 12 2 2 4-4"/></svg></span>
+                <div><span class="sg-kpi__label">Médicos activos</span><strong class="sg-kpi__value">{{ activeDoctors.length }}</strong><small class="sg-kpi__hint">Equipo clínico habilitado</small></div>
+              </div>
+              <div class="sg-kpi">
+                <span class="sg-kpi__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 21s-7-4.35-7-10a4 4 0 0 1 7-2.65A4 4 0 0 1 19 11c0 5.65-7 10-7 10Z"/></svg></span>
+                <div><span class="sg-kpi__label">Especialidades</span><strong class="sg-kpi__value">{{ specialtyFilterOptions.length || 6 }}</strong><small class="sg-kpi__hint">Con profesionales</small></div>
+              </div>
+              <div class="sg-kpi">
+                <span class="sg-kpi__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="16" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/></svg></span>
+                <div><span class="sg-kpi__label">Servicios compl.</span><strong class="sg-kpi__value">2</strong><small class="sg-kpi__hint">Laboratorio y ecografías</small></div>
+              </div>
+            </div>
 
-        <ng-container *ngSwitchCase="'doctorForm'"><form class="workspace-form-card" (ngSubmit)="saveDoctor()">
-          <p class="eyebrow mb-2">Personal médico</p><h3>Registrar doctor</h3>
-          <div class="workspace-form-grid mt-4">
-            <div><label class="form-label" for="doctor-name">Nombre completo</label><input id="doctor-name" name="nombre" class="form-control" required pattern=".*\S.*" maxlength="160" [(ngModel)]="doctorForm.nombre"></div>
-            <div><label class="form-label" for="doctor-cmp">CMP</label><input id="doctor-cmp" name="cmp" class="form-control" required pattern="DEV-CMP-[0-9]{1,8}" maxlength="16" placeholder="DEV-CMP-0037" [ngModel]="doctorForm.cmp" (ngModelChange)="doctorForm.cmp = normalizeCmpInput($event)" (input)="doctorForm.cmp = normalizeCmpInputEvent($event)"><small class="form-text">Estructura fija DEV-CMP- seguida de solo números.</small></div>
-            <div class="workspace-form-grid__wide"><label class="form-label" for="doctor-specialties">Especialidades</label>
+            <div class="sg-filter-card">
+              <h2 class="sg-filter-card__title">Buscar profesional</h2>
+              <div class="sg-filter-row">
+                <div>
+                  <label class="form-label small fw-semibold" for="admin-doc-search">Nombre o CMP</label>
+                  <input id="admin-doc-search" name="doctorSearch" class="form-control" type="search" maxlength="160"
+                         placeholder="Buscar médico…" [(ngModel)]="doctorSearch" (ngModelChange)="doctorPage = 1">
+                </div>
+                <div>
+                  <label class="form-label small fw-semibold" for="admin-doc-spec">Especialidad</label>
+                  <select id="admin-doc-spec" name="doctorSpecialtyFilter" class="form-select" [(ngModel)]="doctorSpecialtyFilter" (ngModelChange)="doctorPage = 1">
+                    <option value="">Todas las especialidades</option>
+                    <option *ngFor="let spec of specialtyFilterOptions" [value]="spec">{{ spec }}</option>
+                  </select>
+                </div>
+                <div></div><div></div>
+              </div>
+            </div>
+
+            <div class="sg-table-card" *ngIf="!loading && filteredDoctors.length">
+              <div class="sg-table-card__head"><h2>Directorio médico</h2><span class="sg-pill">{{ filteredDoctors.length }} profesionales</span></div>
+              <div class="sg-table-wrap">
+                <table class="sg-table">
+                  <thead><tr><th>Profesional</th><th>CMP</th><th>Especialidades</th><th>Estado</th><th>Acción</th></tr></thead>
+                  <tbody>
+                    <tr *ngFor="let doctor of pagedDoctors; let idx = index">
+                      <td>
+                        <div class="sg-person-cell">
+                          <img class="sg-person-cell__img" [src]="doctorAvatar(doctor.nombre, idx)" alt="">
+                          <strong>{{ doctor.nombre }}</strong>
+                        </div>
+                      </td>
+                      <td><span class="admin-cmp-badge">{{ doctor.cmp }}</span></td>
+                      <td>{{ doctor.especialidades.join(', ') }}</td>
+                      <td><span class="sg-pill" [attr.data-state]="doctor.estado">{{ doctor.estado }}</span></td>
+                      <td>
+                        <div class="sg-table-actions">
+                          <a class="sg-action-soft" [routerLink]="['/administrador/doctores', doctor.id, 'editar']">Editar</a>
+                          <button class="sg-action-neutral" type="button" (click)="toggleDoctor(doctor)">{{ doctor.estado === 'ACTIVO' ? 'Desactivar' : 'Activar' }}</button>
+                        </div>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="sg-pagination" *ngIf="doctorTotalPages > 1">
+                <span>Mostrando página {{ doctorPage }} de {{ doctorTotalPages }} ({{ filteredDoctors.length }} profesionales)</span>
+                <div class="sg-pagination__btns">
+                  <button type="button" class="sg-page-btn" [disabled]="doctorPage === 1" (click)="setDoctorPage(doctorPage - 1)">‹</button>
+                  <button type="button" class="sg-page-btn" [class.is-active]="doctorPage === i + 1" *ngFor="let _ of [].constructor(doctorTotalPages); let i = index" (click)="setDoctorPage(i + 1)">{{ i + 1 }}</button>
+                  <button type="button" class="sg-page-btn" [disabled]="doctorPage === doctorTotalPages" (click)="setDoctorPage(doctorPage + 1)">›</button>
+                </div>
+              </div>
+            </div>
+            <div class="sg-card text-center py-4" *ngIf="!loading && !doctors.length && !errorMessage" role="status">
+              <h3 class="h5">Aún no hay médicos registrados</h3><p class="text-secondary small mb-0">Agrega un médico para comenzar a organizar la agenda.</p>
+            </div>
+          </ng-container>
+
+          <!-- FORMULARIOS DOCTOR -->
+          <ng-container *ngSwitchCase="'doctorForm'"><form class="sg-card" *ngIf="!loading" (ngSubmit)="saveDoctor()">
+            <p class="sg-eyebrow mb-1">Personal médico</p><h2 class="h4 mb-3">Registrar profesional</h2>
+            <div class="sg-split-2">
+              <div><label class="form-label small fw-semibold" for="doctor-name">Nombre completo</label><input id="doctor-name" name="nombre" class="form-control" required pattern=".*\S.*" maxlength="160" [(ngModel)]="doctorForm.nombre"></div>
+              <div><label class="form-label small fw-semibold" for="doctor-cmp">CMP</label><input id="doctor-cmp" name="cmp" class="form-control" required pattern="DEV-CMP-[0-9]{1,8}" maxlength="16" placeholder="DEV-CMP-0037" [ngModel]="doctorForm.cmp" (ngModelChange)="doctorForm.cmp = normalizeCmpInput($event)" (input)="doctorForm.cmp = normalizeCmpInputEvent($event)"><small class="form-text">Estructura fija DEV-CMP- seguida de solo números.</small></div>
+            </div>
+            <div class="mt-3"><label class="form-label small fw-semibold" for="doctor-specialties">Especialidades</label>
               <select id="doctor-specialties" name="especialidadIds" class="form-select" multiple size="6" required [(ngModel)]="doctorForm.especialidadIds">
                 <option *ngFor="let specialty of specialties" [ngValue]="specialty.id">{{ specialty.nombre }}</option>
               </select><small class="form-text">Puedes seleccionar varias especialidades.</small></div>
-          </div>
-          <div class="workspace-actions mt-4"><button class="btn btn-primary" type="submit" [disabled]="saving || !doctorForm.especialidadIds.length">{{ saving ? 'Guardando…' : 'Guardar doctor' }}</button>
-            <a class="btn btn-outline-secondary" routerLink="/administrador/doctores">Volver</a></div>
-        </form></ng-container>
+            <div class="d-flex justify-content-end gap-2 mt-4"><a class="sg-btn-outline" routerLink="/administrador/doctores">Volver</a><button class="sg-btn-primary" type="submit" [disabled]="saving || !doctorForm.especialidadIds.length">{{ saving ? 'Guardando…' : 'Guardar doctor' }}</button></div>
+          </form></ng-container>
 
-        <ng-container *ngSwitchCase="'doctorEditForm'"><form class="workspace-form-card" (ngSubmit)="saveDoctor()">
-          <p class="eyebrow mb-2">Personal médico</p><h3>Editar doctor</h3>
-          <div class="workspace-form-grid mt-4">
-            <div><label class="form-label" for="doctor-edit-name">Nombre completo</label><input id="doctor-edit-name" name="nombre" class="form-control" required pattern=".*\S.*" maxlength="160" [(ngModel)]="doctorForm.nombre"></div>
-            <div><label class="form-label" for="doctor-edit-cmp">CMP</label><input id="doctor-edit-cmp" name="cmp" class="form-control" required pattern="DEV-CMP-[0-9]{1,8}" maxlength="16" placeholder="DEV-CMP-0037" [ngModel]="doctorForm.cmp" (ngModelChange)="doctorForm.cmp = normalizeCmpInput($event)" (input)="doctorForm.cmp = normalizeCmpInputEvent($event)"><small class="form-text">Estructura fija DEV-CMP- seguida de solo números.</small></div>
-            <div class="workspace-form-grid__wide"><label class="form-label" for="doctor-edit-specialties">Especialidades</label>
+          <ng-container *ngSwitchCase="'doctorEditForm'"><form class="sg-card" *ngIf="!loading" (ngSubmit)="saveDoctor()">
+            <p class="sg-eyebrow mb-1">Personal médico</p><h2 class="h4 mb-3">Editar profesional</h2>
+            <div class="sg-split-2">
+              <div><label class="form-label small fw-semibold" for="doctor-edit-name">Nombre completo</label><input id="doctor-edit-name" name="nombre" class="form-control" required pattern=".*\S.*" maxlength="160" [(ngModel)]="doctorForm.nombre"></div>
+              <div><label class="form-label small fw-semibold" for="doctor-edit-cmp">CMP</label><input id="doctor-edit-cmp" name="cmp" class="form-control" required pattern="DEV-CMP-[0-9]{1,8}" maxlength="16" placeholder="DEV-CMP-0037" [ngModel]="doctorForm.cmp" (ngModelChange)="doctorForm.cmp = normalizeCmpInput($event)" (input)="doctorForm.cmp = normalizeCmpInputEvent($event)"><small class="form-text">Estructura fija DEV-CMP- seguida de solo números.</small></div>
+            </div>
+            <div class="mt-3"><label class="form-label small fw-semibold" for="doctor-edit-specialties">Especialidades</label>
               <select id="doctor-edit-specialties" name="especialidadIds" class="form-select" multiple size="6" required [(ngModel)]="doctorForm.especialidadIds">
                 <option *ngFor="let specialty of specialties" [ngValue]="specialty.id">{{ specialty.nombre }}</option>
               </select></div>
-          </div>
-          <div class="workspace-actions mt-4"><button class="btn btn-primary" type="submit" [disabled]="saving || !doctorForm.especialidadIds.length">{{ saving ? 'Guardando…' : 'Guardar cambios' }}</button>
-            <a class="btn btn-outline-secondary" routerLink="/administrador/doctores">Volver</a></div>
-        </form></ng-container>
+            <div class="d-flex justify-content-end gap-2 mt-4"><a class="sg-btn-outline" routerLink="/administrador/doctores">Volver</a><button class="sg-btn-primary" type="submit" [disabled]="saving || !doctorForm.especialidadIds.length">{{ saving ? 'Guardando…' : 'Guardar cambios' }}</button></div>
+          </form></ng-container>
 
-        <ng-container *ngSwitchCase="'schedules'">
-          <div class="staff-kpi-strip staff-kpi-strip--4" *ngIf="!loading" aria-label="Resumen de horarios">
-            <div class="staff-kpi-card v7-anim-card" style="--d:0ms">
-              <span class="staff-kpi-card__label">Total horarios</span>
-              <strong class="staff-kpi-card__value">{{ scheduleStats.total }}</strong>
-              <span class="staff-kpi-card__hint">Próximos 30 días</span>
-            </div>
-            <div class="staff-kpi-card staff-kpi-card--gold v7-anim-card" style="--d:70ms">
-              <span class="staff-kpi-card__label">Disponibles</span>
-              <strong class="staff-kpi-card__value">{{ scheduleStats.available }}</strong>
-              <span class="staff-kpi-card__hint">{{ scheduleStats.pctAvailable }}% de la agenda libre</span>
-            </div>
-            <div class="staff-kpi-card v7-anim-card" style="--d:140ms">
-              <span class="staff-kpi-card__label">Reservados</span>
-              <strong class="staff-kpi-card__value">{{ scheduleStats.reserved }}</strong>
-              <span class="staff-kpi-card__hint">Con cita asignada</span>
-            </div>
-            <div class="staff-kpi-card v7-anim-card" style="--d:210ms">
-              <span class="staff-kpi-card__label">Protección 409</span>
-              <strong class="staff-kpi-card__value">Activa</strong>
-              <span class="staff-kpi-card__hint">Impide borrar franjas con cita</span>
-            </div>
-          </div>
-
-          <article class="v7-chart-card v7-anim-card mb-4" *ngIf="!loading && schedules.length" style="--d:120ms">
-            <div class="v7-chart-card__head">
+          <!-- ADMIN HORARIOS Y FERIADOS (admin-schedules) -->
+          <ng-container *ngSwitchCase="'schedules'">
+            <div class="sg-notice-bar" role="note" *ngIf="!loading">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l2.5 1.5"/></svg>
               <div>
-                <h3>Franjas programadas por horario</h3>
-                <small>Distribución de turnos entre 08:00 y 20:00</small>
+                <strong>Vista paginada y protección de agenda (Regla 409).</strong>
+                Los {{ scheduleStats.total }} registros ({{ scheduleStats.available }} disponibles · {{ scheduleStats.reserved }} con cita) se consultan por bloques y los horarios reservados están protegidos.
               </div>
-              <span class="v7-chart-badge">{{ scheduleStats.total }} franjas</span>
             </div>
-            <div class="v7-bar-chart">
-              <div class="v7-bar-col" *ngFor="let bucket of scheduleTimeBuckets; let i = index" [style.--i]="i">
-                <span class="v7-bar-val">{{ bucket.count }}</span>
-                <div class="v7-bar-track">
-                  <div class="v7-bar-fill" [class.is-peak]="bucket.peak" [style.height.%]="bucket.pct"></div>
+
+            <div class="sg-filter-card" *ngIf="!loading">
+              <h2 class="sg-filter-card__title">Filtrar disponibilidad</h2>
+              <div class="sg-filter-row">
+                <div>
+                  <label class="form-label small fw-semibold" for="sched-search">Profesional o servicio</label>
+                  <input id="sched-search" name="scheduleSearch" class="form-control" type="search" [(ngModel)]="scheduleSearch" (ngModelChange)="schedulePage = 1" placeholder="Nombre o servicio…">
                 </div>
-                <span class="v7-bar-label">{{ bucket.label }}</span>
+                <div>
+                  <label class="form-label small fw-semibold" for="sched-status">Estado</label>
+                  <select id="sched-status" name="scheduleStatusFilter" class="form-select" [(ngModel)]="scheduleStatusFilter" (ngModelChange)="schedulePage = 1">
+                    <option value="">Todos los estados</option>
+                    <option value="DISPONIBLE">Disponible</option>
+                    <option value="RESERVADO">Reservado</option>
+                  </select>
+                </div>
+                <div></div><div></div>
               </div>
             </div>
-          </article>
 
-          <div class="admin-schedule-banner" role="note">
-            <span class="admin-schedule-banner__icon" aria-hidden="true">🛡️</span>
-            <div>
-              <strong>Protección de agenda activa (Regla 409)</strong>
-              <span>Los horarios que ya cuentan con citas reservadas no pueden ser eliminados para resguardar la atención del paciente.</span>
-            </div>
-          </div>
-
-          <div class="workspace-toolbar"><span class="workspace-toolbar__label">Horarios de atención · próximos 30 días</span>
-            <div class="workspace-actions">
-              <button class="btn btn-outline-primary" type="button" (click)="toggleRecurringMode()">
-                {{ recurringMode ? 'Cerrar horarios recurrentes' : 'Horarios recurrentes' }}
-              </button>
-              <a class="btn btn-primary" routerLink="/administrador/horarios/nuevo">Agregar horario</a>
-            </div>
-          </div>
-
-          <form id="recurring-schedule-form" class="workspace-form-card mb-4" *ngIf="recurringMode" (ngSubmit)="saveRecurringSchedules()">
-            <p class="eyebrow mb-2">Programación por franjas</p>
-            <h3>Horarios recurrentes</h3>
-            <div class="workspace-form-grid mt-3">
-              <div>
-                <label class="form-label" for="recurring-doctor">Médico</label>
-                <select id="recurring-doctor" name="recurringDoctorId" class="form-select" required [(ngModel)]="recurringForm.doctorId">
-                  <option value="">Selecciona un médico</option>
-                  <option *ngFor="let doctor of activeDoctors" [value]="doctor.id">{{ doctor.nombre }} · {{ doctor.cmp }}</option>
-                </select>
+            <form id="recurring-schedule-form" class="sg-card" *ngIf="recurringMode" (ngSubmit)="saveRecurringSchedules()">
+              <p class="sg-eyebrow mb-1">Programación por franjas</p>
+              <h2 class="h4 mb-3">Horarios recurrentes</h2>
+              <div class="sg-split-2">
+                <div>
+                  <label class="form-label small fw-semibold" for="recurring-doctor">Médico</label>
+                  <select id="recurring-doctor" name="recurringDoctorId" class="form-select" required [(ngModel)]="recurringForm.doctorId">
+                    <option value="">Selecciona un médico</option>
+                    <option *ngFor="let doctor of activeDoctors" [value]="doctor.id">{{ doctor.nombre }} · {{ doctor.cmp }}</option>
+                  </select>
+                </div>
+                <div class="sg-split-2">
+                  <div>
+                    <label class="form-label small fw-semibold" for="recurring-start-time">Hora de inicio</label>
+                    <input id="recurring-start-time" name="horaInicio" class="form-control" type="time" step="3600" required [(ngModel)]="recurringForm.horaInicio">
+                  </div>
+                  <div>
+                    <label class="form-label small fw-semibold" for="recurring-end-time">Hora de fin</label>
+                    <input id="recurring-end-time" name="horaFin" class="form-control" type="time" step="3600" required [(ngModel)]="recurringForm.horaFin">
+                  </div>
+                </div>
+                <div>
+                  <label class="form-label small fw-semibold" for="recurring-date-from">Fecha desde</label>
+                  <input id="recurring-date-from" name="fechaDesde" class="form-control" type="date" [min]="minDate" required [(ngModel)]="recurringForm.fechaDesde">
+                </div>
+                <div>
+                  <label class="form-label small fw-semibold" for="recurring-date-to">Fecha hasta</label>
+                  <input id="recurring-date-to" name="fechaHasta" class="form-control" type="date" [min]="minDate" required [(ngModel)]="recurringForm.fechaHasta">
+                </div>
               </div>
-              <div>
-                <label class="form-label" for="recurring-start-time">Hora de inicio</label>
-                <input id="recurring-start-time" name="horaInicio" class="form-control" type="time" step="3600" required [(ngModel)]="recurringForm.horaInicio">
-              </div>
-              <div>
-                <label class="form-label" for="recurring-end-time">Hora de fin</label>
-                <input id="recurring-end-time" name="horaFin" class="form-control" type="time" step="3600" required [(ngModel)]="recurringForm.horaFin">
-              </div>
-              <div>
-                <label class="form-label" for="recurring-date-from">Fecha desde</label>
-                <input id="recurring-date-from" name="fechaDesde" class="form-control" type="date" [min]="minDate" required [(ngModel)]="recurringForm.fechaDesde">
-              </div>
-              <div>
-                <label class="form-label" for="recurring-date-to">Fecha hasta</label>
-                <input id="recurring-date-to" name="fechaHasta" class="form-control" type="date" [min]="minDate" required [(ngModel)]="recurringForm.fechaHasta">
-              </div>
-              <div class="workspace-form-grid__wide">
-                <span class="form-label d-block">Días de la semana</span>
-                <div class="workspace-actions">
+              <div class="mt-3">
+                <span class="form-label small fw-semibold d-block">Días de la semana</span>
+                <div class="d-flex flex-wrap gap-2">
                   <button *ngFor="let day of weekdayOptions" type="button"
                           class="btn btn-sm"
                           [class.btn-primary]="recurringForm.diasSemana.includes(day.value)"
@@ -535,157 +838,424 @@
                   </button>
                 </div>
               </div>
-              <div class="workspace-form-grid__wide">
-                <label class="form-label" for="recurring-rest-date">Días de descanso (opcional)</label>
-                <div class="workspace-actions">
-                  <input id="recurring-rest-date" name="nuevaFechaDescanso" class="form-control" type="date" [min]="minDate" [(ngModel)]="recurringForm.nuevaFechaDescanso">
-                  <button id="add-rest-date-btn" class="btn btn-outline-secondary" type="button" (click)="addRestDate()">Agregar descanso</button>
+              <div class="mt-3">
+                <label class="form-label small fw-semibold" for="recurring-rest-date">Días de descanso (opcional)</label>
+                <div class="d-flex gap-2 flex-wrap">
+                  <input id="recurring-rest-date" name="nuevaFechaDescanso" class="form-control" style="max-width:220px;" type="date" [min]="minDate" [(ngModel)]="recurringForm.nuevaFechaDescanso">
+                  <button id="add-rest-date-btn" class="sg-btn-outline btn-sm" type="button" (click)="addRestDate()">Agregar descanso</button>
                 </div>
-                <div class="workspace-actions mt-2" *ngIf="recurringForm.diasDescanso.length">
-                  <button *ngFor="let rest of recurringForm.diasDescanso" type="button" class="btn btn-sm btn-outline-danger" (click)="removeRestDate(rest)">
-                    {{ rest }} ×
-                  </button>
+                <div class="d-flex flex-wrap gap-2 mt-2" *ngIf="recurringForm.diasDescanso.length">
+                  <button *ngFor="let rest of recurringForm.diasDescanso" type="button" class="btn btn-sm btn-outline-danger" (click)="removeRestDate(rest)">{{ rest }} ×</button>
                 </div>
               </div>
-            </div>
-            <div class="workspace-actions mt-4">
-              <button class="btn btn-primary" type="submit" [disabled]="saving || !recurringForm.doctorId || !recurringForm.diasSemana.length">
-                {{ saving ? 'Generando…' : 'Generar horarios' }}
-              </button>
-              <button class="btn btn-outline-secondary" type="button" (click)="toggleRecurringMode()">Cancelar</button>
-            </div>
-          </form>
-          <div class="workspace-table-wrap" *ngIf="!loading && schedules.length">
-            <table class="workspace-table"><thead><tr><th>Fecha</th><th>Hora</th><th>Médico o servicio</th><th>Estado</th><th>Acciones</th></tr></thead>
-              <tbody><tr *ngFor="let schedule of schedules"><td>{{ schedule.fecha | date:'d MMM y' }}</td><td><span class="staff-datetime-chip">{{ schedule.hora.slice(0, 5) }}</span></td>
-                <td><strong>{{ schedule.doctor || schedule.servicio || '—' }}</strong></td><td><span class="admin-state-pill" [attr.data-state]="schedule.estado">{{ schedule.estado }}</span></td><td><div class="workspace-actions">
-                  <a *ngIf="schedule.disponible" class="btn btn-sm btn-outline-primary" [routerLink]="['/administrador/horarios', schedule.id, 'editar']">Editar</a>
-                  <button class="btn btn-sm btn-outline-danger" type="button" (click)="deleteSchedule(schedule)">Eliminar</button>
-                  <span *ngIf="!schedule.disponible" class="badge text-bg-warning ms-1">Reservado</span>
-                </div></td></tr></tbody>
-            </table>
-          </div>
-          <div class="workspace-empty" *ngIf="!loading && !schedules.length && !errorMessage" role="status"><span class="workspace-empty__icon" aria-hidden="true">▣</span>
-            <h3>No hay horarios próximos</h3><p>Agrega las franjas disponibles para que los pacientes puedan reservar.</p></div>
-        </ng-container>
+              <div class="d-flex justify-content-end gap-2 mt-4">
+                <button class="sg-btn-outline" type="button" (click)="toggleRecurringMode()">Cancelar</button>
+                <button class="sg-btn-primary" type="submit" [disabled]="saving || !recurringForm.doctorId || !recurringForm.diasSemana.length">
+                  {{ saving ? 'Generando…' : 'Generar horarios' }}
+                </button>
+              </div>
+            </form>
 
-        <ng-container *ngSwitchCase="'scheduleForm'"><form class="workspace-form-card" (ngSubmit)="saveSchedule()">
-          <p class="eyebrow mb-2">Agenda de atención</p><h3>Registrar horario</h3>
-          <div class="workspace-form-grid mt-4">
-            <div><label class="form-label" for="schedule-resource-type">Tipo de atención</label>
-              <select id="schedule-resource-type" name="tipoRecurso" class="form-select" required [(ngModel)]="scheduleForm.tipoRecurso">
-                <option value="DOCTOR">Consulta médica</option><option value="SERVICIO">Servicio complementario</option>
-              </select></div>
-            <div *ngIf="scheduleForm.tipoRecurso === 'DOCTOR'"><label class="form-label" for="schedule-doctor">Médico</label>
-              <select id="schedule-doctor" name="doctorId" class="form-select" required [(ngModel)]="scheduleForm.doctorId">
-                <option value="">Selecciona un doctor</option><option *ngFor="let doctor of activeDoctors" [value]="doctor.id">{{ doctor.nombre }} · {{ doctor.cmp }}</option>
-              </select></div>
-            <div *ngIf="scheduleForm.tipoRecurso === 'SERVICIO'"><label class="form-label" for="schedule-service">Servicio complementario</label>
-              <select id="schedule-service" name="servicioId" class="form-select" required [(ngModel)]="scheduleForm.servicioId">
-                <option value="">Selecciona un servicio</option><option *ngFor="let service of complementaryServices" [value]="service.id">{{ service.nombre }}</option>
-              </select></div>
-            <div><label class="form-label" for="schedule-date">Fecha</label><input id="schedule-date" name="fecha" class="form-control" type="date" [min]="minDate" required [(ngModel)]="scheduleForm.fecha"></div>
-              <div><label class="form-label" for="schedule-time">Hora</label><input id="schedule-time" name="hora" class="form-control" type="time" step="60" required [(ngModel)]="scheduleForm.hora"></div>
-          </div>
-          <div class="workspace-actions mt-4"><button class="btn btn-primary" type="submit" [disabled]="saving || (scheduleForm.tipoRecurso === 'DOCTOR' ? !scheduleForm.doctorId : !scheduleForm.servicioId)">{{ saving ? 'Guardando…' : 'Guardar horario' }}</button>
-            <a class="btn btn-outline-secondary" routerLink="/administrador/horarios">Volver</a></div>
-        </form></ng-container>
-
-        <ng-container *ngSwitchCase="'scheduleEditForm'"><form class="workspace-form-card" (ngSubmit)="saveSchedule()">
-          <p class="eyebrow mb-2">Agenda de atención</p><h3>Modificar horario</h3>
-          <div class="workspace-form-grid mt-4">
-            <div><label class="form-label" for="schedule-edit-resource-type">Tipo de atención</label>
-              <select id="schedule-edit-resource-type" name="tipoRecurso" class="form-select" required [(ngModel)]="scheduleForm.tipoRecurso">
-                <option value="DOCTOR">Consulta médica</option><option value="SERVICIO">Servicio complementario</option>
-              </select></div>
-            <div *ngIf="scheduleForm.tipoRecurso === 'DOCTOR'"><label class="form-label" for="schedule-edit-doctor">Médico</label>
-              <select id="schedule-edit-doctor" name="doctorId" class="form-select" required [(ngModel)]="scheduleForm.doctorId">
-                <option value="">Selecciona un doctor</option><option *ngFor="let doctor of activeDoctors" [value]="doctor.id">{{ doctor.nombre }} · {{ doctor.cmp }}</option>
-              </select></div>
-            <div *ngIf="scheduleForm.tipoRecurso === 'SERVICIO'"><label class="form-label" for="schedule-edit-service">Servicio complementario</label>
-              <select id="schedule-edit-service" name="servicioId" class="form-select" required [(ngModel)]="scheduleForm.servicioId">
-                <option value="">Selecciona un servicio</option><option *ngFor="let service of complementaryServices" [value]="service.id">{{ service.nombre }}</option>
-              </select></div>
-            <div><label class="form-label" for="schedule-edit-date">Fecha</label><input id="schedule-edit-date" name="fecha" class="form-control" type="date" [min]="minDate" required [(ngModel)]="scheduleForm.fecha"></div>
-              <div><label class="form-label" for="schedule-edit-time">Hora</label><input id="schedule-edit-time" name="hora" class="form-control" type="time" step="60" required [(ngModel)]="scheduleForm.hora"></div>
-          </div>
-          <div class="workspace-actions mt-4"><button class="btn btn-primary" type="submit" [disabled]="saving || (scheduleForm.tipoRecurso === 'DOCTOR' ? !scheduleForm.doctorId : !scheduleForm.servicioId)">{{ saving ? 'Guardando…' : 'Guardar cambios' }}</button>
-            <a class="btn btn-outline-secondary" routerLink="/administrador/horarios">Volver</a></div>
-        </form></ng-container>
-
-        <ng-container *ngSwitchCase="'receptionists'">
-          <div class="staff-kpi-strip" aria-label="Resumen de recepción">
-            <div class="staff-kpi-card">
-              <span class="staff-kpi-card__label">Personal registrado</span>
-              <strong class="staff-kpi-card__value">{{ receptionists.length }}</strong>
-              <span class="staff-kpi-card__hint">Cuentas operativas de recepción</span>
-            </div>
-            <div class="staff-kpi-card staff-kpi-card--gold">
-              <span class="staff-kpi-card__label">Rol asignado</span>
-              <strong class="staff-kpi-card__value">RECEPCIONISTA</strong>
-              <span class="staff-kpi-card__hint">Control de citas y asistencia</span>
-            </div>
-            <div class="staff-kpi-card">
-              <span class="staff-kpi-card__label">Política de seguridad</span>
-              <strong class="staff-kpi-card__value">Mín. 12 caracteres</strong>
-              <span class="staff-kpi-card__hint">DNI de 8 dígitos · Celular de 9</span>
-            </div>
-          </div>
-
-          <div class="workspace-toolbar"><span class="workspace-toolbar__label">Personal de recepción</span>
-            <a class="btn btn-primary" routerLink="/administrador/recepcionistas/nuevo">Agregar recepcionista</a></div>
-          <div class="workspace-table-wrap" *ngIf="!loading && receptionists.length">
-            <table class="workspace-table"><thead><tr><th>Nombre</th><th>DNI</th><th>Correo</th><th>Estado</th><th>Acciones</th></tr></thead>
-              <tbody><tr *ngFor="let person of receptionists">
-                <td>
-                  <div class="staff-patient-cell">
-                    <span class="staff-patient-cell__avatar" aria-hidden="true">{{ (person.nombre || 'R').slice(0, 1) }}</span>
-                    <strong>{{ person.nombre }} {{ person.apellidoPaterno }} {{ person.apellidoMaterno }}</strong>
+            <div class="sg-split-aside" *ngIf="!loading">
+              <div class="sg-table-card" *ngIf="filteredSchedules.length; else emptySched">
+                <div class="sg-table-wrap">
+                  <table class="sg-table">
+                    <thead><tr><th>Profesional / Servicio</th><th>Fecha</th><th>Horario</th><th>Estado</th><th>Acción</th></tr></thead>
+                    <tbody>
+                      <tr *ngFor="let schedule of pagedSchedules">
+                        <td><strong>{{ schedule.doctor || schedule.servicio || '—' }}</strong></td>
+                        <td>{{ schedule.fecha | date:'d MMM y' }}</td>
+                        <td><strong>{{ schedule.hora.slice(0, 5) }}</strong></td>
+                        <td><span class="sg-pill" [attr.data-status]="schedule.disponible ? 'ATENDIDA' : 'RESERVADA'">{{ schedule.estado }}</span></td>
+                        <td>
+                          <div class="sg-table-actions">
+                            <a *ngIf="schedule.disponible" class="sg-action-soft" [routerLink]="['/administrador/horarios', schedule.id, 'editar']">Editar</a>
+                            <button class="sg-action-danger" type="button" (click)="deleteSchedule(schedule)">Eliminar</button>
+                          </div>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+                <div class="sg-pagination" *ngIf="scheduleTotalPages > 1">
+                  <span>Página {{ schedulePage }} de {{ scheduleTotalPages }} ({{ filteredSchedules.length }} horarios)</span>
+                  <div class="sg-pagination__btns">
+                    <button type="button" class="sg-page-btn" [disabled]="schedulePage === 1" (click)="setSchedulePage(schedulePage - 1)">‹</button>
+                    <button type="button" class="sg-page-btn" (click)="setSchedulePage(1)" *ngIf="schedulePage > 2">1</button>
+                    <button type="button" class="sg-page-btn is-active">{{ schedulePage }}</button>
+                    <button type="button" class="sg-page-btn" (click)="setSchedulePage(schedulePage + 1)" *ngIf="schedulePage < scheduleTotalPages">{{ schedulePage + 1 }}</button>
+                    <button type="button" class="sg-page-btn" [disabled]="schedulePage === scheduleTotalPages" (click)="setSchedulePage(schedulePage + 1)">›</button>
                   </div>
-                </td>
-                <td><span class="admin-cmp-badge">{{ person.dni }}</span></td><td>{{ person.correo }}</td><td><span class="admin-state-pill" [attr.data-state]="person.estado">{{ person.estado }}</span></td><td><div class="workspace-actions">
-                  <a class="btn btn-sm btn-outline-primary" [routerLink]="['/administrador/recepcionistas', person.id, 'editar']">Editar</a>
-                  <button class="btn btn-sm btn-outline-secondary" type="button" (click)="toggleReceptionist(person)">{{ person.estado === 'ACTIVO' ? 'Desactivar' : 'Activar' }}</button>
-                </div></td></tr></tbody>
-            </table>
-          </div>
-          <div class="workspace-empty" *ngIf="!loading && !receptionists.length && !errorMessage" role="status"><span class="workspace-empty__icon" aria-hidden="true">♙</span>
-            <h3>Aún no hay recepcionistas</h3><p>Agrega una cuenta para el personal de recepción.</p></div>
+                </div>
+              </div>
+              <ng-template #emptySched>
+                <div class="sg-card text-center py-4" role="status">
+                  <h3 class="h5">No hay horarios próximos</h3><p class="text-secondary small mb-0">Agrega franjas disponibles para la atención.</p>
+                </div>
+              </ng-template>
+
+              <aside class="sg-aside-stack">
+                <div class="sg-card mb-0" *ngIf="feriadosPeru.length">
+                  <div class="sg-card__head"><h3>Feriados de Perú</h3><span class="sg-pill sg-pill--gold">{{ feriadosPeru.length }} días</span></div>
+                  <p class="small text-secondary mb-2">Calendario oficial Nager.Date para planificación de turnos.</p>
+                  <div class="sg-holiday-list">
+                    <span class="sg-holiday-chip" *ngFor="let f of feriadosPeru | slice:0:8">{{ f.fecha | date:'d MMM' }} · {{ f.nombreLocal || f.nombre }}</span>
+                  </div>
+                </div>
+                <div class="sg-card mb-0">
+                  <div class="sg-card__head"><h3>Visibilidad para pacientes</h3></div>
+                  <p class="small text-secondary mb-0">Solo los horarios disponibles se muestran en la reserva en línea del paciente.</p>
+                </div>
+              </aside>
+            </div>
+          </ng-container>
+
+          <!-- FORMULARIOS HORARIO -->
+          <ng-container *ngSwitchCase="'scheduleForm'"><form class="sg-card" *ngIf="!loading" (ngSubmit)="saveSchedule()">
+            <p class="sg-eyebrow mb-1">Agenda de atención</p><h2 class="h4 mb-3">Registrar horario</h2>
+            <div class="sg-split-2">
+              <div><label class="form-label small fw-semibold" for="schedule-resource-type">Tipo de atención</label>
+                <select id="schedule-resource-type" name="tipoRecurso" class="form-select" required [(ngModel)]="scheduleForm.tipoRecurso">
+                  <option value="DOCTOR">Consulta médica</option><option value="SERVICIO">Servicio complementario</option>
+                </select></div>
+              <div *ngIf="scheduleForm.tipoRecurso === 'DOCTOR'"><label class="form-label small fw-semibold" for="schedule-doctor">Médico</label>
+                <select id="schedule-doctor" name="doctorId" class="form-select" required [(ngModel)]="scheduleForm.doctorId">
+                  <option value="">Selecciona un doctor</option><option *ngFor="let doctor of activeDoctors" [value]="doctor.id">{{ doctor.nombre }} · {{ doctor.cmp }}</option>
+                </select></div>
+              <div *ngIf="scheduleForm.tipoRecurso === 'SERVICIO'"><label class="form-label small fw-semibold" for="schedule-service">Servicio complementario</label>
+                <select id="schedule-service" name="servicioId" class="form-select" required [(ngModel)]="scheduleForm.servicioId">
+                  <option value="">Selecciona un servicio</option><option *ngFor="let service of complementaryServices" [value]="service.id">{{ service.nombre }}</option>
+                </select></div>
+              <div><label class="form-label small fw-semibold" for="schedule-date">Fecha</label><input id="schedule-date" name="fecha" class="form-control" type="date" [min]="minDate" required [(ngModel)]="scheduleForm.fecha"></div>
+              <div><label class="form-label small fw-semibold" for="schedule-time">Hora</label><input id="schedule-time" name="hora" class="form-control" type="time" step="60" required [(ngModel)]="scheduleForm.hora"></div>
+            </div>
+            <div class="d-flex justify-content-end gap-2 mt-4"><a class="sg-btn-outline" routerLink="/administrador/horarios">Volver</a><button class="sg-btn-primary" type="submit" [disabled]="saving || (scheduleForm.tipoRecurso === 'DOCTOR' ? !scheduleForm.doctorId : !scheduleForm.servicioId)">{{ saving ? 'Guardando…' : 'Guardar horario' }}</button></div>
+          </form></ng-container>
+
+          <ng-container *ngSwitchCase="'scheduleEditForm'"><form class="sg-card" *ngIf="!loading" (ngSubmit)="saveSchedule()">
+            <p class="sg-eyebrow mb-1">Agenda de atención</p><h2 class="h4 mb-3">Modificar horario</h2>
+            <div class="sg-split-2">
+              <div><label class="form-label small fw-semibold" for="schedule-edit-resource-type">Tipo de atención</label>
+                <select id="schedule-edit-resource-type" name="tipoRecurso" class="form-select" required [(ngModel)]="scheduleForm.tipoRecurso">
+                  <option value="DOCTOR">Consulta médica</option><option value="SERVICIO">Servicio complementario</option>
+                </select></div>
+              <div *ngIf="scheduleForm.tipoRecurso === 'DOCTOR'"><label class="form-label small fw-semibold" for="schedule-edit-doctor">Médico</label>
+                <select id="schedule-edit-doctor" name="doctorId" class="form-select" required [(ngModel)]="scheduleForm.doctorId">
+                  <option value="">Selecciona un doctor</option><option *ngFor="let doctor of activeDoctors" [value]="doctor.id">{{ doctor.nombre }} · {{ doctor.cmp }}</option>
+                </select></div>
+              <div *ngIf="scheduleForm.tipoRecurso === 'SERVICIO'"><label class="form-label small fw-semibold" for="schedule-edit-service">Servicio complementario</label>
+                <select id="schedule-edit-service" name="servicioId" class="form-select" required [(ngModel)]="scheduleForm.servicioId">
+                  <option value="">Selecciona un servicio</option><option *ngFor="let service of complementaryServices" [value]="service.id">{{ service.nombre }}</option>
+                </select></div>
+              <div><label class="form-label small fw-semibold" for="schedule-edit-date">Fecha</label><input id="schedule-edit-date" name="fecha" class="form-control" type="date" [min]="minDate" required [(ngModel)]="scheduleForm.fecha"></div>
+              <div><label class="form-label small fw-semibold" for="schedule-edit-time">Hora</label><input id="schedule-edit-time" name="hora" class="form-control" type="time" step="60" required [(ngModel)]="scheduleForm.hora"></div>
+            </div>
+            <div class="d-flex justify-content-end gap-2 mt-4"><a class="sg-btn-outline" routerLink="/administrador/horarios">Volver</a><button class="sg-btn-primary" type="submit" [disabled]="saving || (scheduleForm.tipoRecurso === 'DOCTOR' ? !scheduleForm.doctorId : !scheduleForm.servicioId)">{{ saving ? 'Guardando…' : 'Guardar cambios' }}</button></div>
+          </form></ng-container>
+
+          <!-- ADMIN RECEPCIONISTAS (admin-receptionists) -->
+          <ng-container *ngSwitchCase="'receptionists'">
+            <div class="sg-kpi-grid sg-kpi-grid--3" aria-label="Resumen de recepción">
+              <div class="sg-kpi">
+                <span class="sg-kpi__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/></svg></span>
+                <div><span class="sg-kpi__label">Personal registrado</span><strong class="sg-kpi__value">{{ receptionists.length }}</strong><small class="sg-kpi__hint">Cuentas operativas</small></div>
+              </div>
+              <div class="sg-kpi sg-kpi--gold">
+                <span class="sg-kpi__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 19 6v5c0 4.5-2.8 8-7 10-4.2-2-7-5.5-7-10V6l7-3Z"/></svg></span>
+                <div><span class="sg-kpi__label">Rol asignado</span><strong class="sg-kpi__value sg-kpi__value--sm">RECEPCIONISTA</strong><small class="sg-kpi__hint">Control de citas y caja</small></div>
+              </div>
+              <div class="sg-kpi">
+                <span class="sg-kpi__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+                <div><span class="sg-kpi__label">Seguridad</span><strong class="sg-kpi__value sg-kpi__value--sm">Mín. 12 caract.</strong><small class="sg-kpi__hint">DNI 8 dígitos · Celular 9</small></div>
+              </div>
+            </div>
+
+            <div class="sg-table-card" *ngIf="!loading && receptionists.length">
+              <div class="sg-table-card__head"><h2>Personal de recepción</h2><span class="sg-pill">{{ receptionists.length }} cuentas</span></div>
+              <div class="sg-table-wrap">
+                <table class="sg-table">
+                  <thead><tr><th>Nombre</th><th>DNI</th><th>Correo</th><th>Estado</th><th>Acciones</th></tr></thead>
+                  <tbody><tr *ngFor="let person of receptionists">
+                    <td>
+                      <div class="sg-person-cell">
+                        <span class="sg-person-cell__avatar" aria-hidden="true">{{ (person.nombre || 'R').slice(0, 1) }}</span>
+                        <strong>{{ person.nombre }} {{ person.apellidoPaterno }} {{ person.apellidoMaterno }}</strong>
+                      </div>
+                    </td>
+                    <td><span class="admin-cmp-badge">{{ person.dni }}</span></td>
+                    <td>{{ person.correo }}</td>
+                    <td><span class="sg-pill" [attr.data-state]="person.estado">{{ person.estado }}</span></td>
+                    <td>
+                      <div class="sg-table-actions">
+                        <a class="sg-action-soft" [routerLink]="['/administrador/recepcionistas', person.id, 'editar']">Editar</a>
+                        <button class="sg-action-neutral" type="button" (click)="toggleReceptionist(person)">{{ person.estado === 'ACTIVO' ? 'Desactivar' : 'Activar' }}</button>
+                      </div>
+                    </td>
+                  </tr></tbody>
+                </table>
+              </div>
+            </div>
+            <div class="sg-card text-center py-4" *ngIf="!loading && !receptionists.length && !errorMessage" role="status">
+              <h3 class="h5">Aún no hay recepcionistas</h3><p class="text-secondary small mb-0">Agrega una cuenta para el personal de recepción.</p>
+            </div>
+          </ng-container>
+
+          <!-- FORMULARIO RECEPCIONISTA (con botón RENIEC) -->
+          <ng-container *ngSwitchCase="'receptionistForm'"><form class="sg-card" *ngIf="!loading" (ngSubmit)="saveReceptionist()">
+            <p class="sg-eyebrow mb-1">Personal de recepción</p><h2 class="h4 mb-3">Registrar recepcionista</h2>
+            <div class="sg-split-2">
+              <div>
+                <label class="form-label small fw-semibold" for="new-rec-dni">DNI</label>
+                <div class="d-flex gap-2">
+                  <input id="new-rec-dni" name="dni" class="form-control" type="text" inputmode="numeric" pattern="[0-9]{8}" minlength="8" maxlength="8" required [ngModel]="receptionistForm.dni" (ngModelChange)="receptionistForm.dni = normalizeDniInput($event)" (input)="receptionistForm.dni = normalizeDniInputEvent($event)">
+                  <button class="sg-action-soft flex-shrink-0" type="button" (click)="consultarDniReniec(receptionistForm.dni, true)">RENIEC</button>
+                </div>
+                <small class="text-secondary d-block mt-1" *ngIf="reniecResultado as r">{{ r.mensaje }}</small>
+              </div>
+              <div><label class="form-label small fw-semibold" for="new-rec-name">Nombre</label><input id="new-rec-name" name="nombre" class="form-control" type="text" maxlength="100" required [(ngModel)]="receptionistForm.nombre"></div>
+              <div><label class="form-label small fw-semibold" for="new-rec-last">Apellido paterno</label><input id="new-rec-last" name="apellidoPaterno" class="form-control" type="text" maxlength="100" required [(ngModel)]="receptionistForm.apellidoPaterno"></div>
+              <div><label class="form-label small fw-semibold" for="new-rec-second-last">Apellido materno</label><input id="new-rec-second-last" name="apellidoMaterno" class="form-control" type="text" maxlength="100" [(ngModel)]="receptionistForm.apellidoMaterno"></div>
+              <div><label class="form-label small fw-semibold" for="new-rec-email">Correo</label><input id="new-rec-email" name="correo" class="form-control" type="email" maxlength="254" required [(ngModel)]="receptionistForm.correo"></div>
+              <div><label class="form-label small fw-semibold" for="new-rec-phone">Celular</label><input id="new-rec-phone" name="celular" class="form-control" type="tel" inputmode="numeric" pattern="[0-9]{9}" minlength="9" maxlength="9" [ngModel]="receptionistForm.celular" (ngModelChange)="receptionistForm.celular = normalizeCellularInput($event)" (input)="receptionistForm.celular = normalizeCellularInputEvent($event)" (focus)="selectInvalidCellular($event, receptionistForm.celular)"><small class="invalid-feedback d-block" *ngIf="isInvalidCellular(receptionistForm.celular)">Escribe exactamente 9 dígitos.</small></div>
+              <div><label class="form-label small fw-semibold" for="new-rec-address">Dirección</label><input id="new-rec-address" name="direccion" class="form-control" maxlength="300" [(ngModel)]="receptionistForm.direccion"></div>
+              <div><label class="form-label small fw-semibold" for="new-rec-password">Contraseña temporal (mínimo 12 caracteres)</label>
+                <input id="new-rec-password" name="claveTemporal" class="form-control" type="password" autocomplete="new-password" minlength="12" maxlength="18" required [(ngModel)]="receptionistForm.claveTemporal"></div>
+            </div>
+            <div class="d-flex justify-content-end gap-2 mt-4"><a class="sg-btn-outline" routerLink="/administrador/recepcionistas">Volver</a><button class="sg-btn-primary" type="submit" [disabled]="saving">{{ saving ? 'Guardando…' : 'Crear cuenta' }}</button></div>
+          </form></ng-container>
+
+          <ng-container *ngSwitchCase="'receptionistEditForm'"><form class="sg-card" *ngIf="!loading" (ngSubmit)="saveReceptionist()">
+            <p class="sg-eyebrow mb-1">Personal de recepción</p><h2 class="h4 mb-3">Editar recepcionista</h2>
+            <div class="sg-split-2">
+              <div><label class="form-label small fw-semibold" for="edit-rec-dni">DNI</label><input id="edit-rec-dni" name="dni" class="form-control" readonly [(ngModel)]="receptionistForm.dni"></div>
+              <div><label class="form-label small fw-semibold" for="edit-rec-name">Nombre</label><input id="edit-rec-name" name="nombre" class="form-control" maxlength="100" required [(ngModel)]="receptionistForm.nombre"></div>
+              <div><label class="form-label small fw-semibold" for="edit-rec-last">Apellido paterno</label><input id="edit-rec-last" name="apellidoPaterno" class="form-control" maxlength="100" required [(ngModel)]="receptionistForm.apellidoPaterno"></div>
+              <div><label class="form-label small fw-semibold" for="edit-rec-second-last">Apellido materno</label><input id="edit-rec-second-last" name="apellidoMaterno" class="form-control" maxlength="100" [(ngModel)]="receptionistForm.apellidoMaterno"></div>
+              <div><label class="form-label small fw-semibold" for="edit-rec-email">Correo</label><input id="edit-rec-email" name="correo" class="form-control" type="email" maxlength="254" required [(ngModel)]="receptionistForm.correo"></div>
+              <div><label class="form-label small fw-semibold" for="edit-rec-phone">Celular</label><input id="edit-rec-phone" name="celular" class="form-control" type="tel" inputmode="numeric" pattern="[0-9]{9}" minlength="9" maxlength="9" [ngModel]="receptionistForm.celular" (ngModelChange)="receptionistForm.celular = normalizeCellularInput($event)" (input)="receptionistForm.celular = normalizeCellularInputEvent($event)" (focus)="selectInvalidCellular($event, receptionistForm.celular)"><small class="invalid-feedback d-block" *ngIf="isInvalidCellular(receptionistForm.celular)">Escribe exactamente 9 dígitos.</small></div>
+              <div><label class="form-label small fw-semibold" for="edit-rec-address">Dirección</label><input id="edit-rec-address" name="direccion" class="form-control" maxlength="300" [(ngModel)]="receptionistForm.direccion"></div>
+            </div>
+            <div class="d-flex justify-content-end gap-2 mt-4"><a class="sg-btn-outline" routerLink="/administrador/recepcionistas">Volver</a><button class="sg-btn-primary" type="submit" [disabled]="saving">{{ saving ? 'Guardando…' : 'Guardar cambios' }}</button></div>
+          </form></ng-container>
+
+          <!-- RECEPCIÓN PAGOS Y COMPROBANTES (reception-payments) -->
+          <ng-container *ngSwitchCase="'payments'">
+            <div class="sg-kpi-grid sg-kpi-grid--3" aria-label="Resumen de pagos">
+              <div class="sg-kpi">
+                <span class="sg-kpi__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg></span>
+                <div><span class="sg-kpi__label">Transacciones</span><strong class="sg-kpi__value">{{ transacciones.length }}</strong><small class="sg-kpi__hint">Pasarela Mercado Pago y caja</small></div>
+              </div>
+              <div class="sg-kpi sg-kpi--gold">
+                <span class="sg-kpi__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg></span>
+                <div><span class="sg-kpi__label">Comprobantes PDF + QR</span><strong class="sg-kpi__value sg-kpi__value--sm">Activo</strong><small class="sg-kpi__hint">Emisión instantánea</small></div>
+              </div>
+              <div class="sg-kpi">
+                <span class="sg-kpi__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m9 12 2 2 4-4"/></svg></span>
+                <div><span class="sg-kpi__label">Verificación Sandbox</span><strong class="sg-kpi__value sg-kpi__value--sm">API v1</strong><small class="sg-kpi__hint">Consulta de estado MP</small></div>
+              </div>
+            </div>
+
+            <div class="sg-table-card" *ngIf="!loading && transacciones.length">
+              <div class="sg-table-card__head"><h2>Registro de transacciones</h2><button class="sg-btn-outline btn-sm" type="button" (click)="loadPayments()">Actualizar</button></div>
+              <div class="sg-table-wrap">
+                <table class="sg-table">
+                  <thead><tr><th>Paciente</th><th>Cita</th><th>Proveedor / Ref.</th><th>Monto</th><th>Estado</th><th>Acciones</th></tr></thead>
+                  <tbody>
+                    <tr *ngFor="let tx of transacciones">
+                      <td><strong>{{ tx.paciente }}</strong><small class="d-block text-secondary">DNI {{ tx.dni }}</small></td>
+                      <td>#{{ tx.citaId }} · {{ tx.fecha | date:'d MMM y HH:mm' }}</td>
+                      <td><strong>{{ tx.proveedor }}</strong><small class="d-block text-secondary">{{ tx.externalId || tx.detalle }}</small></td>
+                      <td><strong>S/ {{ tx.monto | number:'1.2-2' }}</strong></td>
+                      <td><span class="sg-pill">{{ tx.estado }}</span></td>
+                      <td>
+                        <div class="sg-table-actions">
+                          <button *ngIf="tx.externalId" class="sg-action-soft" type="button" (click)="verificarTransaccionMp(tx.externalId)">Verificar MP</button>
+                          <button class="sg-action-dark" type="button" (click)="descargarTicketPdf(tx.citaId)">Ticket PDF</button>
+                        </div>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <div class="sg-card text-center py-4" *ngIf="!loading && !transacciones.length && !errorMessage" role="status">
+              <h3 class="h5">Sin transacciones digitales registradas</h3>
+              <p class="text-secondary small mb-0">Los pagos iniciados en Mercado Pago aparecerán aquí automáticamente.</p>
+            </div>
+          </ng-container>
+
+          <!-- ADMIN FARMACIA Y MEDICAMENTOS (admin-pharmacy) -->
+          <ng-container *ngSwitchCase="'pharmacy'">
+            <div class="sg-kpi-grid" aria-label="Resumen de farmacia">
+              <div class="sg-kpi">
+                <span class="sg-kpi__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M10.5 20.5 3.5 13.5a4.95 4.95 0 1 1 7-7l7 7a4.95 4.95 0 1 1-7 7Z"/></svg></span>
+                <div><span class="sg-kpi__label">Medicamentos</span><strong class="sg-kpi__value">{{ medicamentos.length }}</strong><small class="sg-kpi__hint">En catálogo local</small></div>
+              </div>
+              <div class="sg-kpi sg-kpi--gold">
+                <span class="sg-kpi__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/><path d="M12 9v4M12 17h.01"/></svg></span>
+                <div><span class="sg-kpi__label">Stock bajo (≤15)</span><strong class="sg-kpi__value">{{ lowStockCount }}</strong><small class="sg-kpi__hint">Revisar reposición</small></div>
+              </div>
+              <div class="sg-kpi">
+                <span class="sg-kpi__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 4.5h14a1.5 1.5 0 0 1 1.5 1.5v14H6a2 2 0 0 1-2-2V6"/></svg></span>
+                <div><span class="sg-kpi__label">Recetas registradas</span><strong class="sg-kpi__value">{{ recetasRecientes.length }}</strong><small class="sg-kpi__hint">Emitidas por médicos</small></div>
+              </div>
+              <div class="sg-kpi">
+                <span class="sg-kpi__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m9 12 2 2 4-4"/></svg></span>
+                <div><span class="sg-kpi__label">Unidades totales</span><strong class="sg-kpi__value">{{ totalStockUnits }}</strong><small class="sg-kpi__hint">Disponible en farmacia</small></div>
+              </div>
+            </div>
+
+            <div class="sg-split-aside mb-3">
+              <div class="sg-table-card" *ngIf="medicamentos.length">
+                <div class="sg-table-card__head"><h2>Inventario de medicamentos</h2><span class="sg-pill">{{ medicamentos.length }} ítems</span></div>
+                <div class="sg-table-wrap">
+                  <table class="sg-table">
+                    <thead><tr><th>Medicamento</th><th>Código / RxNorm</th><th>Existencia</th><th>Precio</th><th>Acción</th></tr></thead>
+                    <tbody>
+                      <tr *ngFor="let med of medicamentos">
+                        <td><strong>{{ med.nombre }}</strong><small class="d-block text-secondary">{{ med.presentacion }}</small></td>
+                        <td><span class="admin-cmp-badge">{{ med.codigo }}</span><small class="d-block text-secondary" *ngIf="med.rxcui">RXCUI {{ med.rxcui }}</small></td>
+                        <td><span class="sg-pill" [class.sg-pill--gold]="med.stock <= 15">{{ med.stock }} unid.</span></td>
+                        <td>S/ {{ med.precio | number:'1.2-2' }}</td>
+                        <td><button class="sg-action-soft" type="button" (click)="reponerStockAdmin(med, 10)">+ Reponer (10)</button></td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <aside class="sg-aside-stack">
+                <div class="sg-card mb-0">
+                  <div class="sg-card__head"><h3>Recetas recientes</h3><span class="sg-pill">{{ recetasRecientes.length }}</span></div>
+                  <div class="sg-timeline" *ngIf="recetasRecientes.length; else sinRecetasAdmin">
+                    <div class="sg-timeline__item" *ngFor="let rec of recetasRecientes | slice:0:5">
+                      <div><strong>Receta #{{ rec.id }} · {{ rec.paciente }}</strong><small class="d-block text-secondary">{{ rec.doctor }} · {{ rec.fecha | date:'d MMM y' }}</small></div>
+                      <span class="sg-pill">{{ rec.estado }}</span>
+                    </div>
+                  </div>
+                  <ng-template #sinRecetasAdmin><p class="text-secondary small mb-0">Aún no se han emitido recetas médicas.</p></ng-template>
+                </div>
+
+                <div class="sg-notice-bar mb-0">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 20.5 3.5 13.5a4.95 4.95 0 1 1 7-7l7 7a4.95 4.95 0 1 1-7 7Z"/></svg>
+                  <div><strong>Normalización RxNorm:</strong> relaciona nombres genéricos con códigos RXCUI estándar del NIH.</div>
+                </div>
+              </aside>
+            </div>
+
+            <form class="sg-card" (ngSubmit)="crearMedicamentoAdmin()">
+              <div class="sg-card__head"><h3>Registrar medicamento nuevo (RxNorm NIH)</h3></div>
+              <div class="mb-3 sg-rx-search-wrap">
+                <div class="sg-rx-input-row">
+                  <label class="visually-hidden" for="rx-admin-query">Buscar en RxNorm NIH</label>
+                  <input id="rx-admin-query" class="form-control" name="rxQuery" [ngModel]="rxQuery" (ngModelChange)="onRxQueryAdminChange($event)"
+                         autocomplete="off" placeholder="Escribe para buscar en RxNorm NIH (ej. Amoxicillin, Paracetamol, Ibuprofen)" (keyup.enter)="buscarRxNormAdmin()">
+                  <button *ngIf="rxQuery" type="button" class="sg-rx-clear-btn" aria-label="Limpiar búsqueda" (click)="limpiarBusquedaRxAdmin()">×</button>
+                  <button class="sg-btn-outline flex-shrink-0" type="button" (click)="buscarRxNormAdmin()">Buscar RxNorm</button>
+                </div>
+                <div class="sg-rx-panel" *ngIf="rxQuery.trim().length >= 2 && (rxSearching || rxMatches.length)" role="listbox" aria-label="Sugerencias RxNorm">
+                  <div class="sg-rx-group-head" *ngIf="rxMatches.length">Catálogo estándar RxNorm (NIH)</div>
+                  <button type="button" class="sg-rx-option" *ngFor="let m of rxMatches" (click)="seleccionarRxNormAdmin(m)">
+                    <span class="sg-rx-option__body">
+                      <span class="sg-rx-option__title">{{ m.nombre }}</span>
+                      <span class="sg-rx-option__sub">Presentación estándar · {{ m.tty || 'RxNorm' }}</span>
+                    </span>
+                    <span class="sg-rx-option__badge">RXCUI #{{ m.rxcui }}</span>
+                  </button>
+                  <div class="sg-rx-empty" *ngIf="rxSearching && !rxMatches.length">Buscando medicamentos en RxNorm…</div>
+                </div>
+              </div>
+              <div class="sg-split-2">
+                <div><label class="form-label small fw-semibold" for="med-code">Código interno</label><input id="med-code" name="codigo" class="form-control" required [(ngModel)]="medForm.codigo" placeholder="MED-006"></div>
+                <div><label class="form-label small fw-semibold" for="med-rxcui">RXCUI (opcional)</label><input id="med-rxcui" name="rxcui" class="form-control" [(ngModel)]="medForm.rxcui"></div>
+                <div><label class="form-label small fw-semibold" for="med-name">Nombre comercial / genérico</label><input id="med-name" name="nombre" class="form-control" required [(ngModel)]="medForm.nombre"></div>
+                <div><label class="form-label small fw-semibold" for="med-pres">Presentación</label><input id="med-pres" name="presentacion" class="form-control" required [(ngModel)]="medForm.presentacion"></div>
+                <div><label class="form-label small fw-semibold" for="med-stock">Stock inicial</label><input id="med-stock" name="stock" class="form-control" type="number" min="0" required [(ngModel)]="medForm.stock"></div>
+                <div><label class="form-label small fw-semibold" for="med-price">Precio (S/)</label><input id="med-price" name="precio" class="form-control" type="number" step="0.1" min="0" required [(ngModel)]="medForm.precio"></div>
+              </div>
+              <div class="d-flex justify-content-end mt-3"><button class="sg-btn-primary" type="submit" [disabled]="saving || !medForm.codigo || !medForm.nombre">{{ saving ? 'Guardando…' : '+ Registrar medicamento' }}</button></div>
+            </form>
+          </ng-container>
+
+          <!-- ADMIN REPORTES (admin-reports) -->
+          <ng-container *ngSwitchCase="'reports'">
+            <div class="sg-filter-card">
+              <div class="sg-filter-row">
+                <div><label class="form-label small fw-semibold" for="rep-desde">Desde</label><input id="rep-desde" name="desde" class="form-control" type="date" [(ngModel)]="reporteFiltro.desde"></div>
+                <div><label class="form-label small fw-semibold" for="rep-hasta">Hasta</label><input id="rep-hasta" name="hasta" class="form-control" type="date" [(ngModel)]="reporteFiltro.hasta"></div>
+                <div><button class="sg-btn-outline w-100" type="button" (click)="cargarResumenReportes()" [disabled]="loading">Actualizar resumen</button></div>
+                <div><button class="sg-btn-primary w-100" type="button" (click)="descargarExcelReportes()">↓ Exportar Excel (.xlsx)</button></div>
+              </div>
+            </div>
+
+            <div class="sg-kpi-grid" *ngIf="reporteResumen as rep">
+              <div class="sg-kpi">
+                <span class="sg-kpi__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="16" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/></svg></span>
+                <div><span class="sg-kpi__label">Total de citas</span><strong class="sg-kpi__value">{{ rep.total }}</strong><small class="sg-kpi__hint">Rango seleccionado</small></div>
+              </div>
+              <div class="sg-kpi sg-kpi--gold">
+                <span class="sg-kpi__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m9 12 2 2 4-4"/></svg></span>
+                <div><span class="sg-kpi__label">Atendidas</span><strong class="sg-kpi__value">{{ rep.atendidas }}</strong><small class="sg-kpi__hint">Consultas finalizadas</small></div>
+              </div>
+              <div class="sg-kpi">
+                <span class="sg-kpi__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6m0-6-6 6"/></svg></span>
+                <div><span class="sg-kpi__label">Canceladas / No asistió</span><strong class="sg-kpi__value">{{ rep.ausencias }}</strong><small class="sg-kpi__hint">Indicador de ausentismo</small></div>
+              </div>
+              <div class="sg-kpi">
+                <span class="sg-kpi__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20h16"/><rect x="6" y="10" width="3" height="7" rx="1"/><rect x="11" y="6" width="3" height="11" rx="1"/><rect x="16" y="12" width="3" height="5" rx="1"/></svg></span>
+                <div><span class="sg-kpi__label">Servicios complementarios</span><strong class="sg-kpi__value">{{ rep.servicios }}</strong><small class="sg-kpi__hint">Laboratorio y ecografía</small></div>
+              </div>
+            </div>
+          </ng-container>
+
+          <!-- ADMIN INTEGRACIONES (admin-integrations) -->
+          <ng-container *ngSwitchCase="'integrations'">
+            <div class="sg-notice-bar" role="note">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 19 6v5c0 4.5-2.8 8-7 10-4.2-2-7-5.5-7-10V6l7-3Z"/></svg>
+              <div><strong>Estado en vivo desde el backend:</strong> las APIs sin clave externa operan en modo local seguro; al configurar tus tokens en <code>.env</code> se activan automáticamente.</div>
+            </div>
+
+            <div class="sg-section-head">
+              <h2>Servicios conectados</h2>
+              <small>Ubicación funcional por módulo</small>
+            </div>
+            <div class="sg-integration-grid">
+              <article class="sg-prep-card" *ngFor="let item of integracionesEstado">
+                <div class="d-flex justify-content-between align-items-start gap-2">
+                  <span class="sg-prep-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></span>
+                  <span class="sg-pill" [class.sg-pill--gold]="!item.activo">{{ item.activo ? 'Operativo' : 'Modo local' }}</span>
+                </div>
+                <small class="sg-eyebrow mb-0">{{ item.categoria }}</small>
+                <h3>{{ item.nombre }}</h3>
+                <p>{{ item.detalle }}</p>
+              </article>
+            </div>
+
+            <div class="sg-card mb-3">
+              <div class="sg-card__head"><h3>Prueba rápida RENIEC (solo staff)</h3><span class="sg-pill sg-pill--gold">Administración</span></div>
+              <div class="d-flex gap-2 flex-wrap">
+                <label class="visually-hidden" for="admin-reniec-query">Consultar DNI en RENIEC</label>
+                <input id="admin-reniec-query" class="form-control" style="max-width:260px;" name="adminReniecQuery" maxlength="8" inputmode="numeric"
+                       placeholder="Consultar DNI (8 dígitos)"
+                       [ngModel]="reniecDniQuery"
+                       (ngModelChange)="reniecDniQuery = normalizeDniInput($event)">
+                <button class="sg-btn-primary" type="button" (click)="consultarDniReniec(reniecDniQuery)">Consultar RENIEC</button>
+              </div>
+              <div class="alert alert-info mb-0 mt-2 small" *ngIf="reniecResultado as r">
+                <strong>DNI {{ r.dni }} · {{ r.nombreCompleto || 'Sin resultados' }}</strong>
+                <span class="d-block">Fuente: {{ r.fuente }} · {{ r.mensaje }}</span>
+              </div>
+            </div>
+
+            <div class="sg-section-head"><h2>Reglas para activación</h2></div>
+            <div class="sg-prep-grid">
+              <article class="sg-prep-card"><h3>Credenciales y entorno</h3><p>Separar desarrollo, Sandbox y producción sin mostrar claves en pantalla.</p></article>
+              <article class="sg-prep-card"><h3>Estados verificables</h3><p>Confirmar pagos, consultas y documentos directamente desde el backend.</p></article>
+              <article class="sg-prep-card"><h3>Trazabilidad</h3><p>Registrar responsable, fecha y respuesta de cada operación.</p></article>
+            </div>
+          </ng-container>
         </ng-container>
-
-        <ng-container *ngSwitchCase="'receptionistForm'"><form class="workspace-form-card" (ngSubmit)="saveReceptionist()">
-          <p class="eyebrow mb-2">Personal de recepción</p><h3>Registrar recepcionista</h3>
-          <div class="workspace-form-grid mt-4">
-            <div><label class="form-label" for="new-rec-dni">DNI</label><input id="new-rec-dni" name="dni" class="form-control" type="text" inputmode="numeric" pattern="[0-9]{8}" minlength="8" maxlength="8" required [ngModel]="receptionistForm.dni" (ngModelChange)="receptionistForm.dni = normalizeDniInput($event)" (input)="receptionistForm.dni = normalizeDniInputEvent($event)"></div>
-            <div><label class="form-label" for="new-rec-name">Nombre</label><input id="new-rec-name" name="nombre" class="form-control" type="text" maxlength="100" required [(ngModel)]="receptionistForm.nombre"></div>
-            <div><label class="form-label" for="new-rec-last">Apellido paterno</label><input id="new-rec-last" name="apellidoPaterno" class="form-control" type="text" maxlength="100" required [(ngModel)]="receptionistForm.apellidoPaterno"></div>
-            <div><label class="form-label" for="new-rec-second-last">Apellido materno</label><input id="new-rec-second-last" name="apellidoMaterno" class="form-control" type="text" maxlength="100" [(ngModel)]="receptionistForm.apellidoMaterno"></div>
-            <div><label class="form-label" for="new-rec-email">Correo</label><input id="new-rec-email" name="correo" class="form-control" type="email" maxlength="254" required [(ngModel)]="receptionistForm.correo"></div>
-            <div><label class="form-label" for="new-rec-phone">Celular</label><input id="new-rec-phone" name="celular" class="form-control" type="tel" inputmode="numeric" pattern="[0-9]{9}" minlength="9" maxlength="9" [ngModel]="receptionistForm.celular" (ngModelChange)="receptionistForm.celular = normalizeCellularInput($event)" (input)="receptionistForm.celular = normalizeCellularInputEvent($event)" (focus)="selectInvalidCellular($event, receptionistForm.celular)"><small class="invalid-feedback d-block" *ngIf="isInvalidCellular(receptionistForm.celular)">Escribe exactamente 9 dígitos.</small></div>
-            <div class="workspace-form-grid__wide"><label class="form-label" for="new-rec-address">Dirección</label><input id="new-rec-address" name="direccion" class="form-control" maxlength="300" [(ngModel)]="receptionistForm.direccion"></div>
-            <div class="workspace-form-grid__wide"><label class="form-label" for="new-rec-password">Contraseña temporal (mínimo 12 caracteres)</label>
-              <input id="new-rec-password" name="claveTemporal" class="form-control" type="password" autocomplete="new-password" minlength="12" maxlength="18" required [(ngModel)]="receptionistForm.claveTemporal"></div>
-          </div>
-          <div class="workspace-actions mt-4"><button class="btn btn-primary" type="submit" [disabled]="saving">{{ saving ? 'Guardando…' : 'Crear cuenta' }}</button>
-            <a class="btn btn-outline-secondary" routerLink="/administrador/recepcionistas">Volver</a></div>
-        </form></ng-container>
-
-        <ng-container *ngSwitchCase="'receptionistEditForm'"><form class="workspace-form-card" (ngSubmit)="saveReceptionist()">
-          <p class="eyebrow mb-2">Personal de recepción</p><h3>Editar recepcionista</h3>
-          <div class="workspace-form-grid mt-4">
-            <div><label class="form-label" for="edit-rec-dni">DNI</label><input id="edit-rec-dni" name="dni" class="form-control" readonly [(ngModel)]="receptionistForm.dni"></div>
-            <div><label class="form-label" for="edit-rec-name">Nombre</label><input id="edit-rec-name" name="nombre" class="form-control" maxlength="100" required [(ngModel)]="receptionistForm.nombre"></div>
-            <div><label class="form-label" for="edit-rec-last">Apellido paterno</label><input id="edit-rec-last" name="apellidoPaterno" class="form-control" maxlength="100" required [(ngModel)]="receptionistForm.apellidoPaterno"></div>
-            <div><label class="form-label" for="edit-rec-second-last">Apellido materno</label><input id="edit-rec-second-last" name="apellidoMaterno" class="form-control" maxlength="100" [(ngModel)]="receptionistForm.apellidoMaterno"></div>
-            <div><label class="form-label" for="edit-rec-email">Correo</label><input id="edit-rec-email" name="correo" class="form-control" type="email" maxlength="254" required [(ngModel)]="receptionistForm.correo"></div>
-            <div><label class="form-label" for="edit-rec-phone">Celular</label><input id="edit-rec-phone" name="celular" class="form-control" type="tel" inputmode="numeric" pattern="[0-9]{9}" minlength="9" maxlength="9" [ngModel]="receptionistForm.celular" (ngModelChange)="receptionistForm.celular = normalizeCellularInput($event)" (input)="receptionistForm.celular = normalizeCellularInputEvent($event)" (focus)="selectInvalidCellular($event, receptionistForm.celular)"><small class="invalid-feedback d-block" *ngIf="isInvalidCellular(receptionistForm.celular)">Escribe exactamente 9 dígitos.</small></div>
-            <div class="workspace-form-grid__wide"><label class="form-label" for="edit-rec-address">Dirección</label><input id="edit-rec-address" name="direccion" class="form-control" maxlength="300" [(ngModel)]="receptionistForm.direccion"></div>
-          </div>
-          <div class="workspace-actions mt-4"><button class="btn btn-primary" type="submit" [disabled]="saving">{{ saving ? 'Guardando…' : 'Guardar cambios' }}</button>
-            <a class="btn btn-outline-secondary" routerLink="/administrador/recepcionistas">Volver</a></div>
-        </form></ng-container>
-      </ng-container>
-      </div>
+      </main>
     </div>
   </div>
 </section>

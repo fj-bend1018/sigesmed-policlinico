@@ -38,7 +38,8 @@ public class SecurityConfiguration {
                 .cors(cors -> cors.configurationSource(corsConfigurationSource))
                 .csrf(csrf -> csrf
                         .csrfTokenRepository(csrfRepository)
-                        .csrfTokenRequestHandler(new SpaCsrfTokenRequestHandler()))
+                        .csrfTokenRequestHandler(new SpaCsrfTokenRequestHandler())
+                        .ignoringRequestMatchers("/api/v1/pagos/mercadopago/webhook"))
                 .authorizeHttpRequests(authorize -> authorize
                         // Catálogo necesario para reservar sin iniciar sesión. Las escrituras siguen protegidas abajo.
                         .requestMatchers(HttpMethod.GET,
@@ -46,11 +47,21 @@ public class SecurityConfiguration {
                                 "/api/v1/especialidades/*/medicos",
                                 "/api/v1/medicos/*/horarios",
                                 "/api/v1/servicios-complementarios",
-                                "/api/v1/servicios-complementarios/*/horarios").permitAll()
+                                "/api/v1/servicios-complementarios/*/horarios",
+                                "/api/v1/feriados/**",
+                                "/api/v1/integraciones/dni/*").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/pagos/mercadopago/webhook").permitAll()
                         .requestMatchers("/api/v1/health", "/api/v1/csrf",
                                 "/api/v1/auth/registro", "/api/v1/auth/login",
                                 "/api/v1/auth/recuperar", "/api/v1/auth/restablecer").permitAll()
                         .requestMatchers("/api/v1/auth/logout").authenticated()
+                        .requestMatchers("/api/v1/integraciones/dni/**").hasAnyRole("PACIENTE", "RECEPCIONISTA", "ADMINISTRADOR", "DOCTOR")
+                        .requestMatchers("/api/v1/medicamentos/rxnorm").hasAnyRole("DOCTOR", "ADMINISTRADOR")
+                        .requestMatchers("/api/v1/asistente/**").hasAnyRole("PACIENTE", "RECEPCIONISTA", "ADMINISTRADOR", "DOCTOR")
+                        .requestMatchers("/api/v1/citas/*/ticket.pdf").hasAnyRole("PACIENTE", "RECEPCIONISTA", "ADMINISTRADOR")
+                        .requestMatchers("/api/v1/recetas/*/pdf").hasAnyRole("PACIENTE", "DOCTOR", "ADMINISTRADOR")
+                        .requestMatchers("/api/v1/pagos/mercadopago/preferencia").hasRole("PACIENTE")
+                        .requestMatchers("/api/v1/pagos/mercadopago/verificar").hasAnyRole("PACIENTE", "RECEPCIONISTA", "ADMINISTRADOR")
                         .requestMatchers("/api/v1/cuenta/**").hasAnyRole("PACIENTE", "RECEPCIONISTA", "ADMINISTRADOR", "DOCTOR")
                         .requestMatchers("/api/v1/pacientes/**", "/api/v1/citas/**").hasRole("PACIENTE")
                         .requestMatchers("/api/v1/recepcionista/**").hasRole("RECEPCIONISTA")

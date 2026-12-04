@@ -6,6 +6,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
@@ -97,8 +98,15 @@ public class CitaManagementService {
         return ComprobantePagoResponse.from(cita, pago, recepcionista.getDni());
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
+    public int sincronizarCitasVencidas() {
+        return citaRepository.marcarCitasVencidas(
+                PATIENT_ACTIVE, EstadoCita.NO_ASISTIO, LocalDate.now(clock), LocalTime.now(clock));
+    }
+
+    @Transactional
     public List<CitaResponse> listarPropias(Long usuarioId, String vista) {
+        sincronizarCitasVencidas();
         Paciente paciente = pacienteRepository.findByUsuario_Id(usuarioId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Perfil de paciente no encontrado"));
         Collection<EstadoCita> estados = switch (vista == null ? "PROXIMAS" : vista.toUpperCase(Locale.ROOT)) {
@@ -110,8 +118,9 @@ public class CitaManagementService {
         return citaRepository.findPatientCitas(paciente.getId(), estados).stream().map(CitaResponse::from).toList();
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public List<CitaResponse> listarAgenda(EstadoCita estado, LocalDate fecha, String busqueda) {
+        sincronizarCitasVencidas();
         if (busqueda != null && !busqueda.isBlank()) {
             String trimmed = busqueda.trim();
             if (trimmed.chars().anyMatch(Character::isDigit) && !trimmed.contains("@") && !trimmed.matches("\\d{8}")) {
@@ -124,8 +133,9 @@ public class CitaManagementService {
         return citas.stream().filter(cita -> matches(cita, query)).map(CitaResponse::from).toList();
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public CitaResponse obtenerParaRecepcion(Long citaId) {
+        sincronizarCitasVencidas();
         Cita cita = citaRepository.findById(citaId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Cita no encontrada"));
         return CitaResponse.from(cita);

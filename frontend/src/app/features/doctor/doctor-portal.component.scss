@@ -219,3 +219,48 @@
   .v7-doc-sidebar { position: static; height: auto; border-right: 0; border-bottom: 3px solid #D4AF37; }
   .v7-doc-main { padding: 1.25rem 1rem 2.5rem; }
 }
+
+
+/* === Actualización Visual Unificada SIGESMED (57 vistas) === */
+.v7-doc-nav__svg {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.85;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.v7-doc-hero h1 {
+  font-family: "Newsreader", "Outfit", Georgia, serif;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
+.v7-doc-kpi__val {
+  font-variant-numeric: tabular-nums;
+}
+
+.v7-doc-card {
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.v7-doc-card:hover {
+  border-color: #BFE3CF;
+  box-shadow: 0 14px 32px rgba(4, 33, 19, 0.08);
+}
+
+.v7-doc-bar-col {
+  transition: transform 0.16s ease;
+}
+
+.v7-doc-bar-col:hover {
+  transform: translateY(-3px);
+}
+
+.v7-doc-table th:last-child,
+.v7-doc-table td:last-child {
+  padding-right: 1rem;
+}

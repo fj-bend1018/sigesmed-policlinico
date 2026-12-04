@@ -8,6 +8,7 @@ import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -47,6 +48,21 @@ public interface CitaRepository extends JpaRepository<Cita, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select c from Cita c where c.id = :id")
     Optional<Cita> findByIdForUpdate(@Param("id") Long id);
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("""
+        update Cita c
+        set c.estado = :expiredState
+        where c.estado in :activeStates
+          and c.horario.id in (
+            select h.id from Horario h
+            where h.fecha < :today or (h.fecha = :today and h.hora < :nowTime)
+          )
+        """)
+    int marcarCitasVencidas(@Param("activeStates") Collection<EstadoCita> activeStates,
+            @Param("expiredState") EstadoCita expiredState,
+            @Param("today") LocalDate today,
+            @Param("nowTime") LocalTime nowTime);
 
     boolean existsByHorario_Id(Long horarioId);
     boolean existsByEspecialidad_Id(Long especialidadId);

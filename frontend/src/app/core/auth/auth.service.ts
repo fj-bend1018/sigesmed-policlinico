@@ -37,16 +37,18 @@ export class AuthService {
     return this.http.post<void>(`${this.baseUrl}/auth/logout`, {}).pipe(finalize(() => this.clearSession()));
   }
   clearSession(): void {
+    localStorage.removeItem(this.storageKey);
     sessionStorage.removeItem(this.storageKey);
     this.sessionSubject.next(null);
   }
   private setSession(session: AuthSession): void {
+    localStorage.setItem(this.storageKey, JSON.stringify(session));
     sessionStorage.setItem(this.storageKey, JSON.stringify(session));
     this.sessionSubject.next(session);
   }
   private readSession(): AuthSession | null {
     try {
-      const raw = sessionStorage.getItem(this.storageKey);
+      const raw = localStorage.getItem(this.storageKey) ?? sessionStorage.getItem(this.storageKey);
       if (!raw) return null;
       const session = JSON.parse(raw) as AuthSession;
       return session && ['PACIENTE', 'RECEPCIONISTA', 'ADMINISTRADOR', 'DOCTOR'].includes(session.rol) ? session : null;

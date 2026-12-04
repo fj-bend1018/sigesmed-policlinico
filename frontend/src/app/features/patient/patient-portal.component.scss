@@ -815,3 +815,81 @@
     margin: 1rem 0 1.25rem;
   }
 }
+
+
+/* === Actualización Visual Unificada SIGESMED (57 vistas) === */
+.patient-portal {
+  --portal-forest: #0A4D2E;
+  --portal-forest-dark: #06331E;
+  --portal-brand-dark: #042113;
+  --portal-leaf: #165E3B;
+  --portal-mint: #E9F6EE;
+  --portal-mint-soft: #F6FAF7;
+  --portal-ink: #0B2518;
+  --portal-muted: #4C6357;
+  --portal-line: #D4E4DA;
+  --portal-gold: #D4AF37;
+  --portal-gold-light: #E6C86E;
+  width: 100%;
+  max-width: none;
+  background: #EEF4F0;
+}
+
+.patient-portal__layout {
+  grid-template-columns: 264px minmax(0, 1fr);
+  gap: 0;
+  min-height: 100vh;
+}
+
+.patient-portal__sidebar {
+  top: 0;
+  height: 100vh;
+  border: 0;
+  border-right: 3px solid #D4AF37;
+  border-radius: 0;
+  background: linear-gradient(175deg, #042113 0%, #06331E 58%, #0A4D2E 100%);
+  box-shadow: 8px 0 30px rgba(4, 33, 19, 0.14);
+}
+
+.patient-portal__nav a.is-active {
+  background: linear-gradient(135deg, #E6C86E 0%, #D4AF37 100%);
+  color: #042113;
+  font-weight: 800;
+  box-shadow: 0 8px 18px rgba(212, 175, 55, 0.28);
+}
+
+.patient-portal__content {
+  padding: 1.5rem clamp(1rem, 2.5vw, 2.25rem) 3rem;
+  animation: sigesmedPortalEnter 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.patient-portal__heading h1 {
+  font-family: "Newsreader", "Outfit", Georgia, serif;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
+.patient-appointment,
+.v7-kpi-card {
+  border-color: #D4E4DA;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.patient-appointment:hover,
+.v7-kpi-card:hover {
+  transform: translateY(-2px);
+  border-color: #9EC4AD;
+  box-shadow: 0 12px 26px rgba(4, 33, 19, 0.08);
+}
+
+@media (max-width: 991.98px) {
+  .patient-portal__layout {
+    grid-template-columns: 1fr;
+  }
+  .patient-portal__sidebar {
+    position: static;
+    height: auto;
+    border-right: 0;
+    border-bottom: 3px solid #D4AF37;
+  }
+}

@@ -1,22 +1,12 @@
 {
   "properties": [
-    {
-      "name": "sigesmed.auth.recovery-ttl",
-      "type": "java.time.Duration",
-      "description": "Tiempo de vigencia del token de recuperación de contraseña.",
-      "defaultValue": "PT30M"
-    },
-    {
-      "name": "sigesmed.cita.plazo-cancelacion",
-      "type": "java.time.Duration",
-      "description": "Plazo mínimo de anticipación para cancelar o reprogramar una cita.",
-      "defaultValue": "PT2H"
-    },
-    {
-      "name": "sigesmed.frontend-origin",
-      "type": "java.lang.String",
-      "description": "Origen permitido del frontend para CORS.",
-      "defaultValue": "http://localhost:4200"
-    }
+    { "name": "sigesmed.auth.recovery-ttl", "type": "java.time.Duration", "defaultValue": "PT30M" },
+    { "name": "sigesmed.cita.plazo-cancelacion", "type": "java.time.Duration", "defaultValue": "PT2H" },
+    { "name": "sigesmed.frontend-origin", "type": "java.lang.String", "defaultValue": "http://localhost:4200" },
+    { "name": "sigesmed.reniec.provider", "type": "java.lang.String", "defaultValue": "apisperu" },
+    { "name": "sigesmed.reniec.token", "type": "java.lang.String", "defaultValue": "" },
+    { "name": "sigesmed.mercadopago.access-token", "type": "java.lang.String", "defaultValue": "" },
+    { "name": "sigesmed.mercadopago.webhook-secret", "type": "java.lang.String", "defaultValue": "" },
+    { "name": "sigesmed.gemini.api-key", "type": "java.lang.String", "defaultValue": "" }
   ]
 }

@@ -601,3 +601,38 @@
   .booking-step-actions { align-items: stretch; flex-direction: column; }
   .booking-step-actions > .booking-continue { width: 100%; }
 }
+
+
+/* === Actualización Visual Unificada SIGESMED === */
+.booking-page {
+  --booking-green: #0A4D2E;
+  --booking-green-deep: #06331E;
+  --booking-green-ink: #042113;
+  --booking-green-pale: #E9F6EE;
+  --booking-green-wash: #F6FAF7;
+  --booking-ink: #0B2518;
+  --booking-muted: #4C6357;
+  --booking-line: #D4E4DA;
+  --booking-gold: #D4AF37;
+  --booking-gold-light: #E6C86E;
+  animation: sigesmedPortalEnter 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.booking-hero-banner h1 {
+  font-family: "Newsreader", "Outfit", Georgia, serif;
+  font-weight: 700;
+}
+
+.booking-option-card,
+.booking-doctor-card,
+.booking-slot-pill,
+.booking-summary-card {
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+
+.booking-option-card:hover,
+.booking-doctor-card:hover,
+.booking-slot-pill:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: #0A4D2E;
+}

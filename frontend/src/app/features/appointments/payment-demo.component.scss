@@ -108,6 +108,7 @@
 /* TARJETA 3D INTERACTIVA */
 .credit-card-3d {
   position: relative;
+  width: 100%;
   max-width: 440px;
   margin: 0 0 1.25rem;
   padding: 1.35rem 1.5rem;
@@ -120,12 +121,13 @@
 }
 .credit-card-3d::after {
   position: absolute;
-  top: -45px;
-  right: -45px;
-  width: 150px;
-  height: 150px;
+  top: 0;
+  right: 0;
+  width: 130px;
+  height: 130px;
   border-radius: 50%;
   background: radial-gradient(circle, rgba(229, 190, 92, 0.32), transparent 70%);
+  pointer-events: none;
   content: "";
 }
 .credit-card-3d__top {
@@ -367,4 +369,21 @@
   .payment-progress { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .payment-methods { grid-template-columns: 1fr; }
   .payment-fields { grid-template-columns: 1fr; }
+}
+
+
+/* === Actualización Visual Unificada SIGESMED === */
+.payment-page {
+  --pay-green: #0A4D2E;
+  --pay-deep: #06331E;
+  --pay-mint: #E9F6EE;
+  --pay-line: #D4E4DA;
+  --pay-muted: #4C6357;
+  --pay-gold: #D4AF37;
+  --pay-gold-light: #E6C86E;
+}
+
+.payment-hero-banner h1 {
+  font-family: "Newsreader", "Outfit", Georgia, serif;
+  font-weight: 700;
 }

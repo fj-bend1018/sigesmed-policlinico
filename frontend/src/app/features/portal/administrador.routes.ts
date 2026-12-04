@@ -2,6 +2,12 @@ import { Routes } from '@angular/router';
 
 export const ADMINISTRADOR_ROUTES: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'doctores' },
+  { path: 'resumen', loadComponent: () => import('./role-portal.component').then(m => m.RolePortalComponent), data: { section: 'overview' } },
+  { path: 'especialidades', loadComponent: () => import('./role-portal.component').then(m => m.RolePortalComponent), data: { section: 'specialties' } },
+  { path: 'farmacia', loadComponent: () => import('./role-portal.component').then(m => m.RolePortalComponent), data: { section: 'pharmacy' } },
+  { path: 'reportes', loadComponent: () => import('./role-portal.component').then(m => m.RolePortalComponent), data: { section: 'reports' } },
+  { path: 'integraciones', loadComponent: () => import('./role-portal.component').then(m => m.RolePortalComponent), data: { section: 'integrations' } },
+  { path: 'policlinico', loadComponent: () => import('./role-portal.component').then(m => m.RolePortalComponent), data: { section: 'settings' } },
   { path: 'doctores/nuevo', loadComponent: () => import('./role-portal.component').then(m => m.RolePortalComponent), data: { section: 'doctorForm' } },
   { path: 'doctores/:id/editar', loadComponent: () => import('./role-portal.component').then(m => m.RolePortalComponent), data: { section: 'doctorEditForm' } },
   { path: 'doctores', loadComponent: () => import('./role-portal.component').then(m => m.RolePortalComponent), data: { section: 'doctors' } },

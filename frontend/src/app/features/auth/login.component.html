@@ -1,52 +1,56 @@
-<section class="login-split" aria-labelledby="login-title">
-  <!-- LEFT EMERALD PANEL -->
-  <aside class="login-brand-panel">
-    <div class="brand-panel-inner">
-      <a routerLink="/" class="back-home-link">
-        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>
-        Volver al inicio
-      </a>
+<section class="sg-auth-split" aria-labelledby="login-title">
+  <aside class="sg-auth-left">
+    <a routerLink="/" class="sg-auth-brand" aria-label="Volver al inicio del Policlínico Infantil Nuestra Señora del Sagrado Corazón">
+      <span class="sg-auth-brand__logo">
+        <img src="/assets/LogoEmpresa.png" alt="Logo Policlínico Infantil Nuestra Señora del Sagrado Corazón">
+      </span>
+      <span class="sg-auth-brand__copy">
+        <strong>Policlínico Infantil</strong>
+        <span>Nuestra Señora del Sagrado Corazón</span>
+      </span>
+    </a>
 
-      <div class="brand-header">
-        <span class="brand-logo-box">
-          <img src="/assets/LogoEmpresa.png" alt="Logo Policlínico Infantil Nuestra Señora del Sagrado Corazón" />
+    <div class="sg-auth-center">
+      <p class="sg-auth-eyebrow">SIGESMED · Policlínico Infantil</p>
+      <h2>Tu salud y la de tu familia, siempre cerca.</h2>
+      <p>Un acceso claro para pacientes y profesionales del policlínico.</p>
+
+      <div class="sg-auth-pillars" aria-hidden="true">
+        <span class="sg-auth-pillar"><span></span>Reserva en línea 24/7</span>
+        <span class="sg-auth-pillar"><span></span>Ticket PDF + QR</span>
+        <span class="sg-auth-pillar"><span></span>Atención pediátrica</span>
+      </div>
+
+      <div class="sg-auth-portraits" aria-hidden="true">
+        <span class="sg-auth-portrait">
+          <img src="/assets/rediseno/doc-female-1.jpg" alt="" loading="lazy">
         </span>
-        <div>
-          <strong class="brand-name">Policlínico Infantil Nuestra Señora del Sagrado Corazón</strong>
-          <span class="brand-sub">Diócesis de Chosica · SIGESMED</span>
-        </div>
+        <span class="sg-auth-portrait sg-auth-portrait--featured">
+          <img src="/assets/rediseno/doc-female-2.jpg" alt="" loading="lazy">
+        </span>
+        <span class="sg-auth-portrait">
+          <img src="/assets/rediseno/doc-female-3.jpg" alt="" loading="lazy">
+        </span>
       </div>
+    </div>
 
-      <div class="brand-copy">
-        <span class="gold-pill">Portal Institucional</span>
-        <h2>Tu próxima cita médica, más cerca y organizada.</h2>
-        <p>
-          Accede con tu DNI o correo electrónico para reservar citas, consultar horarios disponibles o gestionar la atención del policlínico.
-        </p>
-      </div>
-
-      <div class="brand-photo-card" aria-hidden="true">
-        <img src="/assets/rediseno/hero-slide-1.jpg" alt="" loading="lazy" />
-      </div>
-
-      <div class="brand-footer-note">
-        <span>Urb. San Gregorio, Ate · Lun a Sáb 8:00 a. m. – 8:00 p. m.</span>
-      </div>
+    <div class="sg-auth-left__foot">
+      <span class="sg-auth-left__loc">San Gregorio, Ate · Diócesis de Chosica</span>
+      <a routerLink="/" class="sg-auth-back">← Volver al inicio</a>
     </div>
   </aside>
 
-  <!-- RIGHT FORM PANEL -->
-  <div class="login-form-panel">
-    <div class="login-card">
-      <nav class="auth-tabs" aria-label="Opciones de cuenta">
-        <a class="auth-tab is-active" routerLink="/login" aria-current="page">Iniciar sesión</a>
-        <a class="auth-tab" routerLink="/registro" [queryParams]="returnUrl ? { returnUrl: returnUrl } : null">Crear cuenta</a>
-        <a class="auth-tab" routerLink="/recuperar">Recuperar clave</a>
+  <div class="sg-auth-right">
+    <div class="sg-auth-card">
+      <nav class="sg-auth-tabs" aria-label="Opciones de cuenta">
+        <a class="sg-auth-tab is-active" routerLink="/login" aria-current="page">Iniciar sesión</a>
+        <a class="sg-auth-tab" routerLink="/registro" [queryParams]="returnUrl ? { returnUrl: returnUrl } : null">Crear cuenta</a>
+        <a class="sg-auth-tab" routerLink="/recuperar">Recuperar acceso</a>
       </nav>
 
-      <div class="card-heading">
-        <span class="eyebrow-sm">Acceso al sistema</span>
-        <h1 id="login-title">Iniciar sesión</h1>
+      <div class="sg-auth-head">
+        <span class="sg-auth-head__eyebrow">Acceso al sistema</span>
+        <h1 id="login-title">Bienvenido de nuevo</h1>
         <p>Ingresa con tu DNI o correo electrónico registrado.</p>
       </div>
 
@@ -55,29 +59,29 @@
       </div>
 
       <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
-        <div class="field-group">
-          <label class="form-label" for="identifier">DNI o correo electrónico</label>
-          <input id="identifier" class="form-control form-control-v8" type="text" autocomplete="username"
-                 formControlName="identificador" maxlength="254" placeholder="Ej. 12345678 o nombre@correo.com"
+        <div class="mb-3">
+          <label class="form-label fw-semibold" for="identifier">DNI o correo electrónico</label>
+          <input id="identifier" class="form-control" type="text" autocomplete="username"
+                 formControlName="identificador" maxlength="254" placeholder="12345678 o nombre@correo.com"
                  [attr.aria-invalid]="form.controls.identificador.touched && form.controls.identificador.invalid"
                  aria-describedby="identifier-help identifier-error">
-          <small id="identifier-help" class="field-hint">Usa tu DNI de 8 dígitos o el correo de tu cuenta.</small>
+          <small id="identifier-help" class="form-text text-secondary d-block mt-1">Usa tu DNI de 8 dígitos o el correo de tu cuenta.</small>
           <div id="identifier-error" class="invalid-feedback d-block" *ngIf="form.controls.identificador.touched && form.controls.identificador.invalid">
             Ingresa un DNI de 8 dígitos o un correo válido (máximo 254 caracteres).
           </div>
         </div>
 
-        <div class="field-group">
-          <div class="label-row">
-            <label class="form-label mb-0" for="password">Contraseña</label>
-            <a class="forgot-link" routerLink="/recuperar">¿Olvidaste tu contraseña?</a>
+        <div class="mb-3">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:0.75rem;margin-bottom:0.35rem;">
+            <label class="form-label fw-semibold mb-0" for="password">Contraseña</label>
+            <a class="small fw-semibold" routerLink="/recuperar">¿Olvidaste tu contraseña?</a>
           </div>
-          <div class="password-wrap">
-            <input id="password" class="form-control form-control-v8" [type]="showPassword ? 'text' : 'password'" autocomplete="current-password"
+          <div style="display:flex;align-items:stretch;gap:0.45rem;">
+            <input id="password" class="form-control" [type]="showPassword ? 'text' : 'password'" autocomplete="current-password"
                    formControlName="clave" maxlength="18" placeholder="Tu contraseña"
                    [attr.aria-invalid]="form.controls.clave.touched && form.controls.clave.invalid"
                    aria-describedby="password-error">
-            <button type="button" class="toggle-pass-btn" (click)="showPassword = !showPassword" [attr.aria-label]="showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'">
+            <button type="button" class="btn btn-outline-secondary btn-sm flex-shrink-0" (click)="showPassword = !showPassword" [attr.aria-label]="showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'">
               {{ showPassword ? 'Ocultar' : 'Ver' }}
             </button>
           </div>
@@ -86,17 +90,18 @@
           </div>
         </div>
 
-        <button class="submit-btn-v8" type="submit" [disabled]="loading" [attr.aria-busy]="loading">
-          <span *ngIf="!loading">Ingresar al portal</span>
+        <button class="sg-auth-submit" type="submit" [disabled]="loading" [attr.aria-busy]="loading">
+          <span *ngIf="!loading">→ Ingresar al portal</span>
           <span *ngIf="loading">Validando acceso…</span>
-          <svg *ngIf="!loading" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
         </button>
       </form>
 
-      <p class="signup-prompt">
+      <p class="sg-auth-prompt">
         ¿Aún no tienes cuenta?
-        <a routerLink="/registro" [queryParams]="returnUrl ? { returnUrl: returnUrl } : null">Crear cuenta de paciente</a>
+        <a routerLink="/registro" [queryParams]="returnUrl ? { returnUrl: returnUrl } : null">Regístrate como paciente</a>
       </p>
     </div>
+
+    <p class="sg-auth-caption">Policlínico Infantil Nuestra Señora del Sagrado Corazón</p>
   </div>
 </section>

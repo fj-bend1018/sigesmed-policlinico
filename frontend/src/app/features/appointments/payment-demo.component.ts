@@ -2,7 +2,9 @@ import { CommonModule } from '@angular/common';
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { Optional } from '@angular/core';
 import { Appointment, AppointmentApiService } from '../../core/appointments/appointment-api.service';
+import { IntegracionesApiService } from '../../core/integrations/integraciones-api.service';
 
 type PaymentMethod = 'CARD' | 'YAPE' | 'PLIN';
 
@@ -26,14 +28,39 @@ export class PaymentDemoComponent implements OnInit, OnDestroy {
   yapeCode = '';
   simulationComplete = false;
   formMessage = '';
+  mpLoading = false;
+  mpStatusMessage = '';
   private appointmentId = 0;
   private redirectTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(
     private readonly route: ActivatedRoute,
     private readonly router: Router,
-    private readonly api: AppointmentApiService
+    private readonly api: AppointmentApiService,
+    @Optional() private readonly integracionesApi: IntegracionesApiService
   ) { }
+
+  iniciarCheckoutMercadoPago(): void {
+    if (!this.integracionesApi || !this.appointment || this.mpLoading) return;
+    this.mpLoading = true;
+    this.mpStatusMessage = '';
+    const monto = this.appointment.servicio ? 35 : 40;
+    this.integracionesApi.crearPreferenciaMp(this.appointment.id, monto).subscribe({
+      next: res => {
+        this.mpLoading = false;
+        const target = res.sandboxInitPoint || res.initPoint;
+        if (res.configurado && target) {
+          window.location.href = target;
+        } else {
+          this.mpStatusMessage = res.mensaje;
+        }
+      },
+      error: () => {
+        this.mpLoading = false;
+        this.mpStatusMessage = 'No se pudo iniciar la preferencia con Mercado Pago Sandbox.';
+      }
+    });
+  }
 
   ngOnDestroy(): void {
     if (this.redirectTimer !== null) clearTimeout(this.redirectTimer);
@@ -47,7 +74,16 @@ export class PaymentDemoComponent implements OnInit, OnDestroy {
       return;
     }
     this.api.appointment(this.appointmentId).subscribe({
-      next: appointment => { this.appointment = appointment; this.loading = false; },
+      next: appointment => {
+        this.appointment = appointment;
+        this.loading = false;
+        const paymentId = this.route.snapshot.queryParamMap.get('payment_id') || this.route.snapshot.queryParamMap.get('collection_id');
+        if (paymentId && this.integracionesApi) {
+          this.integracionesApi.verificarPagoMp(paymentId).subscribe({
+            next: v => { this.mpStatusMessage = `Verificación Mercado Pago (${v.paymentId}): ${v.estado}`; }
+          });
+        }
+      },
       error: () => { this.loading = false; this.loadError = true; }
     });
   }

@@ -43,6 +43,7 @@ public class CitaController {
 
     @GetMapping("/{id}")
     public CitaResponse obtener(@AuthenticationPrincipal UsuarioPrincipal usuario, @PathVariable Long id) {
+        managementService.sincronizarCitasVencidas();
         return citaService.obtenerPropia(usuario.getId(), id);
     }
 

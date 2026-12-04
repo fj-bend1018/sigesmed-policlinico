@@ -65,10 +65,11 @@ public class DoctorPortalController {
     }
 
     @GetMapping("/citas")
-    @Transactional(readOnly = true)
+    @Transactional
     public List<CitaResponse> citas(@AuthenticationPrincipal UsuarioPrincipal principal,
             @RequestParam(required = false) EstadoCita estado,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha) {
+        citaManagementService.sincronizarCitasVencidas();
         Doctor doctor = currentDoctor(principal);
         return citaRepository.findByDoctor(doctor.getId(), estado, fecha).stream()
                 .map(CitaResponse::from)

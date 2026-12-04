@@ -17,9 +17,13 @@
     <header class="payment-heading">
       <a class="payment-back" routerLink="/paciente/citas">← Mis citas</a>
       <div class="payment-demo-banner" role="note">
-        <span class="payment-demo-banner__badge">SIMULACIÓN DEMOSTRATIVA</span>
-        <p>Esta pantalla es una prueba ilustrativa. No realiza cobros reales ni guarda datos de tarjeta. Tu cita queda <strong>RESERVADA</strong> hasta la verificación en recepción.</p>
+        <span class="payment-demo-banner__badge">MERCADO PAGO SANDBOX</span>
+        <p>Entorno de pruebas del Policlínico Infantil Nuestra Señora del Sagrado Corazón. Puedes iniciar Checkout Pro Sandbox o continuar en modo demostrativo.</p>
+        <button type="button" class="sg-btn-gold ms-auto" [disabled]="mpLoading" (click)="iniciarCheckoutMercadoPago()">
+          {{ mpLoading ? 'Conectando…' : 'Ir a Mercado Pago Sandbox →' }}
+        </button>
       </div>
+      <div *ngIf="mpStatusMessage" class="alert alert-info mb-3" role="status">{{ mpStatusMessage }}</div>
       <div class="payment-hero-banner">
         <div>
           <p class="eyebrow">Pasarela de pagos · SIGESMED PAY</p>

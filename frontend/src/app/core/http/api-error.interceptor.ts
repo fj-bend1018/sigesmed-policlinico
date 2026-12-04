@@ -25,7 +25,9 @@ export const apiErrorInterceptor: HttpInterceptorFn = (request, next) => {
             message = 'DNI, correo o contraseña incorrectos. Por favor, verifica tus datos.';
           } else {
             message = 'Tu sesión ha expirado o no estás autenticado. Por favor, inicia sesión para continuar.';
-            if (!router.url.includes('/login') && !router.url.includes('/registro')) {
+            const url = request.url ?? '';
+            const ignoreAutoRedirect = url.includes('/auth/logout') || url.includes('/integraciones/dni/');
+            if (!ignoreAutoRedirect && !router.url.includes('/login') && !router.url.includes('/registro')) {
               auth.clearSession();
               router.navigate(['/login']);
             }

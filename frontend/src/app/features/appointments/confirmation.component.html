@@ -16,7 +16,7 @@
     <header class="confirmation-heading">
       <span class="confirmation-check" aria-hidden="true">✓</span>
       <div>
-        <p class="eyebrow">Reserva registrada · Pase Clínico SIGESMED</p>
+        <p class="eyebrow">Policlínico Infantil Nuestra Señora del Sagrado Corazón · Pase Clínico SIGESMED</p>
         <h1 id="confirmation-title">Tu cita está reservada</h1>
         <p class="confirmation-lead">
           La cita quedó asociada a tu cuenta. Consulta sus detalles cuando
@@ -76,7 +76,8 @@
     </section>
 
     <nav class="confirmation-actions" aria-label="Acciones para continuar">
-      <a class="btn btn-primary" routerLink="/paciente/citas">Ir a Mis citas</a>
+      <a class="btn btn-primary" [routerLink]="['/paciente/citas', item.id]">Ver ticket PDF + QR y mapa</a>
+      <a class="btn btn-outline-primary" routerLink="/paciente/citas">Ir a Mis citas</a>
       <a class="btn btn-outline-primary" routerLink="/paciente/disponibilidad"
         >Reservar otra cita</a
       >
