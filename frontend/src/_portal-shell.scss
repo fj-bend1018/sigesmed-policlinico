@@ -1508,6 +1508,7 @@ body:has(.sg-auth-split) main.page-shell--full > .alert {
 }
 
 .sg-notice-bar strong { color: #3D2E05; }
+.sg-notice-bar code { color: #3D2E05; font-weight: 700; }
 
 .sg-filter-card {
   background: var(--sg-surface);

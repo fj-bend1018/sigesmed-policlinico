@@ -89,10 +89,31 @@ async function bookAppointmentWithDoctor(page: Page, skipSlots = 0, initMpPrefer
       await page.locator('button.booking-summary__action', { hasText: 'Confirmar cita' }).click();
       await page.waitForURL(/\/citas\/\d+\/pago/);
       if (initMpPreference) {
+        let capturedPref: { configurado?: boolean; preferenceId?: string; sandboxInitPoint?: string; initPoint?: string } | null = null;
+        await page.route('**/api/v1/pagos/mercadopago/preferencia', async route => {
+          const response = await route.fetch();
+          capturedPref = await response.json();
+          await route.fulfill({ response });
+        });
+        await page.route('https://*.mercadopago.com*/**', r =>
+          r.fulfill({ status: 200, contentType: 'text/html', body: '<html><body>MP Sandbox</body></html>' })
+        );
         const prefPromise = page.waitForResponse(r => r.url().includes('/pagos/mercadopago/preferencia'));
         await page.locator('button.sg-btn-gold', { hasText: 'Mercado Pago Sandbox' }).click();
         const prefRes = await prefPromise;
         expect(prefRes.status()).toBe(200);
+        if (capturedPref?.configurado && (capturedPref.sandboxInitPoint || capturedPref.initPoint)) {
+          expect(capturedPref.preferenceId).toBeTruthy();
+          expect(capturedPref.sandboxInitPoint || capturedPref.initPoint).toContain('mercadopago.com');
+          await page.waitForURL(/mercadopago\.com/);
+          await page.goto('/paciente/citas');
+          await page.unroute('**/api/v1/pagos/mercadopago/preferencia');
+          await page.unroute('https://*.mercadopago.com*/**');
+          await page.waitForURL(/\/paciente\/citas/);
+          return pickedDate;
+        }
+        await page.unroute('**/api/v1/pagos/mercadopago/preferencia');
+        await page.unroute('https://*.mercadopago.com*/**');
         await expect(page.locator('.alert-info')).toBeVisible();
       }
       await page.locator('a.payment-back').click();
