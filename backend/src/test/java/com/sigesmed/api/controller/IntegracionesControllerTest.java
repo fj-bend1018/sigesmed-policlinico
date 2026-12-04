@@ -166,6 +166,10 @@ class IntegracionesControllerTest {
     void mercadoPagoPreferencia_verificarYWebhook() throws Exception {
         when(mercadoPagoService.crearPreferenciaParaUsuario(20L, new BigDecimal("40.00"), 100L))
                 .thenReturn(new MercadoPagoService.PreferenciaResult(true, "PREF-1", "https://mp/init", "https://mp/sbx", "Preferencia creada."));
+        when(mercadoPagoService.verificarYRegistrarPagoParaUsuario("PAY-1", 300L, "RECEPCIONISTA"))
+                .thenReturn(new MercadoPagoService.VerificacionResult("APROBADO", "PAY-1", 20L, "Estado proveedor: approved"));
+        when(mercadoPagoService.verificarYRegistrarPagoParaUsuario("PAY-AJENO", 101L, "PACIENTE"))
+                .thenThrow(new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.FORBIDDEN, "No puedes verificar pagos de otra cuenta."));
         when(mercadoPagoService.verificarYRegistrarPago("PAY-1"))
                 .thenReturn(new MercadoPagoService.VerificacionResult("APROBADO", "PAY-1", 20L, "Estado proveedor: approved"));
         when(mercadoPagoService.validarFirmaWebhook("ts=1,v1=valid", "req-1", "PAY-1")).thenReturn(true);
@@ -191,6 +195,11 @@ class IntegracionesControllerTest {
                         .with(user(principal(300L, "48291637", RolUsuario.RECEPCIONISTA))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.estado").value("APROBADO"));
+
+        mvc.perform(get("/api/v1/pagos/mercadopago/verificar")
+                        .param("paymentId", "PAY-AJENO")
+                        .with(user(principal(101L, "70000002", RolUsuario.PACIENTE))))
+                .andExpect(status().isForbidden());
 
         mvc.perform(post("/api/v1/pagos/mercadopago/webhook")
                         .header("x-signature", "ts=1,v1=valid")

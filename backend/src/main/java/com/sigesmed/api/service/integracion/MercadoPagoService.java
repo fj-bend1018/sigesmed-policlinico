@@ -176,21 +176,30 @@ public class MercadoPagoService {
     }
 
     @Transactional
-    public VerificacionResult verificarYRegistrarPago(String paymentId) {
-        if (!isConfigurado() || paymentId == null || paymentId.isBlank()) {
-            return new VerificacionResult("PENDIENTE", paymentId, null, "Integración no configurada o paymentId vacío.");
+    public VerificacionResult verificarYRegistrarPagoParaUsuario(String paymentId, Long usuarioId, String role) {
+        if (paymentId == null || paymentId.isBlank() || paymentId.length() > 120) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "paymentId inválido.");
         }
-        if (transaccionRepository.findByExternalId(paymentId).isPresent()) {
-            PagoTransaccion existing = transaccionRepository.findByExternalId(paymentId).get();
-            return new VerificacionResult(existing.getEstado(), paymentId, existing.getCita().getId(), existing.getDetalle());
+        String cleanId = paymentId.trim();
+        boolean esPaciente = "PACIENTE".equals(role);
+        if (!isConfigurado()) {
+            return new VerificacionResult("PENDIENTE", cleanId, null, "Integración no configurada o paymentId vacío.");
+        }
+        var existingOpt = transaccionRepository.findByExternalId(cleanId);
+        if (existingOpt.isPresent()) {
+            PagoTransaccion existing = existingOpt.get();
+            if (esPaciente && (usuarioId == null || !existing.getCita().getPaciente().getUsuario().getId().equals(usuarioId))) {
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "No puedes verificar pagos de otra cuenta.");
+            }
+            return new VerificacionResult(existing.getEstado(), cleanId, existing.getCita().getId(), existing.getDetalle());
         }
         JsonNode pay = restClient.get()
-                .uri("https://api.mercadopago.com/v1/payments/{id}", paymentId)
+                .uri("https://api.mercadopago.com/v1/payments/{id}", cleanId)
                 .header("Authorization", "Bearer " + accessToken)
                 .retrieve()
                 .body(JsonNode.class);
         if (pay == null) {
-            return new VerificacionResult("PENDIENTE", paymentId, null, "Sin respuesta del proveedor.");
+            return new VerificacionResult("PENDIENTE", cleanId, null, "Sin respuesta del proveedor.");
         }
         String status = pay.path("status").asText("pending");
         String extRef = pay.path("external_reference").asText("");
@@ -199,20 +208,50 @@ public class MercadoPagoService {
         String mapped = "approved".equalsIgnoreCase(status) ? "APROBADO"
                 : ("rejected".equalsIgnoreCase(status) || "cancelled".equalsIgnoreCase(status) ? "RECHAZADO" : "PENDIENTE");
 
-        if (citaId != null) {
-            Cita cita = citaRepository.findById(citaId).orElse(null);
-            if (cita != null) {
-                PagoTransaccion tx = new PagoTransaccion(cita, "MERCADOPAGO_SANDBOX", paymentId, null,
-                        mapped, amount, "Estado MP: " + status);
-                transaccionRepository.save(tx);
-                if ("APROBADO".equals(mapped) && cita.getPago() == null) {
-                    Pago pago = pagoRepository.save(new Pago("MERCADOPAGO", amount, EstadoPago.PAGADO,
-                            cita.getPaciente().getUsuario()));
-                    cita.confirmarConPago(pago);
-                    citaRepository.save(cita);
-                }
+        if (citaId == null) {
+            if (esPaciente) {
+                throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Cita asociada al pago no encontrada.");
             }
+            return new VerificacionResult(mapped, cleanId, null, "Estado proveedor: " + status);
         }
-        return new VerificacionResult(mapped, paymentId, citaId, "Estado proveedor: " + status);
+
+        Cita cita = citaRepository.findByIdForUpdate(citaId)
+                .or(() -> citaRepository.findById(citaId))
+                .orElse(null);
+        if (cita == null) {
+            if (esPaciente) {
+                throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Cita no encontrada.");
+            }
+            return new VerificacionResult(mapped, cleanId, citaId, "Estado proveedor: " + status);
+        }
+        if (esPaciente && (usuarioId == null || !cita.getPaciente().getUsuario().getId().equals(usuarioId))) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "No puedes verificar pagos de otra cuenta.");
+        }
+
+        try {
+            PagoTransaccion tx = new PagoTransaccion(cita, "MERCADOPAGO_SANDBOX", cleanId, null,
+                    mapped, amount, "Estado MP: " + status);
+            transaccionRepository.save(tx);
+        } catch (org.springframework.dao.DataIntegrityViolationException ex) {
+            return transaccionRepository.findByExternalId(cleanId)
+                    .map(e -> new VerificacionResult(e.getEstado(), cleanId, e.getCita().getId(), e.getDetalle()))
+                    .orElse(new VerificacionResult(mapped, cleanId, citaId, "Estado proveedor: " + status));
+        }
+
+        if ("APROBADO".equals(mapped) && cita.getPago() == null) {
+            Pago pago = pagoRepository.save(new Pago("MERCADOPAGO", amount, EstadoPago.PAGADO,
+                    cita.getPaciente().getUsuario()));
+            cita.confirmarConPago(pago);
+            citaRepository.save(cita);
+        }
+        return new VerificacionResult(mapped, cleanId, citaId, "Estado proveedor: " + status);
+    }
+
+    @Transactional
+    public VerificacionResult verificarYRegistrarPago(String paymentId) {
+        if (!isConfigurado() || paymentId == null || paymentId.isBlank()) {
+            return new VerificacionResult("PENDIENTE", paymentId, null, "Integración no configurada o paymentId vacío.");
+        }
+        return verificarYRegistrarPagoParaUsuario(paymentId, null, "SYSTEM");
     }
 }

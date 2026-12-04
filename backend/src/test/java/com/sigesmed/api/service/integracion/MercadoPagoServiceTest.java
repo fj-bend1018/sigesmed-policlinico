@@ -206,6 +206,34 @@ class MercadoPagoServiceTest {
     }
 
     @Test
+    void verificarYRegistrarPagoParaUsuario_pacienteAjenoDevuelve403() {
+        MercadoPagoService service = buildService("TOKEN_MOCK", "", "http://localhost:4200");
+        MockRestServiceServer server = attachMockServer(service);
+        Cita citaTitular = buildCita(30L, 50L);
+
+        // 1. Transacción ya registrada en BD perteneciente al usuario 50: paciente 99 debe recibir 403
+        PagoTransaccion tx = new PagoTransaccion(citaTitular, "MERCADOPAGO_SANDBOX", "PAY-OWN-1", null,
+                "APROBADO", new BigDecimal("40.00"), "ok");
+        when(txRepo.findByExternalId("PAY-OWN-1")).thenReturn(Optional.of(tx));
+        ResponseStatusException ex1 = assertThrows(ResponseStatusException.class,
+                () -> service.verificarYRegistrarPagoParaUsuario("PAY-OWN-1", 99L, "PACIENTE"));
+        assertEquals(HttpStatus.FORBIDDEN, ex1.getStatusCode());
+
+        // 2. Transacción aún no registrada en BD, consultada a MP pero pertenece a cita de usuario 50 -> 403 sin guardar
+        when(txRepo.findByExternalId("PAY-OWN-2")).thenReturn(Optional.empty());
+        when(citaRepo.findById(30L)).thenReturn(Optional.of(citaTitular));
+        server.expect(requestTo("https://api.mercadopago.com/v1/payments/PAY-OWN-2"))
+                .andRespond(withSuccess("{\"status\":\"approved\",\"external_reference\":\"30\",\"transaction_amount\":40.00}",
+                        MediaType.APPLICATION_JSON));
+
+        ResponseStatusException ex2 = assertThrows(ResponseStatusException.class,
+                () -> service.verificarYRegistrarPagoParaUsuario("PAY-OWN-2", 99L, "PACIENTE"));
+        assertEquals(HttpStatus.FORBIDDEN, ex2.getStatusCode());
+        verify(txRepo, never()).save(any());
+        server.verify();
+    }
+
+    @Test
     void verificarYRegistrarPago_aprobadoConfirmaCita_yRepetidoEsIdempotente() {
         MercadoPagoService service = buildService("TOKEN_MOCK", "sec", "http://localhost:4200");
         MockRestServiceServer server = attachMockServer(service);

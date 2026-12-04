@@ -151,8 +151,13 @@ public class IntegracionesController {
     }
 
     @GetMapping("/pagos/mercadopago/verificar")
-    public MercadoPagoService.VerificacionResult verificarPago(@RequestParam String paymentId) {
-        return mercadoPagoService.verificarYRegistrarPago(paymentId);
+    public MercadoPagoService.VerificacionResult verificarPago(@RequestParam String paymentId,
+            @AuthenticationPrincipal UsuarioPrincipal user) {
+        if (paymentId == null || paymentId.isBlank() || paymentId.length() > 120) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El identificador de pago no es válido.");
+        }
+        return mercadoPagoService.verificarYRegistrarPagoParaUsuario(
+                paymentId, user != null ? user.getId() : null, user != null ? user.getRole() : "");
     }
 
     @PostMapping("/pagos/mercadopago/webhook")
