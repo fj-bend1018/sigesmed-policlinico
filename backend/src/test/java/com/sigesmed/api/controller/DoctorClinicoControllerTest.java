@@ -31,6 +31,7 @@ import com.sigesmed.api.domain.entity.Horario;
 import com.sigesmed.api.domain.entity.Medicamento;
 import com.sigesmed.api.domain.entity.Paciente;
 import com.sigesmed.api.domain.entity.Receta;
+import com.sigesmed.api.domain.entity.RecetaItem;
 import com.sigesmed.api.domain.entity.Usuario;
 import com.sigesmed.api.domain.enums.EstadoCita;
 import com.sigesmed.api.domain.enums.RolUsuario;
@@ -360,5 +361,88 @@ class DoctorClinicoControllerTest {
     @WithMockUser(roles = "ADMINISTRADOR")
     void consultas_administradorDevuelve403() throws Exception {
         mvc.perform(get("/api/v1/doctor/consultas/20")).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void clinico_ramasValidacionLongitudPerfilDuplicadoYIdInvalido() throws Exception {
+        // Perfil de médico no vinculado -> 403
+        when(doctorRepo.findByUsuario_Id(100L)).thenReturn(Optional.empty());
+        mvc.perform(get("/api/v1/doctor/consultas/20").with(user(doctorPrincipal(100L, "62948173"))))
+                .andExpect(status().isForbidden());
+
+        // Con doctor vinculado
+        Doctor doc = buildDoctor(5L, "Dra. Carmen Salazar", "CMP-0001");
+        when(doctorRepo.findByUsuario_Id(100L)).thenReturn(Optional.of(doc));
+
+        // citaId <= 0 -> 400
+        mvc.perform(get("/api/v1/doctor/consultas/0").with(user(doctorPrincipal(100L, "62948173"))))
+                .andExpect(status().isBadRequest());
+
+        // Longitud excesiva en motivoConsulta -> 400
+        mvc.perform(put("/api/v1/doctor/consultas/20")
+                        .with(user(doctorPrincipal(100L, "62948173"))).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"motivoConsulta\":\"" + "a".repeat(301) + "\",\"finalizar\":false}"))
+                .andExpect(status().isBadRequest());
+
+        // Cita sin horario/doctor -> 403
+        Cita citaSinHorario = buildCita(21L, doc);
+        ReflectionTestUtils.setField(citaSinHorario, "horario", null);
+        when(citaRepo.findById(21L)).thenReturn(Optional.of(citaSinHorario));
+        mvc.perform(get("/api/v1/doctor/consultas/21").with(user(doctorPrincipal(100L, "62948173"))))
+                .andExpect(status().isForbidden());
+
+        // Emitir receta: id inválido, estado inválido, item incompleto -> 400
+        mvc.perform(post("/api/v1/doctor/recetas")
+                        .with(user(doctorPrincipal(100L, "62948173"))).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"citaId\":0,\"items\":[{\"nombreMedicamento\":\"X\"}]}"))
+                .andExpect(status().isBadRequest());
+
+        mvc.perform(post("/api/v1/doctor/recetas")
+                        .with(user(doctorPrincipal(100L, "62948173"))).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"citaId\":20,\"estado\":\"ANULADA\",\"items\":[{\"nombreMedicamento\":\"Paracetamol\",\"dosis\":\"500mg\",\"frecuencia\":\"c/8h\",\"duracion\":\"3d\"}]}"))
+                .andExpect(status().isBadRequest());
+
+        mvc.perform(post("/api/v1/doctor/recetas")
+                        .with(user(doctorPrincipal(100L, "62948173"))).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"citaId\":20,\"items\":[{\"nombreMedicamento\":\"Paracetamol\",\"dosis\":\" \",\"frecuencia\":\"c/8h\",\"duracion\":\"3d\"}]}"))
+                .andExpect(status().isBadRequest());
+
+        // Receta duplicada -> 409
+        Cita citaPropia = buildCita(20L, doc);
+        when(citaRepo.findById(20L)).thenReturn(Optional.of(citaPropia));
+        Receta existente = new Receta(citaPropia, doc, citaPropia.getPaciente(), "Fiebre", null, "BORRADOR");
+        existente.addItem(new RecetaItem(null, "Paracetamol", null, "500mg", "c/8h", "3d", null));
+        when(recetaRepo.findByCita_IdOrderByCreadoEnDesc(20L)).thenReturn(List.of(existente));
+
+        mvc.perform(post("/api/v1/doctor/recetas")
+                        .with(user(doctorPrincipal(100L, "62948173"))).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"citaId\":20,\"diagnostico\":\"Fiebre\",\"estado\":\"BORRADOR\",\"items\":[{\"nombreMedicamento\":\"Paracetamol\",\"dosis\":\"500mg\",\"frecuencia\":\"c/8h\",\"duracion\":\"3d\"}]}"))
+                .andExpect(status().isConflict());
+
+        // Consulta existente con campos null -> strings vacíos en verFicha
+        ConsultaClinica consultaVacia = new ConsultaClinica(citaPropia);
+        when(consultaRepo.findByCita_Id(20L)).thenReturn(Optional.of(consultaVacia));
+        mvc.perform(get("/api/v1/doctor/consultas/20").with(user(doctorPrincipal(100L, "62948173"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.motivoConsulta").value(""))
+                .andExpect(jsonPath("$.notasClinicas").value(""))
+                .andExpect(jsonPath("$.diagnostico").value(""));
+
+        // Items null o sin nombreMedicamento o duración -> 400
+        mvc.perform(post("/api/v1/doctor/recetas")
+                        .with(user(doctorPrincipal(100L, "62948173"))).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"citaId\":20}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(post("/api/v1/doctor/recetas")
+                        .with(user(doctorPrincipal(100L, "62948173"))).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"citaId\":20,\"items\":[{\"nombreMedicamento\":\"  \",\"dosis\":\"1\",\"frecuencia\":\"c/8h\",\"duracion\":\"3d\"}]}"))
+                .andExpect(status().isBadRequest());
     }
 }

@@ -487,6 +487,74 @@ class CitaManagementServiceTest {
         assertEquals(1, service.listarAgenda(null, null, "ana2026@sigesmed.local").size());
     }
 
+    @Test
+    void constructorYListarPropiasYValidacionesBorde() {
+        assertThrows(IllegalArgumentException.class,
+                () -> new CitaManagementService(pacientes, citas, horarios, pagos, usuarios, clock, null));
+        assertThrows(IllegalArgumentException.class,
+                () -> new CitaManagementService(pacientes, citas, horarios, pagos, usuarios, clock, Duration.ZERO));
+
+        when(pacientes.findByUsuario_Id(10L)).thenReturn(Optional.of(patient));
+        when(citas.findPatientCitas(eq(20L), any())).thenReturn(List.of(appointment));
+        assertEquals(1, service.listarPropias(10L, null).size());
+        assertEquals(1, service.listarPropias(10L, "HISTORIAL").size());
+        assertEquals(1, service.listarPropias(10L, "CANCELADAS").size());
+        assertThrows(ApiException.class, () -> service.listarPropias(10L, "INVALIDA"));
+
+        service = new CitaManagementService(pacientes, citas, horarios, pagos, usuarios, clock, Duration.ofHours(2));
+        assertThrows(ApiException.class, () -> service.registrarPagoPresencial(60L, 99L, "EFECTIVO", BigDecimal.ZERO));
+        assertThrows(ApiException.class, () -> service.registrarPagoPresencial(60L, 99L, "  ", BigDecimal.TEN));
+
+        Pago pagoPrevio = new Pago("EFECTIVO", new BigDecimal("40.00"), EstadoPago.PAGADO, null);
+        appointment.confirmarConPago(pagoPrevio);
+        when(citas.findById(60L)).thenReturn(Optional.of(appointment));
+        assertThrows(ApiException.class, () -> service.registrarPagoPresencial(60L, 99L, "EFECTIVO", BigDecimal.TEN));
+    }
+
+    @Test
+    void cancelarReprogramarYServicioComplementarioConflictos() {
+        // Cancelar desde cambiarEstadoPorRecepcion con CONFIRMADA -> 409 política de devolución
+        appointment.setEstado(EstadoCita.CONFIRMADA);
+        when(citas.findByIdForUpdate(60L)).thenReturn(Optional.of(appointment));
+        ApiException exConf = assertThrows(ApiException.class,
+                () -> service.cambiarEstadoPorRecepcion(60L, EstadoCita.CANCELADA));
+        assertEquals(HttpStatus.CONFLICT, exConf.getStatus());
+
+        // Cita ya CANCELADA -> 409 no se puede reprogramar
+        appointment.setEstado(EstadoCita.CANCELADA);
+        assertThrows(ApiException.class, () -> service.reprogramarPorRecepcion(60L, 52L));
+
+        // Cita de servicio complementario vs horario distinto
+        com.sigesmed.api.domain.entity.ServicioComplementario srv1 = new com.sigesmed.api.domain.entity.ServicioComplementario("Lab");
+        ReflectionTestUtils.setField(srv1, "id", 1L);
+        com.sigesmed.api.domain.entity.ServicioComplementario srv2 = new com.sigesmed.api.domain.entity.ServicioComplementario("Rayos");
+        ReflectionTestUtils.setField(srv2, "id", 2L);
+        Horario hs1 = new Horario(srv1, LocalDate.of(2026, 11, 9), LocalTime.of(10, 0));
+        ReflectionTestUtils.setField(hs1, "id", 70L);
+        Horario hs2 = new Horario(srv2, LocalDate.of(2026, 11, 10), LocalTime.of(10, 0));
+        ReflectionTestUtils.setField(hs2, "id", 71L);
+        Cita citaSrv = new Cita(patient, hs1, srv1, EstadoCita.RESERVADA, clock.instant().atOffset(ZoneId.of("America/Lima").getRules().getOffset(clock.instant())));
+        ReflectionTestUtils.setField(citaSrv, "id", 75L);
+
+        when(citas.findByIdForUpdate(75L)).thenReturn(Optional.of(citaSrv));
+        // Mismo horario -> 400
+        assertThrows(ApiException.class, () -> service.reprogramarPorRecepcion(75L, 70L));
+        // Distinto servicio -> 409
+        when(horarios.findByIdForUpdate(71L)).thenReturn(Optional.of(hs2));
+        assertThrows(ApiException.class, () -> service.reprogramarPorRecepcion(75L, 71L));
+
+        // Horario de otra especialidad -> 409
+        appointment.setEstado(EstadoCita.RESERVADA);
+        Horario otroEspSlot = slot(72L, specialty(99L, "Cardio"), LocalDate.of(2026, 11, 10), LocalTime.of(10, 0));
+        when(horarios.findByIdForUpdate(72L)).thenReturn(Optional.of(otroEspSlot));
+        assertThrows(ApiException.class, () -> service.reprogramarPorRecepcion(60L, 72L));
+
+        // Horario en el pasado -> 409
+        Horario pasado = slot(73L, pediatria, LocalDate.of(2026, 11, 1), LocalTime.of(10, 0));
+        when(horarios.findByIdForUpdate(73L)).thenReturn(Optional.of(pasado));
+        assertThrows(ApiException.class, () -> service.reprogramarPorRecepcion(60L, 73L));
+    }
+
     private Especialidad specialty(Long id, String name) {
         Especialidad value = new Especialidad(name);
         ReflectionTestUtils.setField(value, "id", id);

@@ -309,4 +309,98 @@ class IntegracionesControllerTest {
         mvc.perform(get("/api/v1/integraciones/dni/72050729").header("X-Forwarded-For", "198.51.100.99"))
                 .andExpect(status().isOk());
     }
+
+    @Test
+    void integraciones_validacionesBordeYEstadoAdmin() throws Exception {
+        // DNI inválido -> 400, año fuera de rango -> 400
+        mvc.perform(get("/api/v1/integraciones/dni/abc")).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/v1/feriados/1800")).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/v1/feriados/2200")).andExpect(status().isBadRequest());
+
+        // RxNorm > 120 chars y asistente > 2000 chars -> 400
+        mvc.perform(get("/api/v1/medicamentos/rxnorm").param("q", "x".repeat(121))
+                        .with(user(principal(200L, "62948173", RolUsuario.DOCTOR))))
+                .andExpect(status().isBadRequest());
+        mvc.perform(post("/api/v1/asistente/consultar")
+                        .with(user(principal(100L, "70000001", RolUsuario.PACIENTE))).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"pregunta\":\"" + "p".repeat(2001) + "\"}"))
+                .andExpect(status().isBadRequest());
+
+        // Crear preferencia validaciones (citaId <= 0, monto <= 0, monto > 99999.99)
+        mvc.perform(post("/api/v1/pagos/mercadopago/preferencia")
+                        .with(user(principal(100L, "70000001", RolUsuario.PACIENTE))).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"citaId\":0}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(post("/api/v1/pagos/mercadopago/preferencia")
+                        .with(user(principal(100L, "70000001", RolUsuario.PACIENTE))).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"citaId\":10,\"monto\":0}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(post("/api/v1/pagos/mercadopago/preferencia")
+                        .with(user(principal(100L, "70000001", RolUsuario.PACIENTE))).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"citaId\":10,\"monto\":100000.00}"))
+                .andExpect(status().isBadRequest());
+
+        // Verificar pago con paymentId vacío -> 400
+        mvc.perform(get("/api/v1/pagos/mercadopago/verificar").param("paymentId", " ")
+                        .with(user(principal(100L, "70000001", RolUsuario.PACIENTE))))
+                .andExpect(status().isBadRequest());
+
+        // Receta PDF por doctor ajeno -> 403, doctor dueño -> 200
+        Cita c = buildCita(20L, 100L, 200L);
+        Receta r = new Receta(c, c.getHorario().getDoctor(), c.getPaciente(), "Dx", "Obs", "EMITIDA");
+        ReflectionTestUtils.setField(r, "id", 55L);
+        when(recetaRepository.findById(55L)).thenReturn(Optional.of(r));
+        mvc.perform(get("/api/v1/recetas/55/pdf").with(user(principal(299L, "62948199", RolUsuario.DOCTOR))))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/v1/recetas/55/pdf").with(user(principal(200L, "62948173", RolUsuario.DOCTOR))))
+                .andExpect(status().isOk());
+
+        // Estado integraciones admin
+        when(proveedorDni.isConfigurado()).thenReturn(true);
+        when(mercadoPagoService.isConfigurado()).thenReturn(true);
+        when(asistenteService.isConfigurado()).thenReturn(false);
+        mvc.perform(get("/api/v1/administrador/integraciones/estado")
+                        .with(user(principal(1L, "admin", RolUsuario.ADMINISTRADOR))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].nombre").value("RENIEC"))
+                .andExpect(jsonPath("$[0].activo").value(true));
+
+        // Webhook usando ?data.id= query param con body vacío y cuerpo con data.id vacío
+        when(mercadoPagoService.validarFirmaWebhook("ts=1,v1=ok", "req-qp", "PAY-QP")).thenReturn(true);
+        mvc.perform(post("/api/v1/pagos/mercadopago/webhook")
+                        .param("data.id", "PAY-QP")
+                        .header("x-signature", "ts=1,v1=ok")
+                        .header("x-request-id", "req-qp"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.ok").value(true));
+        verify(mercadoPagoService).verificarYRegistrarPago("PAY-QP");
+
+        when(mercadoPagoService.validarFirmaWebhook("ts=1,v1=ok", "req-empty", "")).thenReturn(true);
+        mvc.perform(post("/api/v1/pagos/mercadopago/webhook")
+                        .header("x-signature", "ts=1,v1=ok")
+                        .header("x-request-id", "req-empty")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isOk());
+
+        // Asistente sin campo pregunta -> default ""
+        when(asistenteService.consultar("")).thenReturn(new AsistenteService.AsistenteResponse("Escribe", "FAQ", false));
+        mvc.perform(post("/api/v1/asistente/consultar")
+                        .with(user(principal(100L, "70000001", RolUsuario.PACIENTE))).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isOk());
+
+        // Receta PDF cuando el doctor aún no tiene usuario vinculado -> 403 para DOCTOR
+        Doctor docSinUser = new Doctor("Dra. Libre", "CMP-9", Set.of());
+        Receta recetaSinUser = new Receta(c, docSinUser, c.getPaciente(), "Dx", "Obs", "EMITIDA");
+        ReflectionTestUtils.setField(recetaSinUser, "id", 56L);
+        when(recetaRepository.findById(56L)).thenReturn(Optional.of(recetaSinUser));
+        mvc.perform(get("/api/v1/recetas/56/pdf").with(user(principal(200L, "62948173", RolUsuario.DOCTOR))))
+                .andExpect(status().isForbidden());
+    }
 }

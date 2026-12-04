@@ -108,4 +108,35 @@ class DocumentoExportServiceTest {
         assertTrue(recetaPdf.length > 500);
         assertTrue(new String(recetaPdf, 0, 5, StandardCharsets.US_ASCII).startsWith("%PDF-"));
     }
+
+    @Test
+    void generarDocumentos_camposOpcionalesVaciosYCitasSinEspecialidadNiDoctor() throws Exception {
+        assertEquals("'\t=SUM(A1)", DocumentoExportService.sanitizeExcelCell("\t=SUM(A1)"));
+        assertEquals("'\r-1", DocumentoExportService.sanitizeExcelCell("\r-1"));
+        assertEquals("   ", DocumentoExportService.sanitizeExcelCell("   "));
+
+        Usuario u = new Usuario("70000002", "h", RolUsuario.PACIENTE);
+        Paciente p = new Paciente(u, "Luis", "Quispe", null, "70000002", LocalDate.of(1992, 4, 2), "l@test.pe");
+        Especialidad esp = new Especialidad("Medicina");
+        Doctor doc = new Doctor("Dr. Perez", "CMP-10", Set.of(esp));
+        Horario hServicio = new Horario(new ServicioComplementario("Rayos X"), LocalDate.of(2026, 12, 12), LocalTime.of(8, 0));
+        Cita sinEspecialidad = new Cita(p, hServicio, (Especialidad) null, EstadoCita.RESERVADA, OffsetDateTime.now());
+        ReflectionTestUtils.setField(sinEspecialidad, "id", 101L);
+
+        byte[] ticketSinDoc = service.generarTicketCitaPdf(sinEspecialidad);
+        assertTrue(ticketSinDoc.length > 500);
+
+        Receta recSinOpcionales = new Receta(sinEspecialidad, doc, p, "", "   ", "EMITIDA");
+        ReflectionTestUtils.setField(recSinOpcionales, "id", 102L);
+        recSinOpcionales.addItem(new RecetaItem(null, "Ibuprofeno", null, "400mg", "c/8h", "2d", "Con comida"));
+        byte[] recetaPdf = service.generarRecetaPdf(recSinOpcionales);
+        assertTrue(recetaPdf.length > 500);
+
+        byte[] excel = service.generarReporteCitasExcel(List.of(sinEspecialidad));
+        try (Workbook wb = new XSSFWorkbook(new ByteArrayInputStream(excel))) {
+            Sheet sheet = wb.getSheet("Citas SIGESMED");
+            assertEquals("—", sheet.getRow(1).getCell(5).getStringCellValue());
+            assertEquals("Servicio", sheet.getRow(1).getCell(6).getStringCellValue());
+        }
+    }
 }

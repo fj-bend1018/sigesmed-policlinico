@@ -48,13 +48,13 @@ public class PacienteModulosController {
 <span class="pc bpc" id="L48" title="1 of 6 branches missed.">        if (in == null || in.dni() == null || !in.dni().matches(&quot;^[0-9]{8}$&quot;)) {</span>
 <span class="fc" id="L49">            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;DNI de 8 dígitos requerido.&quot;);</span>
         }
-<span class="pc bpc" id="L51" title="2 of 6 branches missed.">        if (in.nombres() == null || in.nombres().isBlank() || in.nombres().length() &gt; 120</span>
+<span class="pc bpc" id="L51" title="1 of 6 branches missed.">        if (in.nombres() == null || in.nombres().isBlank() || in.nombres().length() &gt; 120</span>
 <span class="pc bpc" id="L52" title="3 of 6 branches missed.">                || in.apellidos() == null || in.apellidos().isBlank() || in.apellidos().length() &gt; 120) {</span>
 <span class="fc" id="L53">            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;Nombres y apellidos válidos requeridos (máx. 120 caracteres).&quot;);</span>
         }
-<span class="pc bpc" id="L55" title="2 of 4 branches missed.">        String parentesco = (in.parentesco() == null || in.parentesco().isBlank()) ? &quot;Familiar&quot; : in.parentesco().trim();</span>
-<span class="pc bpc" id="L56" title="1 of 2 branches missed.">        if (parentesco.length() &gt; 60) {</span>
-<span class="nc" id="L57">            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;Parentesco excede 60 caracteres.&quot;);</span>
+<span class="pc bpc" id="L55" title="1 of 4 branches missed.">        String parentesco = (in.parentesco() == null || in.parentesco().isBlank()) ? &quot;Familiar&quot; : in.parentesco().trim();</span>
+<span class="fc bfc" id="L56" title="All 2 branches covered.">        if (parentesco.length() &gt; 60) {</span>
+<span class="fc" id="L57">            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;Parentesco excede 60 caracteres.&quot;);</span>
         }
 <span class="fc" id="L59">        FamiliarPaciente saved = famRepo.save(new FamiliarPaciente(</span>
 <span class="fc" id="L60">                p, in.dni(), in.nombres().trim(), in.apellidos().trim(), parentesco, in.fechaNacimiento()));</span>

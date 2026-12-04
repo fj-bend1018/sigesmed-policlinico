@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>LoginRateLimiter.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">sigesmed-api</a> &gt; <a href="index.source.html" class="el_package">com.sigesmed.api.service.auth</a> &gt; <span class="el_source">LoginRateLimiter.java</span></div><h1>LoginRateLimiter.java</h1><pre class="source lang-java linenums">package com.sigesmed.api.service.auth;
+
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+
+/**
+ * Rate limiter por dirección IP para intentos fallidos de inicio de sesión.
+ */
+@Component
+public class LoginRateLimiter {
+    private static final int DEFAULT_MAX_FAILURES = 10;
+<span class="fc" id="L21">    private static final Duration DEFAULT_WINDOW = Duration.ofMinutes(1);</span>
+
+    private final Clock clock;
+    private final int maxFailures;
+    private final Duration window;
+<span class="fc" id="L26">    private final Map&lt;String, Deque&lt;Instant&gt;&gt; failuresByIp = new ConcurrentHashMap&lt;&gt;();</span>
+
+    @Autowired
+    public LoginRateLimiter(
+            Clock clock,
+            @Value(&quot;${sigesmed.auth.login-max-failures-per-ip:10}&quot;) int maxFailures) {
+<span class="fc" id="L32">        this(clock, maxFailures, DEFAULT_WINDOW);</span>
+<span class="fc" id="L33">    }</span>
+
+<span class="fc" id="L35">    public LoginRateLimiter(Clock clock, int maxFailures, Duration window) {</span>
+<span class="fc bfc" id="L36" title="All 2 branches covered.">        this.clock = clock == null ? Clock.systemUTC() : clock;</span>
+<span class="fc" id="L37">        this.maxFailures = Math.max(1, maxFailures);</span>
+<span class="fc bfc" id="L38" title="All 2 branches covered.">        this.window = window == null ? DEFAULT_WINDOW : window;</span>
+<span class="fc" id="L39">    }</span>
+
+    public LoginRateLimiter(int maxFailures) {
+<span class="fc" id="L42">        this(Clock.systemUTC(), maxFailures, DEFAULT_WINDOW);</span>
+<span class="fc" id="L43">    }</span>
+
+    public boolean isBlocked(String clientIp) {
+<span class="fc" id="L46">        String key = normalize(clientIp);</span>
+<span class="fc" id="L47">        Deque&lt;Instant&gt; timestamps = failuresByIp.get(key);</span>
+<span class="fc bfc" id="L48" title="All 2 branches covered.">        if (timestamps == null) {</span>
+<span class="fc" id="L49">            return false;</span>
+        }
+<span class="fc" id="L51">        Instant cutoff = Instant.now(clock).minus(window);</span>
+<span class="fc" id="L52">        synchronized (timestamps) {</span>
+<span class="fc" id="L53">            pruneOld(timestamps, cutoff);</span>
+<span class="fc bfc" id="L54" title="All 2 branches covered.">            return timestamps.size() &gt;= maxFailures;</span>
+        }
+    }
+
+    public void recordFailure(String clientIp) {
+<span class="fc" id="L59">        String key = normalize(clientIp);</span>
+<span class="fc" id="L60">        Instant now = Instant.now(clock);</span>
+<span class="fc" id="L61">        Instant cutoff = now.minus(window);</span>
+<span class="pc bpc" id="L62" title="1 of 2 branches missed.">        if (failuresByIp.size() &gt; 10_000) {</span>
+<span class="nc" id="L63">            failuresByIp.clear();</span>
+        }
+<span class="fc" id="L65">        Deque&lt;Instant&gt; timestamps = failuresByIp.computeIfAbsent(key, k -&gt; new ArrayDeque&lt;&gt;());</span>
+<span class="fc" id="L66">        synchronized (timestamps) {</span>
+<span class="fc" id="L67">            pruneOld(timestamps, cutoff);</span>
+<span class="fc" id="L68">            timestamps.addLast(now);</span>
+<span class="fc" id="L69">        }</span>
+<span class="fc" id="L70">    }</span>
+
+    public void clear(String clientIp) {
+<span class="fc" id="L73">        failuresByIp.remove(normalize(clientIp));</span>
+<span class="fc" id="L74">    }</span>
+
+    public void resetAll() {
+<span class="fc" id="L77">        failuresByIp.clear();</span>
+<span class="fc" id="L78">    }</span>
+
+    private void pruneOld(Deque&lt;Instant&gt; timestamps, Instant cutoff) {
+<span class="fc bfc" id="L81" title="All 4 branches covered.">        while (!timestamps.isEmpty() &amp;&amp; timestamps.peekFirst().isBefore(cutoff)) {</span>
+<span class="fc" id="L82">            timestamps.pollFirst();</span>
+        }
+<span class="fc" id="L84">    }</span>
+
+    private String normalize(String clientIp) {
+<span class="fc bfc" id="L87" title="All 4 branches covered.">        return (clientIp == null || clientIp.isBlank()) ? &quot;unknown&quot; : clientIp.trim();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

@@ -97,4 +97,28 @@ class AsistenteServiceTest {
         assertTrue(res.respuesta().contains("San Gregorio"));
         server.verify();
     }
+
+    @Test
+    void consultar_geminiSinTextoYNulosYCatalogoVacio() {
+        when(espRepo.findAll()).thenReturn(List.of());
+        when(srvRepo.findAll()).thenReturn(List.of());
+
+        AsistenteService service = new AsistenteService(null, espRepo, srvRepo);
+        assertEquals("FAQ SIGESMED", service.consultar(null).fuente());
+        assertTrue(service.consultar("quiero llegar").respuesta().contains("Alfonso Ugarte"));
+        assertTrue(service.consultar("qué serv ofrecen").respuesta().contains("Pediatría general"));
+        assertTrue(service.consultar("cancelar cita").respuesta().contains("2 horas"));
+
+        AsistenteService geminiEmpty = new AsistenteService("AIzaEmptyBody123", espRepo, srvRepo);
+        MockRestServiceServer server = attachMockServer(geminiEmpty);
+        server.expect(requestTo("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=AIzaEmptyBody123"))
+                .andRespond(withSuccess("{\"candidates\":[]}", MediaType.APPLICATION_JSON));
+        server.expect(requestTo("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=AIzaEmptyBody123"))
+                .andRespond(withSuccess("{\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"   \"}]}}]}", MediaType.APPLICATION_JSON));
+
+        AsistenteService.AsistenteResponse res = geminiEmpty.consultar("horario");
+        assertFalse(res.geminiActivo());
+        assertEquals("FAQ SIGESMED", res.fuente());
+        server.verify();
+    }
 }

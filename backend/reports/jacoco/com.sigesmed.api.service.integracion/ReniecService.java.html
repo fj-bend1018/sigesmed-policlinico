@@ -69,8 +69,8 @@ public class ReniecService implements ProveedorDni {
     public ReniecService(
             @Value(&quot;${sigesmed.reniec.provider:apisperu}&quot;) String provider,
 <span class="fc" id="L71">            @Value(&quot;${sigesmed.reniec.token:}&quot;) String token) {</span>
-<span class="pc bpc" id="L72" title="1 of 2 branches missed.">        this.provider = provider == null ? &quot;apisperu&quot; : provider.trim().toLowerCase();</span>
-<span class="pc bpc" id="L73" title="1 of 2 branches missed.">        this.token = token == null ? &quot;&quot; : token.trim();</span>
+<span class="fc bfc" id="L72" title="All 2 branches covered.">        this.provider = provider == null ? &quot;apisperu&quot; : provider.trim().toLowerCase();</span>
+<span class="fc bfc" id="L73" title="All 2 branches covered.">        this.token = token == null ? &quot;&quot; : token.trim();</span>
 <span class="fc" id="L74">        SimpleClientHttpRequestFactory rf = new SimpleClientHttpRequestFactory();</span>
 <span class="fc" id="L75">        rf.setConnectTimeout(4000);</span>
 <span class="fc" id="L76">        rf.setReadTimeout(5000);</span>
@@ -92,15 +92,15 @@ public class ReniecService implements ProveedorDni {
                     &quot;Consulta RENIEC no configurada (define SIGESMED_RENIEC_TOKEN en .env para habilitarla).&quot;, &quot;&quot;);
         }
         try {
-<span class="pc bpc" id="L95" title="1 of 4 branches missed.">            if (&quot;endpoint&quot;.equals(provider) || &quot;endpoint.pe&quot;.equals(provider)) {</span>
+<span class="fc bfc" id="L95" title="All 4 branches covered.">            if (&quot;endpoint&quot;.equals(provider) || &quot;endpoint.pe&quot;.equals(provider)) {</span>
 <span class="fc" id="L96">                JsonNode root = restClient.get()</span>
 <span class="fc" id="L97">                        .uri(&quot;https://api.endpoint.pe/v1/dni/{dni}&quot;, dni)</span>
 <span class="fc" id="L98">                        .header(&quot;Authorization&quot;, &quot;Bearer &quot; + token)</span>
 <span class="fc" id="L99">                        .retrieve()</span>
 <span class="fc" id="L100">                        .body(JsonNode.class);</span>
 <span class="pc bpc" id="L101" title="1 of 2 branches missed.">                JsonNode data = root != null ? root.path(&quot;data&quot;) : null;</span>
-<span class="pc bpc" id="L102" title="3 of 6 branches missed.">                if (data == null || data.isMissingNode() || data.path(&quot;nombres&quot;).asText(&quot;&quot;).isBlank()) {</span>
-<span class="nc" id="L103">                    return new DniLookupResult(dni, &quot;&quot;, &quot;&quot;, &quot;&quot;, &quot;&quot;, &quot;endpoint.pe&quot;, true, &quot;No se encontraron datos para el DNI.&quot;, &quot;&quot;);</span>
+<span class="pc bpc" id="L102" title="2 of 6 branches missed.">                if (data == null || data.isMissingNode() || data.path(&quot;nombres&quot;).asText(&quot;&quot;).isBlank()) {</span>
+<span class="fc" id="L103">                    return new DniLookupResult(dni, &quot;&quot;, &quot;&quot;, &quot;&quot;, &quot;&quot;, &quot;endpoint.pe&quot;, true, &quot;No se encontraron datos para el DNI.&quot;, &quot;&quot;);</span>
                 }
 <span class="fc" id="L105">                String nombres = data.path(&quot;nombres&quot;).asText(&quot;&quot;);</span>
 <span class="fc" id="L106">                String pat = data.path(&quot;apellido_paterno&quot;).asText(&quot;&quot;);</span>
@@ -114,8 +114,8 @@ public class ReniecService implements ProveedorDni {
 <span class="fc" id="L114">                    .uri(&quot;https://dniruc.apisperu.com/api/v1/dni/{dni}?token={token}&quot;, dni, token)</span>
 <span class="fc" id="L115">                    .retrieve()</span>
 <span class="fc" id="L116">                    .body(JsonNode.class);</span>
-<span class="pc bpc" id="L117" title="2 of 4 branches missed.">            if (root == null || root.path(&quot;nombres&quot;).asText(&quot;&quot;).isBlank()) {</span>
-<span class="nc" id="L118">                return new DniLookupResult(dni, &quot;&quot;, &quot;&quot;, &quot;&quot;, &quot;&quot;, &quot;apisperu&quot;, true, &quot;No se encontraron datos para el DNI.&quot;, &quot;&quot;);</span>
+<span class="pc bpc" id="L117" title="1 of 4 branches missed.">            if (root == null || root.path(&quot;nombres&quot;).asText(&quot;&quot;).isBlank()) {</span>
+<span class="fc" id="L118">                return new DniLookupResult(dni, &quot;&quot;, &quot;&quot;, &quot;&quot;, &quot;&quot;, &quot;apisperu&quot;, true, &quot;No se encontraron datos para el DNI.&quot;, &quot;&quot;);</span>
             }
 <span class="fc" id="L120">            String nombres = root.path(&quot;nombres&quot;).asText(&quot;&quot;);</span>
 <span class="fc" id="L121">            String pat = root.path(&quot;apellidoPaterno&quot;).asText(&quot;&quot;);</span>
@@ -137,10 +137,10 @@ public class ReniecService implements ProveedorDni {
             }
 <span class="fc bfc" id="L138" title="All 2 branches covered.">            if (!raw.isBlank()) {</span>
 <span class="fc" id="L139">                String norm = raw.toUpperCase();</span>
-<span class="pc bpc" id="L140" title="4 of 8 branches missed.">                if (&quot;M&quot;.equals(norm) || &quot;MASCULINO&quot;.equals(norm) || &quot;HOMBRE&quot;.equals(norm) || &quot;1&quot;.equals(norm)) {</span>
-<span class="nc" id="L141">                    return &quot;MASCULINO&quot;;</span>
+<span class="fc bfc" id="L140" title="All 8 branches covered.">                if (&quot;M&quot;.equals(norm) || &quot;MASCULINO&quot;.equals(norm) || &quot;HOMBRE&quot;.equals(norm) || &quot;1&quot;.equals(norm)) {</span>
+<span class="fc" id="L141">                    return &quot;MASCULINO&quot;;</span>
                 }
-<span class="pc bpc" id="L143" title="7 of 8 branches missed.">                if (&quot;F&quot;.equals(norm) || &quot;FEMENINO&quot;.equals(norm) || &quot;MUJER&quot;.equals(norm) || &quot;2&quot;.equals(norm)) {</span>
+<span class="fc bfc" id="L143" title="All 8 branches covered.">                if (&quot;F&quot;.equals(norm) || &quot;FEMENINO&quot;.equals(norm) || &quot;MUJER&quot;.equals(norm) || &quot;2&quot;.equals(norm)) {</span>
 <span class="fc" id="L144">                    return &quot;FEMENINO&quot;;</span>
                 }
             }
@@ -153,11 +153,11 @@ public class ReniecService implements ProveedorDni {
 <span class="fc" id="L153">                .toLowerCase()</span>
 <span class="fc" id="L154">                .split(&quot;\\s+&quot;)[0];</span>
 <span class="pc bpc" id="L155" title="1 of 2 branches missed.">        if (first.isBlank()) return &quot;&quot;;</span>
-<span class="pc bpc" id="L156" title="1 of 2 branches missed.">        if (MALE_NAMES.contains(first)) return &quot;MASCULINO&quot;;</span>
-<span class="nc bnc" id="L157" title="All 2 branches missed.">        if (FEMALE_NAMES.contains(first)) return &quot;FEMENINO&quot;;</span>
-<span class="nc bnc" id="L158" title="All 2 branches missed.">        if (first.endsWith(&quot;a&quot;)) return &quot;FEMENINO&quot;;</span>
-<span class="nc bnc" id="L159" title="All 2 branches missed.">        if (first.matches(&quot;.*[ornslz]$&quot;)) return &quot;MASCULINO&quot;;</span>
-<span class="nc" id="L160">        return &quot;&quot;;</span>
+<span class="fc bfc" id="L156" title="All 2 branches covered.">        if (MALE_NAMES.contains(first)) return &quot;MASCULINO&quot;;</span>
+<span class="fc bfc" id="L157" title="All 2 branches covered.">        if (FEMALE_NAMES.contains(first)) return &quot;FEMENINO&quot;;</span>
+<span class="fc bfc" id="L158" title="All 2 branches covered.">        if (first.endsWith(&quot;a&quot;)) return &quot;FEMENINO&quot;;</span>
+<span class="fc bfc" id="L159" title="All 2 branches covered.">        if (first.matches(&quot;.*[ornslz]$&quot;)) return &quot;MASCULINO&quot;;</span>
+<span class="fc" id="L160">        return &quot;&quot;;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

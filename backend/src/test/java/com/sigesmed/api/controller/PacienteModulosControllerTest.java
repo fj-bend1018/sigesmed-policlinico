@@ -215,4 +215,40 @@ class PacienteModulosControllerTest {
         mvc.perform(get("/api/v1/pacientes/familiares")).andExpect(status().isForbidden());
         mvc.perform(get("/api/v1/pacientes/recetas")).andExpect(status().isForbidden());
     }
+
+    @Test
+    void agregarYEliminarFamiliar_validacionesCamposYParentescoOpcional() throws Exception {
+        Paciente p = buildPaciente(10L, 100L, "70000001", "Ana");
+        when(pacienteRepo.findByUsuario_Id(10L)).thenReturn(Optional.of(p));
+        when(famRepo.save(any())).thenAnswer(inv -> {
+            FamiliarPaciente saved = inv.getArgument(0);
+            ReflectionTestUtils.setField(saved, "id", 66L);
+            return saved;
+        });
+
+        // Parentesco vacío -> default "Familiar"
+        mvc.perform(post("/api/v1/pacientes/familiares")
+                        .with(user(pacientePrincipal(10L, "70000001"))).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"dni\":\"71234567\",\"nombres\":\"Lucia\",\"apellidos\":\"Perez\",\"parentesco\":\"\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(66));
+
+        // Parentesco > 60 chars y nombres vacíos -> 400
+        mvc.perform(post("/api/v1/pacientes/familiares")
+                        .with(user(pacientePrincipal(10L, "70000001"))).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"dni\":\"71234567\",\"nombres\":\"\",\"apellidos\":\"Perez\"}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(post("/api/v1/pacientes/familiares")
+                        .with(user(pacientePrincipal(10L, "70000001"))).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"dni\":\"71234567\",\"nombres\":\"Lucia\",\"apellidos\":\"Perez\",\"parentesco\":\"" + "P".repeat(61) + "\"}"))
+                .andExpect(status().isBadRequest());
+
+        // Eliminar familiar con ID <= 0 -> 400
+        mvc.perform(delete("/api/v1/pacientes/familiares/0")
+                        .with(user(pacientePrincipal(10L, "70000001"))).with(csrf()))
+                .andExpect(status().isBadRequest());
+    }
 }

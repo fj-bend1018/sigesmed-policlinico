@@ -55,9 +55,9 @@ import org.springframework.stereotype.Service;
 <span class="fc" id="L55">            addRow(table, &quot;DNI&quot;, cita.getPaciente().getDni(), labelFont, valFont);</span>
 <span class="pc bpc" id="L56" title="1 of 2 branches missed.">            String area = cita.getServicioComplementario() != null</span>
 <span class="nc" id="L57">                    ? cita.getServicioComplementario().getNombre()</span>
-<span class="pc bpc" id="L58" title="1 of 2 branches missed.">                    : (cita.getEspecialidad() != null ? cita.getEspecialidad().getNombre() : &quot;Consulta&quot;);</span>
+<span class="fc bfc" id="L58" title="All 2 branches covered.">                    : (cita.getEspecialidad() != null ? cita.getEspecialidad().getNombre() : &quot;Consulta&quot;);</span>
 <span class="fc" id="L59">            addRow(table, &quot;Atención&quot;, area, labelFont, valFont);</span>
-<span class="pc bpc" id="L60" title="1 of 2 branches missed.">            if (cita.getHorario().getDoctor() != null) {</span>
+<span class="fc bfc" id="L60" title="All 2 branches covered.">            if (cita.getHorario().getDoctor() != null) {</span>
 <span class="fc" id="L61">                addRow(table, &quot;Profesional&quot;, cita.getHorario().getDoctor().getNombre(), labelFont, valFont);</span>
             }
 <span class="fc" id="L63">            addRow(table, &quot;Fecha y Hora&quot;, cita.getHorario().getFecha() + &quot; · &quot; + cita.getHorario().getHora().toString().substring(0, 5), labelFont, valFont);</span>
@@ -97,7 +97,7 @@ import org.springframework.stereotype.Service;
 <span class="fc" id="L97">            doc.add(new Paragraph(&quot;Paciente: &quot; + receta.getPaciente().getNombre() + &quot; &quot; + receta.getPaciente().getApellidoPaterno()</span>
 <span class="fc" id="L98">                    + &quot; (DNI &quot; + receta.getPaciente().getDni() + &quot;)&quot;, valFont));</span>
 <span class="fc" id="L99">            doc.add(new Paragraph(&quot;Médico: &quot; + receta.getDoctor().getNombre() + &quot; (&quot; + receta.getDoctor().getCmp() + &quot;)&quot;, valFont));</span>
-<span class="pc bpc" id="L100" title="2 of 4 branches missed.">            if (receta.getDiagnostico() != null &amp;&amp; !receta.getDiagnostico().isBlank()) {</span>
+<span class="pc bpc" id="L100" title="1 of 4 branches missed.">            if (receta.getDiagnostico() != null &amp;&amp; !receta.getDiagnostico().isBlank()) {</span>
 <span class="fc" id="L101">                doc.add(new Paragraph(&quot;Diagnóstico: &quot; + receta.getDiagnostico(), labelFont));</span>
             }
 <span class="fc" id="L103">            doc.add(new Paragraph(&quot; &quot;));</span>
@@ -119,7 +119,7 @@ import org.springframework.stereotype.Service;
 <span class="fc" id="L119">            }</span>
 <span class="fc" id="L120">            doc.add(table);</span>
 
-<span class="pc bpc" id="L122" title="2 of 4 branches missed.">            if (receta.getIndicacionesGenerales() != null &amp;&amp; !receta.getIndicacionesGenerales().isBlank()) {</span>
+<span class="pc bpc" id="L122" title="1 of 4 branches missed.">            if (receta.getIndicacionesGenerales() != null &amp;&amp; !receta.getIndicacionesGenerales().isBlank()) {</span>
 <span class="fc" id="L123">                doc.add(new Paragraph(&quot; &quot;));</span>
 <span class="fc" id="L124">                doc.add(new Paragraph(&quot;Indicaciones generales: &quot; + receta.getIndicacionesGenerales(), valFont));</span>
             }
@@ -153,7 +153,7 @@ import org.springframework.stereotype.Service;
 <span class="fc" id="L153">                r.createCell(4).setCellValue(sanitizeExcelCell(c.getPaciente().getDni()));</span>
 <span class="fc bfc" id="L154" title="All 2 branches covered.">                String area = c.getServicioComplementario() != null</span>
 <span class="fc" id="L155">                        ? c.getServicioComplementario().getNombre()</span>
-<span class="pc bpc" id="L156" title="1 of 2 branches missed.">                        : (c.getEspecialidad() != null ? c.getEspecialidad().getNombre() : &quot;—&quot;);</span>
+<span class="fc bfc" id="L156" title="All 2 branches covered.">                        : (c.getEspecialidad() != null ? c.getEspecialidad().getNombre() : &quot;—&quot;);</span>
 <span class="fc" id="L157">                r.createCell(5).setCellValue(sanitizeExcelCell(area));</span>
 <span class="fc" id="L158">                r.createCell(6).setCellValue(sanitizeExcelCell(</span>
 <span class="fc bfc" id="L159" title="All 2 branches covered.">                        c.getHorario().getDoctor() != null ? c.getHorario().getDoctor().getNombre() : &quot;Servicio&quot;));</span>
@@ -172,7 +172,7 @@ import org.springframework.stereotype.Service;
     static String sanitizeExcelCell(String value) {
 <span class="fc bfc" id="L173" title="All 2 branches covered.">        if (value == null) return &quot;&quot;;</span>
 <span class="fc" id="L174">        String trimmed = value.stripLeading();</span>
-<span class="pc bpc" id="L175" title="1 of 2 branches missed.">        if (!trimmed.isEmpty()) {</span>
+<span class="fc bfc" id="L175" title="All 2 branches covered.">        if (!trimmed.isEmpty()) {</span>
 <span class="fc" id="L176">            char first = trimmed.charAt(0);</span>
 <span class="fc bfc" id="L177" title="All 8 branches covered.">            if (first == '=' || first == '+' || first == '-' || first == '@'</span>
 <span class="pc bpc" id="L178" title="2 of 4 branches missed.">                    || value.charAt(0) == '\t' || value.charAt(0) == '\r') {</span>

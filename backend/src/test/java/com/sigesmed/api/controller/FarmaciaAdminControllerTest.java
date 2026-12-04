@@ -271,4 +271,59 @@ class FarmaciaAdminControllerTest {
         mvc.perform(get("/api/v1/administrador/medicamentos")).andExpect(status().isForbidden());
         mvc.perform(get("/api/v1/administrador/reportes/resumen")).andExpect(status().isForbidden());
     }
+
+    @Test
+    @WithMockUser(roles = "ADMINISTRADOR")
+    void medicamentos_validacionesRangoActualizacionParcialYReportesSoloUnaFecha() throws Exception {
+        when(medRepo.findByCodigoIgnoreCase(any())).thenReturn(Optional.empty());
+        when(medRepo.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        // Presentación nula defaults a "Unidad" y precio negativo / stock > 1M -> 400
+        mvc.perform(post("/api/v1/administrador/medicamentos").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"codigo\":\"MED-020\",\"rxcui\":\" 123 \",\"nombre\":\"Ibu\",\"presentacion\":\"\",\"stock\":20,\"precio\":2.5,\"imagenUrl\":\" https://img.test/a.png \"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.presentacion").value("Unidad"));
+
+        mvc.perform(post("/api/v1/administrador/medicamentos").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"codigo\":\"" + "C".repeat(41) + "\",\"nombre\":\"X\",\"stock\":1}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(post("/api/v1/administrador/medicamentos").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"codigo\":\"C1\",\"rxcui\":\"" + "R".repeat(41) + "\",\"nombre\":\"X\",\"stock\":1}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(post("/api/v1/administrador/medicamentos").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"codigo\":\"C1\",\"nombre\":\"" + "N".repeat(181) + "\",\"stock\":1}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(post("/api/v1/administrador/medicamentos").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"codigo\":\"C1\",\"nombre\":\"X\",\"presentacion\":\"" + "P".repeat(121) + "\",\"stock\":1}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(post("/api/v1/administrador/medicamentos").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"codigo\":\"C1\",\"nombre\":\"X\",\"imagenUrl\":\"" + "U".repeat(501) + "\"}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(post("/api/v1/administrador/medicamentos").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"codigo\":\"C1\",\"nombre\":\"X\",\"stock\":-1}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(post("/api/v1/administrador/medicamentos").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"codigo\":\"C1\",\"nombre\":\"X\",\"precio\":-0.10}"))
+                .andExpect(status().isBadRequest());
+
+        // Actualizar con id inválido (0 -> 400) y campos completos
+        mvc.perform(put("/api/v1/administrador/medicamentos/0").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nombre\":\"N\"}"))
+                .andExpect(status().isBadRequest());
+
+        Medicamento existente = new Medicamento("MED-020", null, "Ibu", "Unidad", 20, BigDecimal.ONE, null);
+        ReflectionTestUtils.setField(existente, "id", 20L);
+        when(medRepo.findById(20L)).thenReturn(Optional.of(existente));
+        mvc.perform(put("/api/v1/administrador/medicamentos/20").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nombre\":\"Ibuprofeno\",\"presentacion\":\"Tableta\",\"rxcui\":\"5640\",\"imagenUrl\":\"https://img.test/b.png\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.nombre").value("Ibuprofeno"));
+
+        // Reporte solo con "desde" o solo con "hasta"
+        when(citaRepo.findForReportBetween(any(), any())).thenReturn(sampleCitas());
+        mvc.perform(get("/api/v1/administrador/reportes/resumen").param("desde", "2026-11-01"))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/v1/administrador/reportes/resumen").param("hasta", "2026-12-31"))
+                .andExpect(status().isOk());
+    }
 }

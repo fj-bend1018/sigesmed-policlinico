@@ -62,8 +62,8 @@ public class RxNormService {
 <span class="fc" id="L62">                    .retrieve()</span>
 <span class="fc" id="L63">                    .body(JsonNode.class);</span>
 <span class="pc bpc" id="L64" title="1 of 2 branches missed.">            JsonNode groups = root != null ? root.path(&quot;drugGroup&quot;).path(&quot;conceptGroup&quot;) : null;</span>
-<span class="pc bpc" id="L65" title="2 of 4 branches missed.">            if (groups == null || !groups.isArray()) {</span>
-<span class="nc" id="L66">                return List.of();</span>
+<span class="pc bpc" id="L65" title="1 of 4 branches missed.">            if (groups == null || !groups.isArray()) {</span>
+<span class="fc" id="L66">                return List.of();</span>
             }
 
 <span class="fc" id="L69">            Map&lt;String, List&lt;RxNormMatch&gt;&gt; byTty = new LinkedHashMap&lt;&gt;();</span>
@@ -81,7 +81,7 @@ public class RxNormService {
 <span class="fc bfc" id="L81" title="All 2 branches covered.">                    for (JsonNode p : props) {</span>
 <span class="fc" id="L82">                        String rxcui = p.path(&quot;rxcui&quot;).asText(&quot;&quot;).trim();</span>
 <span class="fc" id="L83">                        String rawName = p.path(&quot;name&quot;).asText(&quot;&quot;).trim();</span>
-<span class="pc bpc" id="L84" title="1 of 4 branches missed.">                        if (!rxcui.isBlank() &amp;&amp; isCleanSinglePresentation(rawName)) {</span>
+<span class="fc bfc" id="L84" title="All 4 branches covered.">                        if (!rxcui.isBlank() &amp;&amp; isCleanSinglePresentation(rawName)) {</span>
 <span class="fc" id="L85">                            byTty.get(tty).add(new RxNormMatch(rxcui, formatDisplayName(rawName), tty));</span>
                         }
 <span class="fc" id="L87">                    }</span>
@@ -94,8 +94,8 @@ public class RxNormService {
 <span class="fc" id="L94">                    String dedupKey = normalizeDedupKey(match.nombre());</span>
 <span class="pc bpc" id="L95" title="1 of 4 branches missed.">                    if (!dedupKey.isBlank() &amp;&amp; !deduplicated.containsKey(dedupKey)) {</span>
 <span class="fc" id="L96">                        deduplicated.put(dedupKey, match);</span>
-<span class="pc bpc" id="L97" title="1 of 2 branches missed.">                        if (deduplicated.size() &gt;= 8) {</span>
-<span class="nc" id="L98">                            return new ArrayList&lt;&gt;(deduplicated.values());</span>
+<span class="fc bfc" id="L97" title="All 2 branches covered.">                        if (deduplicated.size() &gt;= 8) {</span>
+<span class="fc" id="L98">                            return new ArrayList&lt;&gt;(deduplicated.values());</span>
                         }
                     }
 <span class="fc" id="L101">                }</span>
@@ -116,15 +116,15 @@ public class RxNormService {
 <span class="fc bfc" id="L116" title="All 2 branches covered.">        if (SPANISH_TO_INN.containsKey(normalized)) {</span>
 <span class="fc" id="L117">            return SPANISH_TO_INN.get(normalized);</span>
         }
-<span class="pc bpc" id="L119" title="1 of 2 branches missed.">        if (SPANISH_TO_INN.containsKey(firstWord)) {</span>
-<span class="nc" id="L120">            return normalized.replaceFirst(&quot;^&quot; + firstWord, SPANISH_TO_INN.get(firstWord));</span>
+<span class="fc bfc" id="L119" title="All 2 branches covered.">        if (SPANISH_TO_INN.containsKey(firstWord)) {</span>
+<span class="fc" id="L120">            return normalized.replaceFirst(&quot;^&quot; + firstWord, SPANISH_TO_INN.get(firstWord));</span>
         }
 <span class="fc" id="L122">        return raw;</span>
     }
 
     private boolean isCleanSinglePresentation(String rawName) {
-<span class="pc bpc" id="L126" title="2 of 4 branches missed.">        if (rawName.isBlank() || rawName.length() &gt; 85) {</span>
-<span class="nc" id="L127">            return false;</span>
+<span class="pc bpc" id="L126" title="1 of 4 branches missed.">        if (rawName.isBlank() || rawName.length() &gt; 85) {</span>
+<span class="fc" id="L127">            return false;</span>
         }
 <span class="pc bpc" id="L129" title="2 of 6 branches missed.">        if (rawName.startsWith(&quot;{&quot;) || rawName.contains(&quot;}&quot;) || rawName.contains(&quot; / &quot;)) {</span>
 <span class="fc" id="L130">            return false;</span>

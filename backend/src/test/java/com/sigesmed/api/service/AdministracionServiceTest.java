@@ -594,4 +594,59 @@ class AdministracionServiceTest {
         var resp = service.cambiarEstadoRecepcionista(5L, "INACTIVO");
         assertEquals("INACTIVO", resp.estado());
     }
+
+    @Test
+    void listarHorarios_filtrosValidacionesYActualizarConServicio() {
+        when(horarios.findAllByFechaBetweenOrderByFechaAscHoraAsc(any(), any())).thenReturn(List.of());
+        when(horarios.findByDoctor_IdAndFechaBetweenOrderByFechaAscHoraAsc(anyLong(), any(), any())).thenReturn(List.of());
+        when(horarios.findByServicioComplementario_IdAndFechaBetweenOrderByFechaAscHoraAsc(anyLong(), any(), any())).thenReturn(List.of());
+
+        assertEquals(0, service.listarHorarios(null, null, null, null).size());
+        assertEquals(0, service.listarHorarios(1L, null, LocalDate.of(2026, 11, 8), LocalDate.of(2026, 11, 15)).size());
+        assertEquals(0, service.listarHorarios(null, 5L, LocalDate.of(2026, 11, 8), LocalDate.of(2026, 11, 15)).size());
+        assertThrows(ApiException.class, () -> service.listarHorarios(1L, 2L, LocalDate.of(2026, 11, 8), LocalDate.of(2026, 11, 15)));
+        assertThrows(ApiException.class, () -> service.listarHorarios(null, null, LocalDate.of(2026, 11, 8), LocalDate.of(2026, 11, 1)));
+        assertThrows(ApiException.class, () -> service.listarHorarios(null, null, LocalDate.of(2026, 11, 8), LocalDate.of(2027, 12, 1)));
+
+        // Horarios recurrentes sin franjas futuras -> 400
+        Doctor doc = new Doctor("Dr. Demo", "CMP-1", Set.of());
+        ReflectionTestUtils.setField(doc, "id", 1L);
+        when(doctores.findByIdAndEstado(1L, "ACTIVO")).thenReturn(Optional.of(doc));
+        HorarioRecurrenteRequest pasado = new HorarioRecurrenteRequest(
+                1L, List.of(DayOfWeek.SUNDAY), LocalTime.of(8, 0), LocalTime.of(9, 0),
+                LocalDate.of(2026, 11, 8), LocalDate.of(2026, 11, 8), null);
+        assertThrows(ApiException.class, () -> service.crearHorariosRecurrentes(pasado));
+
+        // Actualizar horario ocupado -> 409; disponible cambiando a servicio -> 200
+        ServicioComplementario serv = new ServicioComplementario("Rayos X");
+        ReflectionTestUtils.setField(serv, "id", 5L);
+        Horario ocupado = new Horario(doc, LocalDate.of(2026, 11, 10), LocalTime.of(9, 0));
+        ReflectionTestUtils.setField(ocupado, "id", 30L);
+        ocupado.ocupar();
+        when(horarios.findByIdForUpdate(30L)).thenReturn(Optional.of(ocupado));
+        assertThrows(ApiException.class,
+                () -> service.actualizarHorario(30L, new HorarioAdminRequest(1L, null, LocalDate.of(2026, 11, 12), LocalTime.of(10, 0))));
+
+        Horario libre = new Horario(doc, LocalDate.of(2026, 11, 10), LocalTime.of(9, 0));
+        ReflectionTestUtils.setField(libre, "id", 31L);
+        when(horarios.findByIdForUpdate(31L)).thenReturn(Optional.of(libre));
+        when(citas.existsByHorario_Id(31L)).thenReturn(false);
+        when(servicios.findById(5L)).thenReturn(Optional.of(serv));
+        when(horarios.existsByServicioComplementario_IdAndFechaAndHoraAndIdNot(5L, LocalDate.of(2026, 11, 12), LocalTime.of(10, 0), 31L)).thenReturn(false);
+        when(horarios.saveAndFlush(libre)).thenReturn(libre);
+        assertEquals(5L, service.actualizarHorario(31L, new HorarioAdminRequest(null, 5L, LocalDate.of(2026, 11, 12), LocalTime.of(10, 0))).servicioId());
+    }
+
+    @Test
+    void crearRecepcionista_duplicadoDniYCorreo() {
+        RecepcionistaCrearRequest req = new RecepcionistaCrearRequest(
+                "Maria", "Lopez", null, "87654321", "maria@example.test", "Clave1234", null, null);
+        when(usuarios.existsByDni("87654321")).thenReturn(true);
+        assertThrows(ApiException.class, () -> service.crearRecepcionista(req));
+
+        when(usuarios.existsByDni("87654321")).thenReturn(false);
+        when(recepcionistas.existsByDni("87654321")).thenReturn(false);
+        when(usuarios.findByIdentifier("maria@example.test")).thenReturn(List.of(new Usuario("99", "h", RolUsuario.PACIENTE)));
+        assertThrows(ApiException.class, () -> service.crearRecepcionista(req));
+    }
 }

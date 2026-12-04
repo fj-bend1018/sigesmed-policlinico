@@ -242,6 +242,27 @@ class AuthServiceTest {
 
         ApiException exReset = assertThrows(ApiException.class, () -> service.restablecerClave("tok", "12345678"));
         assertEquals(HttpStatus.BAD_REQUEST, exReset.getStatus());
+
+        ApiException exNull = assertThrows(ApiException.class, () -> service.restablecerClave("tok", null));
+        assertEquals(HttpStatus.BAD_REQUEST, exNull.getStatus());
+    }
+
+    @Test
+    void solicitarRecuperacion_resuelveCorreoParaRecepcionistaDoctorYAdmin() {
+        Usuario recUser = new Usuario("22223333", "h", RolUsuario.RECEPCIONISTA);
+        Recepcionista rec = new Recepcionista(recUser, "Ana", "R", null, "22223333", "rec@sigesmed.pe");
+        ReflectionTestUtils.setField(recUser, "recepcionista", rec);
+        when(usuarios.findByIdentifier("rec@sigesmed.pe")).thenReturn(List.of(recUser));
+        service.solicitarRecuperacion("rec@sigesmed.pe");
+        verify(notifier).notify(eq("rec@sigesmed.pe"), any());
+
+        Usuario docUser = new Usuario("33334444", "h", RolUsuario.DOCTOR);
+        com.sigesmed.api.domain.entity.Doctor doc = new com.sigesmed.api.domain.entity.Doctor("Dr", "CMP1", java.util.Set.of());
+        doc.vincularUsuario(docUser, "doc@sigesmed.pe");
+        ReflectionTestUtils.setField(docUser, "doctor", doc);
+        when(usuarios.findByIdentifier("doc@sigesmed.pe")).thenReturn(List.of(docUser));
+        service.solicitarRecuperacion("doc@sigesmed.pe");
+        verify(notifier).notify(eq("doc@sigesmed.pe"), any());
     }
 
     private Usuario user(Long id, int attempts) {

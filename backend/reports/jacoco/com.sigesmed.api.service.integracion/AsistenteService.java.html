@@ -26,7 +26,7 @@ public class AsistenteService {
             @Value(&quot;${sigesmed.gemini.api-key:}&quot;) String geminiApiKey,
             EspecialidadRepository especialidadRepository,
 <span class="fc" id="L28">            ServicioComplementarioRepository servicioRepository) {</span>
-<span class="pc bpc" id="L29" title="1 of 2 branches missed.">        this.geminiApiKey = geminiApiKey == null ? &quot;&quot; : geminiApiKey.trim();</span>
+<span class="fc bfc" id="L29" title="All 2 branches covered.">        this.geminiApiKey = geminiApiKey == null ? &quot;&quot; : geminiApiKey.trim();</span>
 <span class="fc" id="L30">        this.especialidadRepository = especialidadRepository;</span>
 <span class="fc" id="L31">        this.servicioRepository = servicioRepository;</span>
 <span class="fc" id="L32">        SimpleClientHttpRequestFactory rf = new SimpleClientHttpRequestFactory();</span>
@@ -40,7 +40,7 @@ public class AsistenteService {
     }
 
     public AsistenteResponse consultar(String pregunta) {
-<span class="pc bpc" id="L43" title="1 of 2 branches missed.">        String q = pregunta == null ? &quot;&quot; : pregunta.trim();</span>
+<span class="fc bfc" id="L43" title="All 2 branches covered.">        String q = pregunta == null ? &quot;&quot; : pregunta.trim();</span>
 <span class="fc bfc" id="L44" title="All 2 branches covered.">        if (q.isEmpty()) {</span>
 <span class="fc" id="L45">            return new AsistenteResponse(&quot;Escribe tu consulta sobre horarios, especialidades o ubicación del policlínico.&quot;,</span>
 <span class="fc" id="L46">                    &quot;FAQ SIGESMED&quot;, isConfigurado());</span>
@@ -82,12 +82,12 @@ public class AsistenteService {
 <span class="pc bpc" id="L82" title="1 of 2 branches missed.">                    String text = root != null</span>
 <span class="fc" id="L83">                            ? root.path(&quot;candidates&quot;).path(0).path(&quot;content&quot;).path(&quot;parts&quot;).path(0).path(&quot;text&quot;).asText(&quot;&quot;)</span>
 <span class="pc" id="L84">                            : &quot;&quot;;</span>
-<span class="pc bpc" id="L85" title="1 of 2 branches missed.">                    if (!text.isBlank()) {</span>
+<span class="fc bfc" id="L85" title="All 2 branches covered.">                    if (!text.isBlank()) {</span>
 <span class="fc" id="L86">                        return new AsistenteResponse(text.trim(), &quot;Gemini Flash · SIGESMED&quot;, true);</span>
                     }
 <span class="fc" id="L88">                } catch (Exception ignored) {</span>
                     // Probar siguiente endpoint o caer limpiamente a FAQ local.
-<span class="nc" id="L90">                }</span>
+<span class="fc" id="L90">                }</span>
 <span class="fc" id="L91">            }</span>
         }
 <span class="fc" id="L93">        return new AsistenteResponse(faqLocal(q, especialidades, servicios), &quot;FAQ SIGESMED&quot;, false);</span>
@@ -95,15 +95,15 @@ public class AsistenteService {
 
     private String faqLocal(String q, String especialidades, String servicios) {
 <span class="fc" id="L97">        String lower = q.toLowerCase();</span>
-<span class="pc bpc" id="L98" title="1 of 4 branches missed.">        if (lower.contains(&quot;reprogram&quot;) || lower.contains(&quot;cancel&quot;)) {</span>
+<span class="fc bfc" id="L98" title="All 4 branches covered.">        if (lower.contains(&quot;reprogram&quot;) || lower.contains(&quot;cancel&quot;)) {</span>
 <span class="fc" id="L99">            return &quot;Puedes reprogramar o cancelar una cita reservada desde 'Mis citas' hasta 2 horas antes de la hora programada.&quot;;</span>
         }
-<span class="pc bpc" id="L101" title="1 of 6 branches missed.">        if (lower.contains(&quot;ubic&quot;) || lower.contains(&quot;direc&quot;) || lower.contains(&quot;llegar&quot;)) {</span>
+<span class="fc bfc" id="L101" title="All 6 branches covered.">        if (lower.contains(&quot;ubic&quot;) || lower.contains(&quot;direc&quot;) || lower.contains(&quot;llegar&quot;)) {</span>
 <span class="fc" id="L102">            return &quot;Estamos en la esquina de Av. Alfonso Ugarte con Av. La Esperanza, San Gregorio, Ate. Horario: Lun a Sáb de 8:00 a. m. a 8:00 p. m.&quot;;</span>
         }
-<span class="pc bpc" id="L104" title="2 of 6 branches missed.">        if (lower.contains(&quot;especial&quot;) || lower.contains(&quot;serv&quot;) || lower.contains(&quot;atend&quot;)) {</span>
-<span class="pc bpc" id="L105" title="1 of 2 branches missed.">            return &quot;Especialidades: &quot; + (especialidades.isBlank() ? &quot;Pediatría general, Medicina familiar&quot; : especialidades)</span>
-<span class="pc bpc" id="L106" title="1 of 2 branches missed.">                    + &quot;. Servicios complementarios: &quot; + (servicios.isBlank() ? &quot;Laboratorio clínico, Ecografías&quot; : servicios) + &quot;.&quot;;</span>
+<span class="pc bpc" id="L104" title="1 of 6 branches missed.">        if (lower.contains(&quot;especial&quot;) || lower.contains(&quot;serv&quot;) || lower.contains(&quot;atend&quot;)) {</span>
+<span class="fc bfc" id="L105" title="All 2 branches covered.">            return &quot;Especialidades: &quot; + (especialidades.isBlank() ? &quot;Pediatría general, Medicina familiar&quot; : especialidades)</span>
+<span class="fc bfc" id="L106" title="All 2 branches covered.">                    + &quot;. Servicios complementarios: &quot; + (servicios.isBlank() ? &quot;Laboratorio clínico, Ecografías&quot; : servicios) + &quot;.&quot;;</span>
         }
 <span class="pc bpc" id="L108" title="1 of 4 branches missed.">        if (lower.contains(&quot;pago&quot;) || lower.contains(&quot;mercado&quot;)) {</span>
 <span class="fc" id="L109">            return &quot;Puedes reservar en línea y pagar desde tu portal o en ventanilla el día de tu atención.&quot;;</span>

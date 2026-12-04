@@ -90,7 +90,7 @@ public class IntegracionesController {
 
     @GetMapping(&quot;/feriados/{anio}&quot;)
     public List&lt;FeriadosService.FeriadoPeru&gt; feriados(@PathVariable int anio) {
-<span class="pc bpc" id="L93" title="1 of 4 branches missed.">        if (anio &lt; 1900 || anio &gt; 2100) {</span>
+<span class="fc bfc" id="L93" title="All 4 branches covered.">        if (anio &lt; 1900 || anio &gt; 2100) {</span>
 <span class="fc" id="L94">            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;Año fuera de rango (1900-2100).&quot;);</span>
         }
 <span class="fc" id="L96">        return feriadosService.obtenerFeriados(anio);</span>
@@ -98,8 +98,8 @@ public class IntegracionesController {
 
     @GetMapping(&quot;/medicamentos/rxnorm&quot;)
     public List&lt;RxNormService.RxNormMatch&gt; buscarRxNorm(@RequestParam(defaultValue = &quot;&quot;) String q) {
-<span class="pc bpc" id="L101" title="1 of 2 branches missed.">        if (q.length() &gt; 120) {</span>
-<span class="nc" id="L102">            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;Búsqueda demasiado extensa.&quot;);</span>
+<span class="fc bfc" id="L101" title="All 2 branches covered.">        if (q.length() &gt; 120) {</span>
+<span class="fc" id="L102">            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;Búsqueda demasiado extensa.&quot;);</span>
         }
 <span class="fc" id="L104">        return rxNormService.buscar(q);</span>
     }
@@ -108,7 +108,7 @@ public class IntegracionesController {
 
     @PostMapping(&quot;/asistente/consultar&quot;)
     public AsistenteService.AsistenteResponse consultarAsistente(@RequestBody AsistenteRequest req) {
-<span class="pc bpc" id="L111" title="2 of 6 branches missed.">        if (req != null &amp;&amp; req.pregunta() != null &amp;&amp; req.pregunta().length() &gt; 2000) {</span>
+<span class="pc bpc" id="L111" title="1 of 6 branches missed.">        if (req != null &amp;&amp; req.pregunta() != null &amp;&amp; req.pregunta().length() &gt; 2000) {</span>
 <span class="fc" id="L112">            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;La consulta excede 2000 caracteres.&quot;);</span>
         }
 <span class="pc bpc" id="L114" title="1 of 2 branches missed.">        return asistenteService.consultar(req != null ? req.pregunta() : &quot;&quot;);</span>
@@ -140,7 +140,7 @@ public class IntegracionesController {
 <span class="fc" id="L140">            throw new ResponseStatusException(HttpStatus.FORBIDDEN, &quot;No puedes descargar esta receta.&quot;);</span>
         }
 <span class="fc bfc" id="L142" title="All 2 branches covered.">        if (&quot;DOCTOR&quot;.equals(user.getRole())</span>
-<span class="pc bpc" id="L143" title="2 of 4 branches missed.">                &amp;&amp; (receta.getDoctor() == null || receta.getDoctor().getUsuario() == null</span>
+<span class="pc bpc" id="L143" title="1 of 4 branches missed.">                &amp;&amp; (receta.getDoctor() == null || receta.getDoctor().getUsuario() == null</span>
 <span class="fc bfc" id="L144" title="All 2 branches covered.">                        || !receta.getDoctor().getUsuario().getId().equals(user.getId()))) {</span>
 <span class="fc" id="L145">            throw new ResponseStatusException(HttpStatus.FORBIDDEN, &quot;No puedes descargar recetas de otro médico.&quot;);</span>
         }
@@ -159,9 +159,9 @@ public class IntegracionesController {
 <span class="pc bpc" id="L159" title="1 of 6 branches missed.">        if (req == null || req.citaId() == null || req.citaId() &lt;= 0) {</span>
 <span class="fc" id="L160">            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;Debe indicar una cita válida.&quot;);</span>
         }
-<span class="pc bpc" id="L162" title="2 of 4 branches missed.">        if (req.monto() != null &amp;&amp; (req.monto().compareTo(BigDecimal.ZERO) &lt;= 0</span>
-<span class="pc bpc" id="L163" title="1 of 2 branches missed.">                || req.monto().compareTo(new BigDecimal(&quot;99999.99&quot;)) &gt; 0)) {</span>
-<span class="nc" id="L164">            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;Monto fuera de rango.&quot;);</span>
+<span class="pc bpc" id="L162" title="1 of 4 branches missed.">        if (req.monto() != null &amp;&amp; (req.monto().compareTo(BigDecimal.ZERO) &lt;= 0</span>
+<span class="fc bfc" id="L163" title="All 2 branches covered.">                || req.monto().compareTo(new BigDecimal(&quot;99999.99&quot;)) &gt; 0)) {</span>
+<span class="fc" id="L164">            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;Monto fuera de rango.&quot;);</span>
         }
 <span class="fc" id="L166">        return mercadoPagoService.crearPreferenciaParaUsuario(req.citaId(), req.monto(), user.getId());</span>
     }
@@ -189,7 +189,7 @@ public class IntegracionesController {
 <span class="fc bfc" id="L189" title="All 2 branches covered.">        if (!mercadoPagoService.validarFirmaWebhook(xSignature, xRequestId, dataId)) {</span>
 <span class="fc" id="L190">            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of(&quot;ok&quot;, false, &quot;error&quot;, &quot;Firma inválida&quot;));</span>
         }
-<span class="pc bpc" id="L192" title="2 of 4 branches missed.">        if (dataId != null &amp;&amp; !dataId.isBlank()) {</span>
+<span class="pc bpc" id="L192" title="1 of 4 branches missed.">        if (dataId != null &amp;&amp; !dataId.isBlank()) {</span>
 <span class="fc" id="L193">            mercadoPagoService.verificarYRegistrarPago(dataId);</span>
         }
 <span class="fc" id="L195">        return ResponseEntity.ok(Map.of(&quot;ok&quot;, true));</span>

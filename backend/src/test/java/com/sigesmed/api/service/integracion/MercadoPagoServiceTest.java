@@ -22,6 +22,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import javax.crypto.Mac;
@@ -296,5 +297,118 @@ class MercadoPagoServiceTest {
         assertEquals(EstadoCita.RESERVADA, c.getEstado());
         verify(pagoRepo, never()).save(any());
         server.verify();
+    }
+
+    @Test
+    void crearPreferencia_estadosConflictivosCacheYServicioComplementario() {
+        MercadoPagoService service = buildService("TOKEN_MOCK", "", "http://localhost:4200");
+        MockRestServiceServer server = attachMockServer(service);
+
+        // Cita ya confirmada -> 409
+        Cita confirmada = buildCita(31L, 50L);
+        confirmada.setEstado(EstadoCita.CONFIRMADA);
+        when(citaRepo.findById(31L)).thenReturn(Optional.of(confirmada));
+        ResponseStatusException c409 = assertThrows(ResponseStatusException.class,
+                () -> service.crearPreferencia(31L, new BigDecimal("40.00")));
+        assertEquals(HttpStatus.CONFLICT, c409.getStatusCode());
+
+        // Cita inexistente en método directo -> IllegalArgumentException
+        when(citaRepo.findById(998L)).thenReturn(Optional.empty());
+        assertThrows(IllegalArgumentException.class, () -> service.crearPreferencia(998L, BigDecimal.TEN));
+
+        // Cita con transacción previa APROBADO -> 409
+        Cita conAprobada = buildCita(32L, 50L);
+        when(citaRepo.findById(32L)).thenReturn(Optional.of(conAprobada));
+        when(txRepo.findByCita_IdOrderByCreadoEnDesc(32L)).thenReturn(List.of(
+                new PagoTransaccion(conAprobada, "MERCADOPAGO_SANDBOX", "P1", "PREF-OK", "APROBADO", BigDecimal.TEN, "ok")));
+        assertThrows(ResponseStatusException.class,
+                () -> service.crearPreferenciaParaUsuario(32L, BigDecimal.ZERO, 50L));
+
+        // Pendiente con preferenceId ya guardado (sin cache en memoria) -> reutiliza sin HTTP
+        Cita conPendiente = buildCita(33L, 50L);
+        when(citaRepo.findById(33L)).thenReturn(Optional.of(conPendiente));
+        when(txRepo.findByCita_IdOrderByCreadoEnDesc(33L)).thenReturn(List.of(
+                new PagoTransaccion(conPendiente, "MERCADOPAGO_SANDBOX", null, "PREF-EXISTE", "PENDIENTE", BigDecimal.TEN, "pend")));
+        MercadoPagoService.PreferenciaResult reused = service.crearPreferenciaParaUsuario(33L, BigDecimal.TEN, 50L);
+        assertEquals("PREF-EXISTE", reused.preferenceId());
+
+        // Servicio complementario + creación seguida de segunda llamada usando caché en memoria
+        Usuario pu = new Usuario("70000009", "h", RolUsuario.PACIENTE);
+        ReflectionTestUtils.setField(pu, "id", 55L);
+        Paciente p = new Paciente(pu, "Luis", "Paz", null, "70000009", LocalDate.of(1990, 1, 1), "l@test.pe");
+        com.sigesmed.api.domain.entity.ServicioComplementario srv = new com.sigesmed.api.domain.entity.ServicioComplementario("Laboratorio");
+        Horario hs = new Horario(srv, LocalDate.of(2026, 12, 20), LocalTime.of(11, 0));
+        Cita cSrv = new Cita(p, hs, srv, EstadoCita.RESERVADA, OffsetDateTime.now());
+        ReflectionTestUtils.setField(cSrv, "id", 34L);
+        when(citaRepo.findById(34L)).thenReturn(Optional.of(cSrv));
+        when(txRepo.findByCita_IdOrderByCreadoEnDesc(34L)).thenReturn(List.of());
+        server.expect(requestTo("https://api.mercadopago.com/checkout/preferences"))
+                .andRespond(withSuccess("{\"id\":\"PREF-SRV\",\"init_point\":\"https://mp/i\",\"sandbox_init_point\":\"https://mp/s\"}", MediaType.APPLICATION_JSON));
+        MercadoPagoService.PreferenciaResult first = service.crearPreferencia(34L, null);
+        assertEquals("PREF-SRV", first.preferenceId());
+        when(txRepo.findByCita_IdOrderByCreadoEnDesc(34L)).thenReturn(List.of(
+                new PagoTransaccion(cSrv, "MERCADOPAGO_SANDBOX", null, "PREF-SRV", "PENDIENTE", new BigDecimal("40.00"), "ok")));
+        MercadoPagoService.PreferenciaResult fromCache = service.crearPreferencia(34L, BigDecimal.TEN);
+        assertEquals("https://mp/s", fromCache.sandboxInitPoint());
+        server.verify();
+    }
+
+    @Test
+    void verificarYRegistrarPagoParaUsuario_casosBordeValidacionYNotFound() {
+        MercadoPagoService service = buildService("TOKEN_MOCK", "sec", "http://localhost:4200");
+        MockRestServiceServer server = attachMockServer(service);
+
+        assertThrows(ResponseStatusException.class,
+                () -> service.verificarYRegistrarPagoParaUsuario(" ", 1L, "PACIENTE"));
+        assertThrows(ResponseStatusException.class,
+                () -> service.verificarYRegistrarPagoParaUsuario("x".repeat(121), 1L, "PACIENTE"));
+
+        // Cancelled y sin cita para sistema vs paciente 404
+        when(txRepo.findByExternalId("PAY-CANCEL")).thenReturn(Optional.empty());
+        when(txRepo.findByExternalId("PAY-NOCITA")).thenReturn(Optional.empty());
+        when(citaRepo.findById(404L)).thenReturn(Optional.empty());
+        when(txRepo.findByExternalId("PAY-SYS-NONE")).thenReturn(Optional.empty());
+
+        server.expect(requestTo("https://api.mercadopago.com/v1/payments/PAY-CANCEL"))
+                .andRespond(withSuccess("{\"status\":\"cancelled\",\"external_reference\":\"invalid\",\"transaction_amount\":10.00}", MediaType.APPLICATION_JSON));
+        server.expect(requestTo("https://api.mercadopago.com/v1/payments/PAY-NOCITA"))
+                .andRespond(withSuccess("{\"status\":\"in_process\",\"external_reference\":\"404\",\"transaction_amount\":10.00}", MediaType.APPLICATION_JSON));
+        server.expect(requestTo("https://api.mercadopago.com/v1/payments/PAY-SYS-NONE"))
+                .andRespond(withSuccess("{\"status\":\"in_process\",\"external_reference\":\"404\",\"transaction_amount\":10.00}", MediaType.APPLICATION_JSON));
+
+        assertThrows(ResponseStatusException.class,
+                () -> service.verificarYRegistrarPagoParaUsuario("PAY-CANCEL", 1L, "PACIENTE"));
+        assertThrows(ResponseStatusException.class,
+                () -> service.verificarYRegistrarPagoParaUsuario("PAY-NOCITA", 1L, "PACIENTE"));
+        MercadoPagoService.VerificacionResult sysRes = service.verificarYRegistrarPago("PAY-SYS-NONE");
+        assertEquals("PENDIENTE", sysRes.estado());
+        server.verify();
+
+        // Constructor null, sin especialidad/servicio, pendiente sin prefId, firma sin xRequestId/dataId/v1
+        MercadoPagoService nullCtor = new MercadoPagoService(null, null, false, null, citaRepo, pagoRepo, txRepo);
+        assertFalse(nullCtor.isConfigurado());
+
+        Cita sinEspNiSrv = buildCita(35L, 50L);
+        ReflectionTestUtils.setField(sinEspNiSrv, "especialidad", null);
+        when(citaRepo.findById(35L)).thenReturn(Optional.of(sinEspNiSrv));
+        when(txRepo.findByCita_IdOrderByCreadoEnDesc(35L)).thenReturn(List.of(
+                new PagoTransaccion(sinEspNiSrv, "MERCADOPAGO_SANDBOX", null, " ", "PENDIENTE", BigDecimal.TEN, "p")));
+        // sin token pero con pendiente existente -> no vuelve a guardar
+        assertFalse(nullCtor.crearPreferencia(35L, BigDecimal.TEN).configurado());
+
+        // Con token y pendiente con preferenceId vacío -> crea nueva preferencia
+        when(citaRepo.findById(36L)).thenReturn(Optional.of(sinEspNiSrv));
+        ReflectionTestUtils.setField(sinEspNiSrv, "id", 36L);
+        when(txRepo.findByCita_IdOrderByCreadoEnDesc(36L)).thenReturn(List.of(
+                new PagoTransaccion(sinEspNiSrv, "MERCADOPAGO_SANDBOX", null, null, "PENDIENTE", BigDecimal.TEN, "p")));
+        MockRestServiceServer s3 = attachMockServer(service);
+        s3.expect(requestTo("https://api.mercadopago.com/checkout/preferences"))
+                .andRespond(withSuccess("{\"id\":\"\",\"init_point\":\"\",\"sandbox_init_point\":\"\"}", MediaType.APPLICATION_JSON));
+        assertTrue(service.crearPreferencia(36L, BigDecimal.TEN).configurado());
+        s3.verify();
+
+        assertFalse(service.validarFirmaWebhook("ts=1,v1=a", null, "123"));
+        assertFalse(service.validarFirmaWebhook("ts=1,v1=a", "req", null));
+        assertFalse(service.validarFirmaWebhook("sinigual,ts=1,v1= ", "req", "123"));
     }
 }

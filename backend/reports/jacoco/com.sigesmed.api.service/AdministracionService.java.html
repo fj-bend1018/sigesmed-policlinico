@@ -138,19 +138,19 @@ public class AdministracionService {
 
     @Transactional(readOnly = true)
     public List&lt;HorarioAdminResponse&gt; listarHorarios(Long doctorId, Long servicioId, LocalDate desde, LocalDate hasta) {
-<span class="pc bpc" id="L141" title="1 of 2 branches missed.">        LocalDate start = desde == null ? LocalDate.now(clock) : desde;</span>
-<span class="pc bpc" id="L142" title="1 of 2 branches missed.">        LocalDate end = hasta == null ? start.plusDays(30) : hasta;</span>
-<span class="pc bpc" id="L143" title="1 of 4 branches missed.">        if (end.isBefore(start) || end.isAfter(start.plusDays(366))) {</span>
+<span class="fc bfc" id="L141" title="All 2 branches covered.">        LocalDate start = desde == null ? LocalDate.now(clock) : desde;</span>
+<span class="fc bfc" id="L142" title="All 2 branches covered.">        LocalDate end = hasta == null ? start.plusDays(30) : hasta;</span>
+<span class="fc bfc" id="L143" title="All 4 branches covered.">        if (end.isBefore(start) || end.isAfter(start.plusDays(366))) {</span>
 <span class="fc" id="L144">            throw new ApiException(HttpStatus.BAD_REQUEST, &quot;El rango de fechas no es válido (máximo 366 días)&quot;);</span>
         }
-<span class="pc bpc" id="L146" title="1 of 4 branches missed.">        if (doctorId != null &amp;&amp; servicioId != null) {</span>
+<span class="fc bfc" id="L146" title="All 4 branches covered.">        if (doctorId != null &amp;&amp; servicioId != null) {</span>
 <span class="fc" id="L147">            throw new ApiException(HttpStatus.BAD_REQUEST, &quot;Filtra los horarios por un solo recurso&quot;);</span>
         }
-<span class="pc bpc" id="L149" title="1 of 2 branches missed.">        List&lt;Horario&gt; items = doctorId != null</span>
+<span class="fc bfc" id="L149" title="All 2 branches covered.">        List&lt;Horario&gt; items = doctorId != null</span>
 <span class="fc" id="L150">                ? horarioRepository.findByDoctor_IdAndFechaBetweenOrderByFechaAscHoraAsc(doctorId, start, end)</span>
-<span class="nc bnc" id="L151" title="All 2 branches missed.">                : servicioId != null</span>
-<span class="nc" id="L152">                    ? horarioRepository.findByServicioComplementario_IdAndFechaBetweenOrderByFechaAscHoraAsc(servicioId, start, end)</span>
-<span class="pc" id="L153">                    : horarioRepository.findAllByFechaBetweenOrderByFechaAscHoraAsc(start, end);</span>
+<span class="fc bfc" id="L151" title="All 2 branches covered.">                : servicioId != null</span>
+<span class="fc" id="L152">                    ? horarioRepository.findByServicioComplementario_IdAndFechaBetweenOrderByFechaAscHoraAsc(servicioId, start, end)</span>
+<span class="fc" id="L153">                    : horarioRepository.findAllByFechaBetweenOrderByFechaAscHoraAsc(start, end);</span>
 <span class="fc" id="L154">        return items.stream().map(this::horarioResponse).toList();</span>
     }
 
@@ -183,7 +183,7 @@ public class AdministracionService {
         }
 <span class="fc" id="L184">        Doctor doctor = doctorActivo(request.doctorId());</span>
 <span class="fc" id="L185">        Set&lt;DayOfWeek&gt; dias = Set.copyOf(request.diasSemana());</span>
-<span class="pc bpc" id="L186" title="1 of 2 branches missed.">        Set&lt;LocalDate&gt; descansos = request.diasDescanso() == null ? Set.of() : Set.copyOf(request.diasDescanso());</span>
+<span class="fc bfc" id="L186" title="All 2 branches covered.">        Set&lt;LocalDate&gt; descansos = request.diasDescanso() == null ? Set.of() : Set.copyOf(request.diasDescanso());</span>
 <span class="fc" id="L187">        LocalDate today = LocalDate.now(clock.withZone(LIMA));</span>
 <span class="fc" id="L188">        LocalTime now = LocalTime.now(clock.withZone(LIMA));</span>
 
@@ -193,8 +193,8 @@ public class AdministracionService {
 <span class="fc" id="L193">                continue;</span>
             }
 <span class="fc bfc" id="L195" title="All 2 branches covered.">            for (LocalTime hora = request.horaInicio(); hora.isBefore(request.horaFin()); hora = hora.plusHours(1)) {</span>
-<span class="pc bpc" id="L196" title="3 of 4 branches missed.">                if (fecha.equals(today) &amp;&amp; !hora.isAfter(now)) {</span>
-<span class="nc" id="L197">                    continue;</span>
+<span class="pc bpc" id="L196" title="1 of 4 branches missed.">                if (fecha.equals(today) &amp;&amp; !hora.isAfter(now)) {</span>
+<span class="fc" id="L197">                    continue;</span>
                 }
 <span class="fc bfc" id="L199" title="All 2 branches covered.">                if (horarioRepository.existsByDoctor_IdAndFechaAndHora(doctor.getId(), fecha, hora)) {</span>
 <span class="fc" id="L200">                    throw new ApiException(HttpStatus.CONFLICT, &quot;Ya existe un horario para ese recurso y momento&quot;);</span>
@@ -202,8 +202,8 @@ public class AdministracionService {
 <span class="fc" id="L202">                porGuardar.add(new Horario(doctor, fecha, hora));</span>
             }
         }
-<span class="pc bpc" id="L205" title="1 of 2 branches missed.">        if (porGuardar.isEmpty()) {</span>
-<span class="nc" id="L206">            throw new ApiException(HttpStatus.BAD_REQUEST, &quot;No hay franjas futuras válidas en el rango seleccionado&quot;);</span>
+<span class="fc bfc" id="L205" title="All 2 branches covered.">        if (porGuardar.isEmpty()) {</span>
+<span class="fc" id="L206">            throw new ApiException(HttpStatus.BAD_REQUEST, &quot;No hay franjas futuras válidas en el rango seleccionado&quot;);</span>
         }
         try {
 <span class="fc" id="L209">            List&lt;Horario&gt; guardados = horarioRepository.saveAllAndFlush(porGuardar);</span>
@@ -216,20 +216,20 @@ public class AdministracionService {
 
     @Transactional
     public HorarioAdminResponse actualizarHorario(Long id, HorarioAdminRequest request) {
-<span class="nc" id="L219">        validarRecurso(request);</span>
-<span class="nc" id="L220">        validarFechaHora(request.fecha(), request.hora());</span>
-<span class="nc" id="L221">        Horario horario = horarioRepository.findByIdForUpdate(id)</span>
-<span class="nc" id="L222">                .orElseThrow(() -&gt; new ApiException(HttpStatus.NOT_FOUND, &quot;Horario no encontrado&quot;));</span>
-<span class="nc bnc" id="L223" title="All 4 branches missed.">        if (!horario.isDisponible() || citaRepository.existsByHorario_Id(id)) {</span>
-<span class="nc" id="L224">            throw new ApiException(HttpStatus.CONFLICT, &quot;No se puede modificar un horario reservado o con historial&quot;);</span>
+<span class="fc" id="L219">        validarRecurso(request);</span>
+<span class="fc" id="L220">        validarFechaHora(request.fecha(), request.hora());</span>
+<span class="fc" id="L221">        Horario horario = horarioRepository.findByIdForUpdate(id)</span>
+<span class="pc" id="L222">                .orElseThrow(() -&gt; new ApiException(HttpStatus.NOT_FOUND, &quot;Horario no encontrado&quot;));</span>
+<span class="pc bpc" id="L223" title="1 of 4 branches missed.">        if (!horario.isDisponible() || citaRepository.existsByHorario_Id(id)) {</span>
+<span class="fc" id="L224">            throw new ApiException(HttpStatus.CONFLICT, &quot;No se puede modificar un horario reservado o con historial&quot;);</span>
         }
-<span class="nc" id="L226">        validarHorarioNoDuplicado(request, id);</span>
-<span class="nc bnc" id="L227" title="All 2 branches missed.">        Doctor doctor = request.doctorId() == null ? null : doctorActivo(request.doctorId());</span>
-<span class="nc" id="L228">        ServicioComplementario servicio = servicioComplementario(request.servicioId());</span>
-<span class="nc bnc" id="L229" title="All 2 branches missed.">        if (doctor != null) horario.actualizar(doctor, request.fecha(), request.hora());</span>
-<span class="nc" id="L230">        else horario.actualizar(servicio, request.fecha(), request.hora());</span>
+<span class="fc" id="L226">        validarHorarioNoDuplicado(request, id);</span>
+<span class="pc bpc" id="L227" title="1 of 2 branches missed.">        Doctor doctor = request.doctorId() == null ? null : doctorActivo(request.doctorId());</span>
+<span class="fc" id="L228">        ServicioComplementario servicio = servicioComplementario(request.servicioId());</span>
+<span class="pc bpc" id="L229" title="1 of 2 branches missed.">        if (doctor != null) horario.actualizar(doctor, request.fecha(), request.hora());</span>
+<span class="fc" id="L230">        else horario.actualizar(servicio, request.fecha(), request.hora());</span>
         try {
-<span class="nc" id="L232">            return horarioResponse(horarioRepository.saveAndFlush(horario));</span>
+<span class="fc" id="L232">            return horarioResponse(horarioRepository.saveAndFlush(horario));</span>
 <span class="nc" id="L233">        } catch (DataIntegrityViolationException exception) {</span>
 <span class="nc" id="L234">            throw new ApiException(HttpStatus.CONFLICT, &quot;Ya existe un horario para ese recurso y momento&quot;);</span>
         }
@@ -363,9 +363,9 @@ public class AdministracionService {
 <span class="pc" id="L363">                    : horarioRepository.existsByDoctor_IdAndFechaAndHoraAndIdNot(doctor.getId(), request.fecha(), request.hora(), exceptoId);</span>
 <span class="fc" id="L364">        } else {</span>
 <span class="fc" id="L365">            ServicioComplementario servicio = servicioComplementario(request.servicioId());</span>
-<span class="pc bpc" id="L366" title="1 of 2 branches missed.">            duplicate = exceptoId == null</span>
+<span class="fc bfc" id="L366" title="All 2 branches covered.">            duplicate = exceptoId == null</span>
 <span class="fc" id="L367">                    ? horarioRepository.existsByServicioComplementario_IdAndFechaAndHora(servicio.getId(), request.fecha(), request.hora())</span>
-<span class="pc" id="L368">                    : horarioRepository.existsByServicioComplementario_IdAndFechaAndHoraAndIdNot(servicio.getId(), request.fecha(), request.hora(), exceptoId);</span>
+<span class="fc" id="L368">                    : horarioRepository.existsByServicioComplementario_IdAndFechaAndHoraAndIdNot(servicio.getId(), request.fecha(), request.hora(), exceptoId);</span>
         }
 <span class="fc bfc" id="L370" title="All 2 branches covered.">        if (duplicate) throw new ApiException(HttpStatus.CONFLICT, &quot;Ya existe un horario para ese recurso y momento&quot;);</span>
 <span class="fc" id="L371">    }</span>

@@ -90,4 +90,25 @@ class RxNormServiceTest {
         assertTrue(service.buscar("inexistente").isEmpty());
         server.verify();
     }
+
+    @Test
+    void buscar_mapeaPrimeraPalabraLimitaA8YDescartaGruposVaciosOLargos() {
+        RxNormService service = new RxNormService();
+        MockRestServiceServer server = attachMockServer(service);
+
+        StringBuilder concepts = new StringBuilder();
+        for (int i = 1; i <= 10; i++) {
+            concepts.append("{\"rxcui\":\"").append(100 + i).append("\",\"name\":\"ibuprofen ").append(i).append("0 MG Tablet\"}");
+            if (i < 10) concepts.append(",");
+        }
+        server.expect(requestTo("https://rxnav.nlm.nih.gov/REST/drugs.json?name=ibuprofen%20400"))
+                .andRespond(withSuccess("{\"drugGroup\":{\"conceptGroup\":[{\"tty\":\"SCD\",\"conceptProperties\":[" + concepts + ",{\"rxcui\":\"\",\"name\":\"short\"},{\"rxcui\":\"999\",\"name\":\"" + "x".repeat(86) + "\"}]}]}}", MediaType.APPLICATION_JSON));
+        server.expect(requestTo("https://rxnav.nlm.nih.gov/REST/drugs.json?name=sinresultado"))
+                .andRespond(withSuccess("{\"drugGroup\":{}}", MediaType.APPLICATION_JSON));
+
+        List<RxNormService.RxNormMatch> res = service.buscar("ibuprofeno 400");
+        assertEquals(8, res.size());
+        assertTrue(service.buscar("sinresultado").isEmpty());
+        server.verify();
+    }
 }
