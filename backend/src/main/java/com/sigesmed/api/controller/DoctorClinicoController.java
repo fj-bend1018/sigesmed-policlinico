@@ -117,8 +117,15 @@ public class DoctorClinicoController {
             validarLongitud("indicaciones", it.indicaciones(), 300);
         }
         Cita c = obtenerCitaPropia(in.citaId(), doc);
-        Receta r = new Receta(c, doc, c.getPaciente(), in.diagnostico(), in.indicacionesGenerales(),
-                (in.estado() == null || in.estado().isBlank()) ? "EMITIDA" : in.estado().trim());
+        String estadoFinal = (in.estado() == null || in.estado().isBlank()) ? "EMITIDA" : in.estado().trim();
+        String firmaNueva = construirFirmaInput(estadoFinal, in.diagnostico(), in.indicacionesGenerales(), in.items());
+        boolean duplicada = recetaRepo.findByCita_IdOrderByCreadoEnDesc(c.getId()).stream()
+                .anyMatch(ex -> construirFirmaEntidad(ex).equals(firmaNueva));
+        if (duplicada) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Ya existe una receta idéntica registrada para esta cita.");
+        }
+        Receta r = new Receta(c, doc, c.getPaciente(), in.diagnostico(), in.indicacionesGenerales(), estadoFinal);
         for (ItemInput it : in.items()) {
             Medicamento m = it.medicamentoId() != null ? medRepo.findById(it.medicamentoId()).orElse(null) : null;
             r.addItem(new RecetaItem(m, it.nombreMedicamento().trim(), it.rxcui(),
@@ -154,5 +161,29 @@ public class DoctorClinicoController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "El campo '" + campo + "' excede el máximo de " + max + " caracteres.");
         }
+    }
+
+    private String norm(String value) {
+        return value == null ? "" : value.trim().toLowerCase();
+    }
+
+    private String construirFirmaInput(String estado, String diagnostico, String indicaciones, List<ItemInput> items) {
+        String itemsKey = items.stream()
+                .map(it -> norm(it.nombreMedicamento()) + "|" + norm(it.dosis()) + "|"
+                        + norm(it.frecuencia()) + "|" + norm(it.duracion()) + "|" + norm(it.indicaciones()))
+                .sorted()
+                .reduce((a, b) -> a + ";" + b)
+                .orElse("");
+        return norm(estado) + "::" + norm(diagnostico) + "::" + norm(indicaciones) + "::" + itemsKey;
+    }
+
+    private String construirFirmaEntidad(Receta r) {
+        String itemsKey = r.getItems().stream()
+                .map(it -> norm(it.getNombreMedicamento()) + "|" + norm(it.getDosis()) + "|"
+                        + norm(it.getFrecuencia()) + "|" + norm(it.getDuracion()) + "|" + norm(it.getIndicaciones()))
+                .sorted()
+                .reduce((a, b) -> a + ";" + b)
+                .orElse("");
+        return norm(r.getEstado()) + "::" + norm(r.getDiagnostico()) + "::" + norm(r.getIndicacionesGenerales()) + "::" + itemsKey;
     }
 }

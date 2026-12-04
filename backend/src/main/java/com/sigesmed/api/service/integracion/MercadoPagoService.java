@@ -6,6 +6,7 @@ import java.security.MessageDigest;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 
@@ -13,6 +14,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.sigesmed.api.domain.entity.Cita;
 import com.sigesmed.api.domain.entity.Pago;
 import com.sigesmed.api.domain.entity.PagoTransaccion;
+import com.sigesmed.api.domain.enums.EstadoCita;
 import com.sigesmed.api.domain.enums.EstadoPago;
 import com.sigesmed.api.repository.CitaRepository;
 import com.sigesmed.api.repository.PagoRepository;
@@ -40,6 +42,7 @@ public class MercadoPagoService {
     private final PagoRepository pagoRepository;
     private final PagoTransaccionRepository transaccionRepository;
     private final RestClient restClient;
+    private final Map<Long, PreferenciaResult> preferenciaCache = new ConcurrentHashMap<>();
 
     public MercadoPagoService(
             String accessToken,
@@ -79,7 +82,8 @@ public class MercadoPagoService {
 
     @Transactional
     public PreferenciaResult crearPreferenciaParaUsuario(Long citaId, BigDecimal monto, Long usuarioId) {
-        Cita cita = citaRepository.findById(citaId)
+        Cita cita = citaRepository.findByIdForUpdate(citaId)
+                .or(() -> citaRepository.findById(citaId))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cita no encontrada."));
         if (usuarioId == null || !cita.getPaciente().getUsuario().getId().equals(usuarioId)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Solo el titular puede iniciar el pago.");
@@ -89,12 +93,24 @@ public class MercadoPagoService {
 
     @Transactional
     public PreferenciaResult crearPreferencia(Long citaId, BigDecimal monto) {
-        Cita cita = citaRepository.findById(citaId)
+        Cita cita = citaRepository.findByIdForUpdate(citaId)
+                .or(() -> citaRepository.findById(citaId))
                 .orElseThrow(() -> new IllegalArgumentException("Cita no encontrada."));
         return crearPreferenciaConCita(cita, monto);
     }
 
     private PreferenciaResult crearPreferenciaConCita(Cita cita, BigDecimal monto) {
+        if (cita.getPago() != null || cita.getEstado() == EstadoCita.CONFIRMADA) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "La cita ya cuenta con un pago confirmado.");
+        }
+        List<PagoTransaccion> previas = transaccionRepository.findByCita_IdOrderByCreadoEnDesc(cita.getId());
+        if (previas.stream().anyMatch(tx -> "APROBADO".equalsIgnoreCase(tx.getEstado()))) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "La cita ya registra una transacción aprobada.");
+        }
+        var pendientePrev = previas.stream()
+                .filter(tx -> "PENDIENTE".equalsIgnoreCase(tx.getEstado()))
+                .findFirst();
+
         BigDecimal importe = monto != null && monto.compareTo(BigDecimal.ZERO) > 0
                 ? monto : new BigDecimal("40.00");
         String titulo = cita.getServicioComplementario() != null
@@ -102,10 +118,23 @@ public class MercadoPagoService {
                 : (cita.getEspecialidad() != null ? "Consulta " + cita.getEspecialidad().getNombre() : "Cita médica SIGESMED");
 
         if (!isConfigurado()) {
-            transaccionRepository.save(new PagoTransaccion(cita, "MERCADOPAGO_SANDBOX", null, null,
-                    "PENDIENTE", importe, "Mercado Pago Sandbox pendiente de SIGESMED_MP_ACCESS_TOKEN en .env"));
+            if (pendientePrev.isEmpty()) {
+                transaccionRepository.save(new PagoTransaccion(cita, "MERCADOPAGO_SANDBOX", null, null,
+                        "PENDIENTE", importe, "Mercado Pago Sandbox pendiente de SIGESMED_MP_ACCESS_TOKEN en .env"));
+            }
             return new PreferenciaResult(false, "", "", "",
                     "Mercado Pago no configurado (define SIGESMED_MP_ACCESS_TOKEN en .env para generar checkout real).");
+        }
+
+        if (pendientePrev.isPresent()
+                && pendientePrev.get().getPreferenceId() != null
+                && !pendientePrev.get().getPreferenceId().isBlank()) {
+            String existingPrefId = pendientePrev.get().getPreferenceId();
+            PreferenciaResult cached = preferenciaCache.get(cita.getId());
+            if (cached != null && existingPrefId.equals(cached.preferenceId())) {
+                return cached;
+            }
+            return new PreferenciaResult(true, existingPrefId, "", "", "Preferencia pendiente ya registrada.");
         }
 
         Map<String, Object> body = new LinkedHashMap<>();
@@ -137,7 +166,14 @@ public class MercadoPagoService {
             String sandboxPoint = res != null ? res.path("sandbox_init_point").asText("") : "";
             transaccionRepository.save(new PagoTransaccion(cita, "MERCADOPAGO_SANDBOX", null, prefId,
                     "PENDIENTE", importe, "Preferencia creada en Mercado Pago Sandbox"));
-            return new PreferenciaResult(true, prefId, initPoint, sandboxPoint, "Preferencia creada.");
+            PreferenciaResult result = new PreferenciaResult(true, prefId, initPoint, sandboxPoint, "Preferencia creada.");
+            if (!prefId.isBlank()) {
+                if (preferenciaCache.size() > 1000) {
+                    preferenciaCache.clear();
+                }
+                preferenciaCache.put(cita.getId(), result);
+            }
+            return result;
         } catch (Exception ex) {
             transaccionRepository.save(new PagoTransaccion(cita, "MERCADOPAGO_SANDBOX", null, null,
                     "PENDIENTE", importe, "Mercado Pago no respondió al generar preferencia; puedes usar simulación local."));

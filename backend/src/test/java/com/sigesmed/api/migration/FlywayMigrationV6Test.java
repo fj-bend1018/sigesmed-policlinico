@@ -123,4 +123,97 @@ class FlywayMigrationV6Test {
             } catch (Exception ignored) { }
         }
     }
+
+    @Test
+    void flywayAplicaV6SobreBaseConDatosPreviosV1aV5_preservaDatosYAgregaModulos() throws Exception {
+        Map<String, String> envFile = readEnvFallback();
+        String url = resolveSetting("SIGESMED_DB_URL", envFile, "jdbc:postgresql://localhost:5432/sigesmed");
+        String username = resolveSetting("SIGESMED_DB_USERNAME", envFile, "postgres");
+        String password = resolveSetting("SIGESMED_DB_PASSWORD", envFile, "postgres");
+        String schema = "sigesmed_v5_to_v6_" + System.currentTimeMillis();
+
+        try (Connection adminConn = DriverManager.getConnection(url, username, password)) {
+            try (Statement st = adminConn.createStatement()) {
+                st.execute("CREATE SCHEMA " + schema);
+            }
+
+            MigrateResult baseResult = Flyway.configure()
+                    .dataSource(url, username, password)
+                    .schemas(schema)
+                    .defaultSchema(schema)
+                    .locations("classpath:db/migration")
+                    .target("5")
+                    .load()
+                    .migrate();
+            assertEquals(5, baseResult.migrationsExecuted, "Debe aplicar primero V1..V5");
+
+            try (Statement st = adminConn.createStatement()) {
+                st.execute("SET search_path TO " + schema);
+                st.execute("""
+                        INSERT INTO usuario (id, dni, password_hash, rol) VALUES
+                            (101, '71112221', '$2a$10$hashpaciente', 'PACIENTE'),
+                            (102, '62223331', '$2a$10$hashdoctor', 'DOCTOR');
+                        INSERT INTO especialidad (id, nombre) VALUES (201, 'Cardiología Test');
+                        INSERT INTO doctor (id, nombre, cmp, estado, usuario_id, correo)
+                            VALUES (301, 'Dr. Previo V5', 'CMP-V5-01', 'ACTIVO', 102, 'docv5@test.pe');
+                        INSERT INTO doctor_especialidad (doctor_id, especialidad_id) VALUES (301, 201);
+                        INSERT INTO paciente (id, usuario_id, nombre, apellido_paterno, apellido_materno, dni, fecha_nacimiento, correo)
+                            VALUES (401, 101, 'Lucia', 'Paredes', 'Quispe', '71112221', DATE '1994-05-10', 'lucia@test.pe');
+                        INSERT INTO horario (id, doctor_id, fecha, hora, disponible, estado)
+                            VALUES (501, 301, DATE '2026-12-20', TIME '09:30:00', FALSE, 'OCUPADO');
+                        INSERT INTO pago (id, metodo, monto, estado, registrado_por_usuario_id)
+                            VALUES (601, 'EFECTIVO', 65.00, 'PAGADO', 101);
+                        INSERT INTO cita (id, paciente_id, horario_id, pago_id, estado, especialidad_id)
+                            VALUES (701, 401, 501, 601, 'CONFIRMADA', 201);
+                        """);
+            }
+
+            MigrateResult upgradeResult = Flyway.configure()
+                    .dataSource(url, username, password)
+                    .schemas(schema)
+                    .defaultSchema(schema)
+                    .locations("classpath:db/migration")
+                    .load()
+                    .migrate();
+            assertEquals(1, upgradeResult.migrationsExecuted, "Al migrar sobre V5 existente solo debe ejecutarse V6");
+
+            try (Statement st = adminConn.createStatement()) {
+                st.execute("SET search_path TO " + schema);
+                try (ResultSet rs = st.executeQuery("""
+                        SELECT c.estado, p.dni, pg.monto, d.cmp, e.nombre
+                        FROM cita c
+                        JOIN paciente p ON p.id = c.paciente_id
+                        JOIN pago pg ON pg.id = c.pago_id
+                        JOIN especialidad e ON e.id = c.especialidad_id
+                        JOIN horario h ON h.id = c.horario_id
+                        JOIN doctor d ON d.id = h.doctor_id
+                        WHERE c.id = 701
+                        """)) {
+                    assertTrue(rs.next(), "La cita previa de V5 debe permanecer íntegra tras aplicar V6");
+                    assertEquals("CONFIRMADA", rs.getString(1));
+                    assertEquals("71112221", rs.getString(2));
+                    assertEquals(65.00, rs.getBigDecimal(3).doubleValue());
+                    assertEquals("CMP-V5-01", rs.getString(4));
+                    assertEquals("Cardiología Test", rs.getString(5));
+                }
+                try (ResultSet rs = st.executeQuery("SELECT COUNT(*) FROM " + schema + ".medicamento")) {
+                    assertTrue(rs.next());
+                    assertEquals(5, rs.getInt(1), "V6 debe sembrar los 5 medicamentos iniciales tras actualizar V5");
+                }
+                st.execute("""
+                        INSERT INTO consulta_clinica (cita_id, motivo_consulta, notas_clinicas, diagnostico, finalizada)
+                            VALUES (701, 'Control cardiológico', 'Signos estables', 'Sin hallazgos agudos', TRUE);
+                        INSERT INTO familiar_paciente (paciente_titular_id, dni, nombres, apellidos, parentesco)
+                            VALUES (401, '71112229', 'Mateo', 'Paredes', 'Hijo');
+                        INSERT INTO pago_transaccion (cita_id, proveedor, external_id, estado, monto, detalle)
+                            VALUES (701, 'MERCADOPAGO_SANDBOX', 'MP-V5-701', 'APROBADO', 65.00, 'Migrado desde V5');
+                        """);
+            }
+        } finally {
+            try (Connection cleanup = DriverManager.getConnection(url, username, password);
+                 Statement st = cleanup.createStatement()) {
+                st.execute("DROP SCHEMA IF EXISTS " + schema + " CASCADE");
+            } catch (Exception ignored) { }
+        }
+    }
 }

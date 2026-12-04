@@ -13,6 +13,7 @@ import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -63,6 +64,8 @@ class CitaConcurrenciaIntegrationTest {
 
     private Doctor doctorTest;
     private Especialidad especialidadTest;
+    private boolean createdDoctor = false;
+    private boolean createdEspecialidad = false;
     private Usuario usuarioA;
     private Usuario usuarioB;
     private Paciente pacienteA;
@@ -73,11 +76,25 @@ class CitaConcurrenciaIntegrationTest {
     void setUp() {
         assertEquals(ZoneId.of("America/Lima"), clock.getZone(), "El reloj debe estar en America/Lima");
 
-        especialidadTest = especialidadRepository.findAll().stream()
+        var espOpt = especialidadRepository.findAll().stream()
                 .filter(e -> !doctorRepository.findActiveBySpecialty(e.getId()).isEmpty())
-                .findFirst()
-                .orElseThrow(() -> new IllegalStateException("No hay especialidades con doctores activos"));
-        doctorTest = doctorRepository.findActiveBySpecialty(especialidadTest.getId()).getFirst();
+                .findFirst();
+        if (espOpt.isPresent()) {
+            especialidadTest = espOpt.get();
+            doctorTest = doctorRepository.findActiveBySpecialty(especialidadTest.getId()).getFirst();
+        } else {
+            especialidadTest = especialidadRepository.findByNombreIgnoreCase("Pediatria Concurrencia Test")
+                    .orElseGet(() -> {
+                        createdEspecialidad = true;
+                        return especialidadRepository.saveAndFlush(new Especialidad("Pediatria Concurrencia Test"));
+                    });
+            doctorTest = doctorRepository.findByCmpIgnoreCase("CMP-CONC-01")
+                    .orElseGet(() -> {
+                        createdDoctor = true;
+                        return doctorRepository.saveAndFlush(
+                                new Doctor("Dr. Concurrencia Test", "CMP-CONC-01", Set.of(especialidadTest)));
+                    });
+        }
 
         usuarioA = obtenerOCrearPaciente("88880001", "pacienteA@sigesmed.test", "Paciente A");
         pacienteA = pacienteRepository.findByUsuario_Id(usuarioA.getId()).orElseThrow();
@@ -108,6 +125,16 @@ class CitaConcurrenciaIntegrationTest {
             try {
                 pacienteRepository.findByUsuario_Id(usuarioB.getId()).ifPresent(pacienteRepository::delete);
                 usuarioRepository.deleteById(usuarioB.getId());
+            } catch (Exception ignored) { }
+        }
+        if (createdDoctor && doctorTest != null) {
+            try {
+                doctorRepository.deleteById(doctorTest.getId());
+            } catch (Exception ignored) { }
+        }
+        if (createdEspecialidad && especialidadTest != null) {
+            try {
+                especialidadRepository.deleteById(especialidadTest.getId());
             } catch (Exception ignored) { }
         }
     }
