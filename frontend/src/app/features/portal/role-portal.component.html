@@ -13,7 +13,7 @@
 
       <span class="sg-nav-label">{{ isAdmin ? 'Portal Administrador' : 'Portal Recepción' }}</span>
       <nav class="sg-nav" aria-label="Secciones del portal">
-        <a *ngFor="let item of navigation" [routerLink]="item.link" [class.is-active]="activeSection === item.key"
+        <a *ngFor="let item of navigation; trackBy: trackByNavKey" [routerLink]="item.link" [class.is-active]="activeSection === item.key"
            [attr.aria-current]="activeSection === item.key ? 'page' : null"
            (click)="mobileMenuOpen = false">
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" [ngSwitch]="item.key">

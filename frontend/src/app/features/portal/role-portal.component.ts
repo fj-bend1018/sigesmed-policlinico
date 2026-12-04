@@ -28,6 +28,7 @@ interface PortalNavigationItem { key: PortalSection; label: string; icon: string
 })
 export class RolePortalComponent implements OnInit {
   readonly role: UserRole;
+  readonly navigation: PortalNavigationItem[];
   readonly weekdays = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
   readonly activeSection: PortalSection;
   readonly recordId: number;
@@ -132,6 +133,26 @@ export class RolePortalComponent implements OnInit {
     this.recordId = Number(route.snapshot.paramMap.get('id'));
     this.notifScopeKey = `${this.role.toLowerCase()}_${session?.dni ?? session?.identifier ?? 'staff'}`;
     this.readNotifIds = loadReadNotificationIds(this.notifScopeKey);
+    this.navigation = this.role === 'ADMINISTRADOR'
+      ? [
+          { key: 'overview', label: 'Panel general', icon: '▦', link: '/administrador/resumen' },
+          { key: 'doctors', label: 'Médicos', icon: '✚', link: '/administrador/doctores' },
+          { key: 'specialties', label: 'Especialidades', icon: '♥', link: '/administrador/especialidades' },
+          { key: 'schedules', label: 'Horarios', icon: '▣', link: '/administrador/horarios' },
+          { key: 'receptionists', label: 'Recepcionistas', icon: '♙', link: '/administrador/recepcionistas' },
+          { key: 'pharmacy', label: 'Farmacia', icon: '✦', link: '/administrador/farmacia' },
+          { key: 'payments', label: 'Pagos', icon: '💳', link: '/administrador/pagos' },
+          { key: 'reports', label: 'Reportes', icon: '▤', link: '/administrador/reportes' },
+          { key: 'integrations', label: 'Integraciones', icon: '◈', link: '/administrador/integraciones' },
+          { key: 'settings', label: 'Datos del policlínico', icon: '⚙', link: '/administrador/policlinico' },
+          { key: 'profile', label: 'Perfil', icon: '○', link: '/administrador/perfil' }
+        ]
+      : [
+          { key: 'appointments', label: 'Citas', icon: '▣', link: '/recepcionista/citas' },
+          { key: 'payments', label: 'Pagos y comprobantes', icon: '💳', link: '/recepcionista/pagos' },
+          { key: 'history', label: 'Historial total', icon: '▤', link: '/recepcionista/historial' },
+          { key: 'profile', label: 'Perfil', icon: '○', link: '/recepcionista/perfil' }
+        ];
   }
 
   ngOnInit(): void {
@@ -737,27 +758,8 @@ export class RolePortalComponent implements OnInit {
     return this.appointments.filter(item => ['RESERVADA', 'CONFIRMADA'].includes(item.estado));
   }
 
-  get navigation(): PortalNavigationItem[] {
-    return this.isAdmin
-      ? [
-          { key: 'overview', label: 'Panel general', icon: '▦', link: '/administrador/resumen' },
-          { key: 'doctors', label: 'Médicos', icon: '✚', link: '/administrador/doctores' },
-          { key: 'specialties', label: 'Especialidades', icon: '♥', link: '/administrador/especialidades' },
-          { key: 'schedules', label: 'Horarios', icon: '▣', link: '/administrador/horarios' },
-          { key: 'receptionists', label: 'Recepcionistas', icon: '♙', link: '/administrador/recepcionistas' },
-          { key: 'pharmacy', label: 'Farmacia', icon: '✦', link: '/administrador/farmacia' },
-          { key: 'payments', label: 'Pagos', icon: '💳', link: '/administrador/pagos' },
-          { key: 'reports', label: 'Reportes', icon: '▤', link: '/administrador/reportes' },
-          { key: 'integrations', label: 'Integraciones', icon: '◈', link: '/administrador/integraciones' },
-          { key: 'settings', label: 'Datos del policlínico', icon: '⚙', link: '/administrador/policlinico' },
-          { key: 'profile', label: 'Perfil', icon: '○', link: '/administrador/perfil' }
-        ]
-      : [
-          { key: 'appointments', label: 'Citas', icon: '▣', link: '/recepcionista/citas' },
-          { key: 'payments', label: 'Pagos y comprobantes', icon: '💳', link: '/recepcionista/pagos' },
-          { key: 'history', label: 'Historial total', icon: '▤', link: '/recepcionista/historial' },
-          { key: 'profile', label: 'Perfil', icon: '○', link: '/recepcionista/perfil' }
-        ];
+  trackByNavKey(_: number, item: PortalNavigationItem): string {
+    return item.key;
   }
 
   get sectionTitle(): string {
