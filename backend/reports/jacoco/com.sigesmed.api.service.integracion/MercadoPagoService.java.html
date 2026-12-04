@@ -6,6 +6,7 @@ import java.security.MessageDigest;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 
@@ -13,6 +14,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.sigesmed.api.domain.entity.Cita;
 import com.sigesmed.api.domain.entity.Pago;
 import com.sigesmed.api.domain.entity.PagoTransaccion;
+import com.sigesmed.api.domain.enums.EstadoCita;
 import com.sigesmed.api.domain.enums.EstadoPago;
 import com.sigesmed.api.repository.CitaRepository;
 import com.sigesmed.api.repository.PagoRepository;
@@ -29,8 +31,8 @@ import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class MercadoPagoService {
-<span class="fc" id="L32">    public record PreferenciaResult(boolean configurado, String preferenceId, String initPoint, String sandboxInitPoint, String mensaje) { }</span>
-<span class="fc" id="L33">    public record VerificacionResult(String estado, String paymentId, Long citaId, String detalle) { }</span>
+<span class="fc" id="L34">    public record PreferenciaResult(boolean configurado, String preferenceId, String initPoint, String sandboxInitPoint, String mensaje) { }</span>
+<span class="fc" id="L35">    public record VerificacionResult(String estado, String paymentId, Long citaId, String detalle) { }</span>
 
     private final String accessToken;
     private final String webhookSecret;
@@ -40,6 +42,7 @@ public class MercadoPagoService {
     private final PagoRepository pagoRepository;
     private final PagoTransaccionRepository transaccionRepository;
     private final RestClient restClient;
+<span class="fc" id="L45">    private final Map&lt;Long, PreferenciaResult&gt; preferenciaCache = new ConcurrentHashMap&lt;&gt;();</span>
 
     public MercadoPagoService(
             String accessToken,
@@ -48,8 +51,8 @@ public class MercadoPagoService {
             CitaRepository citaRepository,
             PagoRepository pagoRepository,
             PagoTransaccionRepository transaccionRepository) {
-<span class="fc" id="L51">        this(accessToken, webhookSecret, false, frontendOrigin, citaRepository, pagoRepository, transaccionRepository);</span>
-<span class="fc" id="L52">    }</span>
+<span class="fc" id="L54">        this(accessToken, webhookSecret, false, frontendOrigin, citaRepository, pagoRepository, transaccionRepository);</span>
+<span class="fc" id="L55">    }</span>
 
     @Autowired
     public MercadoPagoService(
@@ -59,161 +62,233 @@ public class MercadoPagoService {
             @Value(&quot;${sigesmed.frontend-origin:http://localhost:4200}&quot;) String frontendOrigin,
             CitaRepository citaRepository,
             PagoRepository pagoRepository,
-<span class="fc" id="L62">            PagoTransaccionRepository transaccionRepository) {</span>
-<span class="pc bpc" id="L63" title="1 of 2 branches missed.">        this.accessToken = accessToken == null ? &quot;&quot; : accessToken.trim();</span>
-<span class="pc bpc" id="L64" title="1 of 2 branches missed.">        this.webhookSecret = webhookSecret == null ? &quot;&quot; : webhookSecret.trim();</span>
-<span class="fc" id="L65">        this.permitirWebhookSinFirma = permitirWebhookSinFirma;</span>
-<span class="fc" id="L66">        this.frontendOrigin = frontendOrigin;</span>
-<span class="fc" id="L67">        this.citaRepository = citaRepository;</span>
-<span class="fc" id="L68">        this.pagoRepository = pagoRepository;</span>
-<span class="fc" id="L69">        this.transaccionRepository = transaccionRepository;</span>
-<span class="fc" id="L70">        SimpleClientHttpRequestFactory rf = new SimpleClientHttpRequestFactory();</span>
-<span class="fc" id="L71">        rf.setConnectTimeout(4500);</span>
-<span class="fc" id="L72">        rf.setReadTimeout(7000);</span>
-<span class="fc" id="L73">        this.restClient = RestClient.builder().requestFactory(rf).build();</span>
-<span class="fc" id="L74">    }</span>
+<span class="fc" id="L65">            PagoTransaccionRepository transaccionRepository) {</span>
+<span class="pc bpc" id="L66" title="1 of 2 branches missed.">        this.accessToken = accessToken == null ? &quot;&quot; : accessToken.trim();</span>
+<span class="pc bpc" id="L67" title="1 of 2 branches missed.">        this.webhookSecret = webhookSecret == null ? &quot;&quot; : webhookSecret.trim();</span>
+<span class="fc" id="L68">        this.permitirWebhookSinFirma = permitirWebhookSinFirma;</span>
+<span class="fc" id="L69">        this.frontendOrigin = frontendOrigin;</span>
+<span class="fc" id="L70">        this.citaRepository = citaRepository;</span>
+<span class="fc" id="L71">        this.pagoRepository = pagoRepository;</span>
+<span class="fc" id="L72">        this.transaccionRepository = transaccionRepository;</span>
+<span class="fc" id="L73">        SimpleClientHttpRequestFactory rf = new SimpleClientHttpRequestFactory();</span>
+<span class="fc" id="L74">        rf.setConnectTimeout(4500);</span>
+<span class="fc" id="L75">        rf.setReadTimeout(7000);</span>
+<span class="fc" id="L76">        this.restClient = RestClient.builder().requestFactory(rf).build();</span>
+<span class="fc" id="L77">    }</span>
 
     public boolean isConfigurado() {
-<span class="fc bfc" id="L77" title="All 2 branches covered.">        return !accessToken.isBlank();</span>
+<span class="fc bfc" id="L80" title="All 2 branches covered.">        return !accessToken.isBlank();</span>
     }
 
     @Transactional
     public PreferenciaResult crearPreferenciaParaUsuario(Long citaId, BigDecimal monto, Long usuarioId) {
-<span class="fc" id="L82">        Cita cita = citaRepository.findById(citaId)</span>
-<span class="fc" id="L83">                .orElseThrow(() -&gt; new ResponseStatusException(HttpStatus.NOT_FOUND, &quot;Cita no encontrada.&quot;));</span>
-<span class="pc bpc" id="L84" title="1 of 4 branches missed.">        if (usuarioId == null || !cita.getPaciente().getUsuario().getId().equals(usuarioId)) {</span>
-<span class="fc" id="L85">            throw new ResponseStatusException(HttpStatus.FORBIDDEN, &quot;Solo el titular puede iniciar el pago.&quot;);</span>
+<span class="fc" id="L85">        Cita cita = citaRepository.findByIdForUpdate(citaId)</span>
+<span class="fc" id="L86">                .or(() -&gt; citaRepository.findById(citaId))</span>
+<span class="fc" id="L87">                .orElseThrow(() -&gt; new ResponseStatusException(HttpStatus.NOT_FOUND, &quot;Cita no encontrada.&quot;));</span>
+<span class="pc bpc" id="L88" title="1 of 4 branches missed.">        if (usuarioId == null || !cita.getPaciente().getUsuario().getId().equals(usuarioId)) {</span>
+<span class="fc" id="L89">            throw new ResponseStatusException(HttpStatus.FORBIDDEN, &quot;Solo el titular puede iniciar el pago.&quot;);</span>
         }
-<span class="fc" id="L87">        return crearPreferenciaConCita(cita, monto);</span>
+<span class="fc" id="L91">        return crearPreferenciaConCita(cita, monto);</span>
     }
 
     @Transactional
     public PreferenciaResult crearPreferencia(Long citaId, BigDecimal monto) {
-<span class="nc" id="L92">        Cita cita = citaRepository.findById(citaId)</span>
-<span class="nc" id="L93">                .orElseThrow(() -&gt; new IllegalArgumentException(&quot;Cita no encontrada.&quot;));</span>
-<span class="nc" id="L94">        return crearPreferenciaConCita(cita, monto);</span>
+<span class="nc" id="L96">        Cita cita = citaRepository.findByIdForUpdate(citaId)</span>
+<span class="nc" id="L97">                .or(() -&gt; citaRepository.findById(citaId))</span>
+<span class="nc" id="L98">                .orElseThrow(() -&gt; new IllegalArgumentException(&quot;Cita no encontrada.&quot;));</span>
+<span class="nc" id="L99">        return crearPreferenciaConCita(cita, monto);</span>
     }
 
     private PreferenciaResult crearPreferenciaConCita(Cita cita, BigDecimal monto) {
-<span class="pc bpc" id="L98" title="1 of 4 branches missed.">        BigDecimal importe = monto != null &amp;&amp; monto.compareTo(BigDecimal.ZERO) &gt; 0</span>
-<span class="fc" id="L99">                ? monto : new BigDecimal(&quot;40.00&quot;);</span>
-<span class="pc bpc" id="L100" title="1 of 2 branches missed.">        String titulo = cita.getServicioComplementario() != null</span>
-<span class="nc" id="L101">                ? cita.getServicioComplementario().getNombre()</span>
-<span class="pc bpc" id="L102" title="1 of 2 branches missed.">                : (cita.getEspecialidad() != null ? &quot;Consulta &quot; + cita.getEspecialidad().getNombre() : &quot;Cita médica SIGESMED&quot;);</span>
+<span class="pc bpc" id="L103" title="1 of 4 branches missed.">        if (cita.getPago() != null || cita.getEstado() == EstadoCita.CONFIRMADA) {</span>
+<span class="fc" id="L104">            throw new ResponseStatusException(HttpStatus.CONFLICT, &quot;La cita ya cuenta con un pago confirmado.&quot;);</span>
+        }
+<span class="fc" id="L106">        List&lt;PagoTransaccion&gt; previas = transaccionRepository.findByCita_IdOrderByCreadoEnDesc(cita.getId());</span>
+<span class="pc bpc" id="L107" title="1 of 2 branches missed.">        if (previas.stream().anyMatch(tx -&gt; &quot;APROBADO&quot;.equalsIgnoreCase(tx.getEstado()))) {</span>
+<span class="nc" id="L108">            throw new ResponseStatusException(HttpStatus.CONFLICT, &quot;La cita ya registra una transacción aprobada.&quot;);</span>
+        }
+<span class="fc" id="L110">        var pendientePrev = previas.stream()</span>
+<span class="fc" id="L111">                .filter(tx -&gt; &quot;PENDIENTE&quot;.equalsIgnoreCase(tx.getEstado()))</span>
+<span class="fc" id="L112">                .findFirst();</span>
 
-<span class="fc bfc" id="L104" title="All 2 branches covered.">        if (!isConfigurado()) {</span>
-<span class="fc" id="L105">            transaccionRepository.save(new PagoTransaccion(cita, &quot;MERCADOPAGO_SANDBOX&quot;, null, null,</span>
-                    &quot;PENDIENTE&quot;, importe, &quot;Mercado Pago Sandbox pendiente de SIGESMED_MP_ACCESS_TOKEN en .env&quot;));
-<span class="fc" id="L107">            return new PreferenciaResult(false, &quot;&quot;, &quot;&quot;, &quot;&quot;,</span>
+<span class="pc bpc" id="L114" title="1 of 4 branches missed.">        BigDecimal importe = monto != null &amp;&amp; monto.compareTo(BigDecimal.ZERO) &gt; 0</span>
+<span class="fc" id="L115">                ? monto : new BigDecimal(&quot;40.00&quot;);</span>
+<span class="pc bpc" id="L116" title="1 of 2 branches missed.">        String titulo = cita.getServicioComplementario() != null</span>
+<span class="nc" id="L117">                ? cita.getServicioComplementario().getNombre()</span>
+<span class="pc bpc" id="L118" title="1 of 2 branches missed.">                : (cita.getEspecialidad() != null ? &quot;Consulta &quot; + cita.getEspecialidad().getNombre() : &quot;Cita médica SIGESMED&quot;);</span>
+
+<span class="fc bfc" id="L120" title="All 2 branches covered.">        if (!isConfigurado()) {</span>
+<span class="pc bpc" id="L121" title="1 of 2 branches missed.">            if (pendientePrev.isEmpty()) {</span>
+<span class="fc" id="L122">                transaccionRepository.save(new PagoTransaccion(cita, &quot;MERCADOPAGO_SANDBOX&quot;, null, null,</span>
+                        &quot;PENDIENTE&quot;, importe, &quot;Mercado Pago Sandbox pendiente de SIGESMED_MP_ACCESS_TOKEN en .env&quot;));
+            }
+<span class="fc" id="L125">            return new PreferenciaResult(false, &quot;&quot;, &quot;&quot;, &quot;&quot;,</span>
                     &quot;Mercado Pago no configurado (define SIGESMED_MP_ACCESS_TOKEN en .env para generar checkout real).&quot;);
         }
 
-<span class="fc" id="L111">        Map&lt;String, Object&gt; body = new LinkedHashMap&lt;&gt;();</span>
-<span class="fc" id="L112">        body.put(&quot;items&quot;, List.of(Map.of(</span>
-<span class="fc" id="L113">                &quot;title&quot;, titulo + &quot; · Cita #&quot; + cita.getId(),</span>
-<span class="fc" id="L114">                &quot;quantity&quot;, 1,</span>
+<span class="fc bfc" id="L129" title="All 2 branches covered.">        if (pendientePrev.isPresent()</span>
+<span class="pc bpc" id="L130" title="1 of 2 branches missed.">                &amp;&amp; pendientePrev.get().getPreferenceId() != null</span>
+<span class="pc bpc" id="L131" title="1 of 2 branches missed.">                &amp;&amp; !pendientePrev.get().getPreferenceId().isBlank()) {</span>
+<span class="fc" id="L132">            String existingPrefId = pendientePrev.get().getPreferenceId();</span>
+<span class="fc" id="L133">            PreferenciaResult cached = preferenciaCache.get(cita.getId());</span>
+<span class="pc bpc" id="L134" title="2 of 4 branches missed.">            if (cached != null &amp;&amp; existingPrefId.equals(cached.preferenceId())) {</span>
+<span class="fc" id="L135">                return cached;</span>
+            }
+<span class="nc" id="L137">            return new PreferenciaResult(true, existingPrefId, &quot;&quot;, &quot;&quot;, &quot;Preferencia pendiente ya registrada.&quot;);</span>
+        }
+
+<span class="fc" id="L140">        Map&lt;String, Object&gt; body = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc" id="L141">        body.put(&quot;items&quot;, List.of(Map.of(</span>
+<span class="fc" id="L142">                &quot;title&quot;, titulo + &quot; · Cita #&quot; + cita.getId(),</span>
+<span class="fc" id="L143">                &quot;quantity&quot;, 1,</span>
                 &quot;currency_id&quot;, &quot;PEN&quot;,
                 &quot;unit_price&quot;, importe
         )));
-<span class="fc" id="L118">        body.put(&quot;external_reference&quot;, String.valueOf(cita.getId()));</span>
-<span class="fc" id="L119">        body.put(&quot;back_urls&quot;, Map.of(</span>
-<span class="fc" id="L120">                &quot;success&quot;, frontendOrigin + &quot;/citas/&quot; + cita.getId() + &quot;/pago?mp=success&quot;,</span>
-<span class="fc" id="L121">                &quot;pending&quot;, frontendOrigin + &quot;/citas/&quot; + cita.getId() + &quot;/pago?mp=pending&quot;,</span>
-<span class="fc" id="L122">                &quot;failure&quot;, frontendOrigin + &quot;/citas/&quot; + cita.getId() + &quot;/pago?mp=failure&quot;</span>
+<span class="fc" id="L147">        body.put(&quot;external_reference&quot;, String.valueOf(cita.getId()));</span>
+<span class="fc" id="L148">        body.put(&quot;back_urls&quot;, Map.of(</span>
+<span class="fc" id="L149">                &quot;success&quot;, frontendOrigin + &quot;/citas/&quot; + cita.getId() + &quot;/pago?mp=success&quot;,</span>
+<span class="fc" id="L150">                &quot;pending&quot;, frontendOrigin + &quot;/citas/&quot; + cita.getId() + &quot;/pago?mp=pending&quot;,</span>
+<span class="fc" id="L151">                &quot;failure&quot;, frontendOrigin + &quot;/citas/&quot; + cita.getId() + &quot;/pago?mp=failure&quot;</span>
         ));
-<span class="pc bpc" id="L124" title="1 of 4 branches missed.">        if (frontendOrigin != null &amp;&amp; frontendOrigin.trim().toLowerCase().startsWith(&quot;https://&quot;)) {</span>
-<span class="fc" id="L125">            body.put(&quot;auto_return&quot;, &quot;approved&quot;);</span>
+<span class="pc bpc" id="L153" title="1 of 4 branches missed.">        if (frontendOrigin != null &amp;&amp; frontendOrigin.trim().toLowerCase().startsWith(&quot;https://&quot;)) {</span>
+<span class="fc" id="L154">            body.put(&quot;auto_return&quot;, &quot;approved&quot;);</span>
         }
         try {
-<span class="fc" id="L128">            JsonNode res = restClient.post()</span>
-<span class="fc" id="L129">                    .uri(&quot;https://api.mercadopago.com/checkout/preferences&quot;)</span>
-<span class="fc" id="L130">                    .header(&quot;Authorization&quot;, &quot;Bearer &quot; + accessToken)</span>
-<span class="fc" id="L131">                    .contentType(MediaType.APPLICATION_JSON)</span>
-<span class="fc" id="L132">                    .body(body)</span>
-<span class="fc" id="L133">                    .retrieve()</span>
-<span class="fc" id="L134">                    .body(JsonNode.class);</span>
-<span class="pc bpc" id="L135" title="1 of 2 branches missed.">            String prefId = res != null ? res.path(&quot;id&quot;).asText(&quot;&quot;) : &quot;&quot;;</span>
-<span class="pc bpc" id="L136" title="1 of 2 branches missed.">            String initPoint = res != null ? res.path(&quot;init_point&quot;).asText(&quot;&quot;) : &quot;&quot;;</span>
-<span class="pc bpc" id="L137" title="1 of 2 branches missed.">            String sandboxPoint = res != null ? res.path(&quot;sandbox_init_point&quot;).asText(&quot;&quot;) : &quot;&quot;;</span>
-<span class="fc" id="L138">            transaccionRepository.save(new PagoTransaccion(cita, &quot;MERCADOPAGO_SANDBOX&quot;, null, prefId,</span>
+<span class="fc" id="L157">            JsonNode res = restClient.post()</span>
+<span class="fc" id="L158">                    .uri(&quot;https://api.mercadopago.com/checkout/preferences&quot;)</span>
+<span class="fc" id="L159">                    .header(&quot;Authorization&quot;, &quot;Bearer &quot; + accessToken)</span>
+<span class="fc" id="L160">                    .contentType(MediaType.APPLICATION_JSON)</span>
+<span class="fc" id="L161">                    .body(body)</span>
+<span class="fc" id="L162">                    .retrieve()</span>
+<span class="fc" id="L163">                    .body(JsonNode.class);</span>
+<span class="pc bpc" id="L164" title="1 of 2 branches missed.">            String prefId = res != null ? res.path(&quot;id&quot;).asText(&quot;&quot;) : &quot;&quot;;</span>
+<span class="pc bpc" id="L165" title="1 of 2 branches missed.">            String initPoint = res != null ? res.path(&quot;init_point&quot;).asText(&quot;&quot;) : &quot;&quot;;</span>
+<span class="pc bpc" id="L166" title="1 of 2 branches missed.">            String sandboxPoint = res != null ? res.path(&quot;sandbox_init_point&quot;).asText(&quot;&quot;) : &quot;&quot;;</span>
+<span class="fc" id="L167">            transaccionRepository.save(new PagoTransaccion(cita, &quot;MERCADOPAGO_SANDBOX&quot;, null, prefId,</span>
                     &quot;PENDIENTE&quot;, importe, &quot;Preferencia creada en Mercado Pago Sandbox&quot;));
-<span class="fc" id="L140">            return new PreferenciaResult(true, prefId, initPoint, sandboxPoint, &quot;Preferencia creada.&quot;);</span>
-<span class="fc" id="L141">        } catch (Exception ex) {</span>
-<span class="fc" id="L142">            transaccionRepository.save(new PagoTransaccion(cita, &quot;MERCADOPAGO_SANDBOX&quot;, null, null,</span>
+<span class="fc" id="L169">            PreferenciaResult result = new PreferenciaResult(true, prefId, initPoint, sandboxPoint, &quot;Preferencia creada.&quot;);</span>
+<span class="pc bpc" id="L170" title="1 of 2 branches missed.">            if (!prefId.isBlank()) {</span>
+<span class="pc bpc" id="L171" title="1 of 2 branches missed.">                if (preferenciaCache.size() &gt; 1000) {</span>
+<span class="nc" id="L172">                    preferenciaCache.clear();</span>
+                }
+<span class="fc" id="L174">                preferenciaCache.put(cita.getId(), result);</span>
+            }
+<span class="fc" id="L176">            return result;</span>
+<span class="fc" id="L177">        } catch (Exception ex) {</span>
+<span class="fc" id="L178">            transaccionRepository.save(new PagoTransaccion(cita, &quot;MERCADOPAGO_SANDBOX&quot;, null, null,</span>
                     &quot;PENDIENTE&quot;, importe, &quot;Mercado Pago no respondió al generar preferencia; puedes usar simulación local.&quot;));
-<span class="fc" id="L144">            return new PreferenciaResult(false, &quot;&quot;, &quot;&quot;, &quot;&quot;,</span>
+<span class="fc" id="L180">            return new PreferenciaResult(false, &quot;&quot;, &quot;&quot;, &quot;&quot;,</span>
                     &quot;No se pudo conectar con Mercado Pago en este momento. Puedes usar los métodos demostrativos abajo.&quot;);
         }
     }
 
     public boolean validarFirmaWebhook(String xSignature, String xRequestId, String dataId) {
-<span class="fc bfc" id="L150" title="All 2 branches covered.">        if (webhookSecret.isBlank()) {</span>
-<span class="fc" id="L151">            return permitirWebhookSinFirma;</span>
+<span class="fc bfc" id="L186" title="All 2 branches covered.">        if (webhookSecret.isBlank()) {</span>
+<span class="fc" id="L187">            return permitirWebhookSinFirma;</span>
         }
-<span class="pc bpc" id="L153" title="2 of 6 branches missed.">        if (xSignature == null || xRequestId == null || dataId == null) return false;</span>
-<span class="fc" id="L154">        String ts = &quot;&quot;;</span>
-<span class="fc" id="L155">        String v1 = &quot;&quot;;</span>
-<span class="fc bfc" id="L156" title="All 2 branches covered.">        for (String part : xSignature.split(&quot;,&quot;)) {</span>
-<span class="fc" id="L157">            String[] kv = part.trim().split(&quot;=&quot;, 2);</span>
-<span class="pc bpc" id="L158" title="1 of 2 branches missed.">            if (kv.length == 2) {</span>
-<span class="fc bfc" id="L159" title="All 2 branches covered.">                if (&quot;ts&quot;.equals(kv[0].trim())) ts = kv[1].trim();</span>
-<span class="fc bfc" id="L160" title="All 2 branches covered.">                if (&quot;v1&quot;.equals(kv[0].trim())) v1 = kv[1].trim();</span>
+<span class="pc bpc" id="L189" title="2 of 6 branches missed.">        if (xSignature == null || xRequestId == null || dataId == null) return false;</span>
+<span class="fc" id="L190">        String ts = &quot;&quot;;</span>
+<span class="fc" id="L191">        String v1 = &quot;&quot;;</span>
+<span class="fc bfc" id="L192" title="All 2 branches covered.">        for (String part : xSignature.split(&quot;,&quot;)) {</span>
+<span class="fc" id="L193">            String[] kv = part.trim().split(&quot;=&quot;, 2);</span>
+<span class="pc bpc" id="L194" title="1 of 2 branches missed.">            if (kv.length == 2) {</span>
+<span class="fc bfc" id="L195" title="All 2 branches covered.">                if (&quot;ts&quot;.equals(kv[0].trim())) ts = kv[1].trim();</span>
+<span class="fc bfc" id="L196" title="All 2 branches covered.">                if (&quot;v1&quot;.equals(kv[0].trim())) v1 = kv[1].trim();</span>
             }
         }
-<span class="pc bpc" id="L163" title="1 of 4 branches missed.">        if (ts.isBlank() || v1.isBlank()) return false;</span>
+<span class="pc bpc" id="L199" title="1 of 4 branches missed.">        if (ts.isBlank() || v1.isBlank()) return false;</span>
         try {
-<span class="fc" id="L165">            String manifest = &quot;id:&quot; + dataId + &quot;;request-id:&quot; + xRequestId + &quot;;ts:&quot; + ts + &quot;;&quot;;</span>
-<span class="fc" id="L166">            Mac mac = Mac.getInstance(&quot;HmacSHA256&quot;);</span>
-<span class="fc" id="L167">            mac.init(new SecretKeySpec(webhookSecret.getBytes(StandardCharsets.UTF_8), &quot;HmacSHA256&quot;));</span>
-<span class="fc" id="L168">            byte[] raw = mac.doFinal(manifest.getBytes(StandardCharsets.UTF_8));</span>
-<span class="fc" id="L169">            StringBuilder hex = new StringBuilder();</span>
-<span class="fc bfc" id="L170" title="All 2 branches covered.">            for (byte b : raw) hex.append(String.format(&quot;%02x&quot;, b));</span>
-<span class="fc" id="L171">            return MessageDigest.isEqual(hex.toString().getBytes(StandardCharsets.UTF_8),</span>
-<span class="fc" id="L172">                    v1.getBytes(StandardCharsets.UTF_8));</span>
-<span class="nc" id="L173">        } catch (Exception ex) {</span>
-<span class="nc" id="L174">            return false;</span>
+<span class="fc" id="L201">            String manifest = &quot;id:&quot; + dataId + &quot;;request-id:&quot; + xRequestId + &quot;;ts:&quot; + ts + &quot;;&quot;;</span>
+<span class="fc" id="L202">            Mac mac = Mac.getInstance(&quot;HmacSHA256&quot;);</span>
+<span class="fc" id="L203">            mac.init(new SecretKeySpec(webhookSecret.getBytes(StandardCharsets.UTF_8), &quot;HmacSHA256&quot;));</span>
+<span class="fc" id="L204">            byte[] raw = mac.doFinal(manifest.getBytes(StandardCharsets.UTF_8));</span>
+<span class="fc" id="L205">            StringBuilder hex = new StringBuilder();</span>
+<span class="fc bfc" id="L206" title="All 2 branches covered.">            for (byte b : raw) hex.append(String.format(&quot;%02x&quot;, b));</span>
+<span class="fc" id="L207">            return MessageDigest.isEqual(hex.toString().getBytes(StandardCharsets.UTF_8),</span>
+<span class="fc" id="L208">                    v1.getBytes(StandardCharsets.UTF_8));</span>
+<span class="nc" id="L209">        } catch (Exception ex) {</span>
+<span class="nc" id="L210">            return false;</span>
         }
     }
 
     @Transactional
-    public VerificacionResult verificarYRegistrarPago(String paymentId) {
-<span class="pc bpc" id="L180" title="2 of 6 branches missed.">        if (!isConfigurado() || paymentId == null || paymentId.isBlank()) {</span>
-<span class="fc" id="L181">            return new VerificacionResult(&quot;PENDIENTE&quot;, paymentId, null, &quot;Integración no configurada o paymentId vacío.&quot;);</span>
+    public VerificacionResult verificarYRegistrarPagoParaUsuario(String paymentId, Long usuarioId, String role) {
+<span class="pc bpc" id="L216" title="3 of 6 branches missed.">        if (paymentId == null || paymentId.isBlank() || paymentId.length() &gt; 120) {</span>
+<span class="nc" id="L217">            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;paymentId inválido.&quot;);</span>
         }
-<span class="fc bfc" id="L183" title="All 2 branches covered.">        if (transaccionRepository.findByExternalId(paymentId).isPresent()) {</span>
-<span class="fc" id="L184">            PagoTransaccion existing = transaccionRepository.findByExternalId(paymentId).get();</span>
-<span class="fc" id="L185">            return new VerificacionResult(existing.getEstado(), paymentId, existing.getCita().getId(), existing.getDetalle());</span>
+<span class="fc" id="L219">        String cleanId = paymentId.trim();</span>
+<span class="fc" id="L220">        boolean esPaciente = &quot;PACIENTE&quot;.equals(role);</span>
+<span class="pc bpc" id="L221" title="1 of 2 branches missed.">        if (!isConfigurado()) {</span>
+<span class="nc" id="L222">            return new VerificacionResult(&quot;PENDIENTE&quot;, cleanId, null, &quot;Integración no configurada o paymentId vacío.&quot;);</span>
         }
-<span class="fc" id="L187">        JsonNode pay = restClient.get()</span>
-<span class="fc" id="L188">                .uri(&quot;https://api.mercadopago.com/v1/payments/{id}&quot;, paymentId)</span>
-<span class="fc" id="L189">                .header(&quot;Authorization&quot;, &quot;Bearer &quot; + accessToken)</span>
-<span class="fc" id="L190">                .retrieve()</span>
-<span class="fc" id="L191">                .body(JsonNode.class);</span>
-<span class="pc bpc" id="L192" title="1 of 2 branches missed.">        if (pay == null) {</span>
-<span class="nc" id="L193">            return new VerificacionResult(&quot;PENDIENTE&quot;, paymentId, null, &quot;Sin respuesta del proveedor.&quot;);</span>
-        }
-<span class="fc" id="L195">        String status = pay.path(&quot;status&quot;).asText(&quot;pending&quot;);</span>
-<span class="fc" id="L196">        String extRef = pay.path(&quot;external_reference&quot;).asText(&quot;&quot;);</span>
-<span class="fc" id="L197">        BigDecimal amount = pay.path(&quot;transaction_amount&quot;).decimalValue();</span>
-<span class="pc bpc" id="L198" title="1 of 2 branches missed.">        Long citaId = extRef.matches(&quot;^[0-9]+$&quot;) ? Long.parseLong(extRef) : null;</span>
-<span class="fc bfc" id="L199" title="All 2 branches covered.">        String mapped = &quot;approved&quot;.equalsIgnoreCase(status) ? &quot;APROBADO&quot;</span>
-<span class="pc bpc" id="L200" title="3 of 4 branches missed.">                : (&quot;rejected&quot;.equalsIgnoreCase(status) || &quot;cancelled&quot;.equalsIgnoreCase(status) ? &quot;RECHAZADO&quot; : &quot;PENDIENTE&quot;);</span>
-
-<span class="pc bpc" id="L202" title="1 of 2 branches missed.">        if (citaId != null) {</span>
-<span class="fc" id="L203">            Cita cita = citaRepository.findById(citaId).orElse(null);</span>
-<span class="pc bpc" id="L204" title="1 of 2 branches missed.">            if (cita != null) {</span>
-<span class="fc" id="L205">                PagoTransaccion tx = new PagoTransaccion(cita, &quot;MERCADOPAGO_SANDBOX&quot;, paymentId, null,</span>
-                        mapped, amount, &quot;Estado MP: &quot; + status);
-<span class="fc" id="L207">                transaccionRepository.save(tx);</span>
-<span class="pc bpc" id="L208" title="1 of 4 branches missed.">                if (&quot;APROBADO&quot;.equals(mapped) &amp;&amp; cita.getPago() == null) {</span>
-<span class="fc" id="L209">                    Pago pago = pagoRepository.save(new Pago(&quot;MERCADOPAGO&quot;, amount, EstadoPago.PAGADO,</span>
-<span class="fc" id="L210">                            cita.getPaciente().getUsuario()));</span>
-<span class="fc" id="L211">                    cita.confirmarConPago(pago);</span>
-<span class="fc" id="L212">                    citaRepository.save(cita);</span>
-                }
+<span class="fc" id="L224">        var existingOpt = transaccionRepository.findByExternalId(cleanId);</span>
+<span class="fc bfc" id="L225" title="All 2 branches covered.">        if (existingOpt.isPresent()) {</span>
+<span class="fc" id="L226">            PagoTransaccion existing = existingOpt.get();</span>
+<span class="pc bpc" id="L227" title="1 of 6 branches missed.">            if (esPaciente &amp;&amp; (usuarioId == null || !existing.getCita().getPaciente().getUsuario().getId().equals(usuarioId))) {</span>
+<span class="fc" id="L228">                throw new ResponseStatusException(HttpStatus.FORBIDDEN, &quot;No puedes verificar pagos de otra cuenta.&quot;);</span>
             }
+<span class="fc" id="L230">            return new VerificacionResult(existing.getEstado(), cleanId, existing.getCita().getId(), existing.getDetalle());</span>
         }
-<span class="fc" id="L216">        return new VerificacionResult(mapped, paymentId, citaId, &quot;Estado proveedor: &quot; + status);</span>
+<span class="fc" id="L232">        JsonNode pay = restClient.get()</span>
+<span class="fc" id="L233">                .uri(&quot;https://api.mercadopago.com/v1/payments/{id}&quot;, cleanId)</span>
+<span class="fc" id="L234">                .header(&quot;Authorization&quot;, &quot;Bearer &quot; + accessToken)</span>
+<span class="fc" id="L235">                .retrieve()</span>
+<span class="fc" id="L236">                .body(JsonNode.class);</span>
+<span class="pc bpc" id="L237" title="1 of 2 branches missed.">        if (pay == null) {</span>
+<span class="nc" id="L238">            return new VerificacionResult(&quot;PENDIENTE&quot;, cleanId, null, &quot;Sin respuesta del proveedor.&quot;);</span>
+        }
+<span class="fc" id="L240">        String status = pay.path(&quot;status&quot;).asText(&quot;pending&quot;);</span>
+<span class="fc" id="L241">        String extRef = pay.path(&quot;external_reference&quot;).asText(&quot;&quot;);</span>
+<span class="fc" id="L242">        BigDecimal amount = pay.path(&quot;transaction_amount&quot;).decimalValue();</span>
+<span class="pc bpc" id="L243" title="1 of 2 branches missed.">        Long citaId = extRef.matches(&quot;^[0-9]+$&quot;) ? Long.parseLong(extRef) : null;</span>
+<span class="fc bfc" id="L244" title="All 2 branches covered.">        String mapped = &quot;approved&quot;.equalsIgnoreCase(status) ? &quot;APROBADO&quot;</span>
+<span class="pc bpc" id="L245" title="3 of 4 branches missed.">                : (&quot;rejected&quot;.equalsIgnoreCase(status) || &quot;cancelled&quot;.equalsIgnoreCase(status) ? &quot;RECHAZADO&quot; : &quot;PENDIENTE&quot;);</span>
+
+<span class="pc bpc" id="L247" title="1 of 2 branches missed.">        if (citaId == null) {</span>
+<span class="nc bnc" id="L248" title="All 2 branches missed.">            if (esPaciente) {</span>
+<span class="nc" id="L249">                throw new ResponseStatusException(HttpStatus.NOT_FOUND, &quot;Cita asociada al pago no encontrada.&quot;);</span>
+            }
+<span class="nc" id="L251">            return new VerificacionResult(mapped, cleanId, null, &quot;Estado proveedor: &quot; + status);</span>
+        }
+
+<span class="fc" id="L254">        Cita cita = citaRepository.findByIdForUpdate(citaId)</span>
+<span class="fc" id="L255">                .or(() -&gt; citaRepository.findById(citaId))</span>
+<span class="fc" id="L256">                .orElse(null);</span>
+<span class="pc bpc" id="L257" title="1 of 2 branches missed.">        if (cita == null) {</span>
+<span class="nc bnc" id="L258" title="All 2 branches missed.">            if (esPaciente) {</span>
+<span class="nc" id="L259">                throw new ResponseStatusException(HttpStatus.NOT_FOUND, &quot;Cita no encontrada.&quot;);</span>
+            }
+<span class="nc" id="L261">            return new VerificacionResult(mapped, cleanId, citaId, &quot;Estado proveedor: &quot; + status);</span>
+        }
+<span class="pc bpc" id="L263" title="1 of 6 branches missed.">        if (esPaciente &amp;&amp; (usuarioId == null || !cita.getPaciente().getUsuario().getId().equals(usuarioId))) {</span>
+<span class="fc" id="L264">            throw new ResponseStatusException(HttpStatus.FORBIDDEN, &quot;No puedes verificar pagos de otra cuenta.&quot;);</span>
+        }
+
+        try {
+<span class="fc" id="L268">            PagoTransaccion tx = new PagoTransaccion(cita, &quot;MERCADOPAGO_SANDBOX&quot;, cleanId, null,</span>
+                    mapped, amount, &quot;Estado MP: &quot; + status);
+<span class="fc" id="L270">            transaccionRepository.save(tx);</span>
+<span class="fc" id="L271">        } catch (org.springframework.dao.DataIntegrityViolationException ex) {</span>
+<span class="fc" id="L272">            return transaccionRepository.findByExternalId(cleanId)</span>
+<span class="fc" id="L273">                    .map(e -&gt; new VerificacionResult(e.getEstado(), cleanId, e.getCita().getId(), e.getDetalle()))</span>
+<span class="fc" id="L274">                    .orElse(new VerificacionResult(mapped, cleanId, citaId, &quot;Estado proveedor: &quot; + status));</span>
+<span class="fc" id="L275">        }</span>
+
+<span class="pc bpc" id="L277" title="1 of 4 branches missed.">        if (&quot;APROBADO&quot;.equals(mapped) &amp;&amp; cita.getPago() == null) {</span>
+<span class="fc" id="L278">            Pago pago = pagoRepository.save(new Pago(&quot;MERCADOPAGO&quot;, amount, EstadoPago.PAGADO,</span>
+<span class="fc" id="L279">                    cita.getPaciente().getUsuario()));</span>
+<span class="fc" id="L280">            cita.confirmarConPago(pago);</span>
+<span class="fc" id="L281">            citaRepository.save(cita);</span>
+        }
+<span class="fc" id="L283">        return new VerificacionResult(mapped, cleanId, citaId, &quot;Estado proveedor: &quot; + status);</span>
+    }
+
+    @Transactional
+    public VerificacionResult verificarYRegistrarPago(String paymentId) {
+<span class="pc bpc" id="L288" title="2 of 6 branches missed.">        if (!isConfigurado() || paymentId == null || paymentId.isBlank()) {</span>
+<span class="fc" id="L289">            return new VerificacionResult(&quot;PENDIENTE&quot;, paymentId, null, &quot;Integración no configurada o paymentId vacío.&quot;);</span>
+        }
+<span class="fc" id="L291">        return verificarYRegistrarPagoParaUsuario(paymentId, null, &quot;SYSTEM&quot;);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

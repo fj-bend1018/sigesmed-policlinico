@@ -12,11 +12,13 @@ import com.sigesmed.api.repository.CitaRepository;
 import com.sigesmed.api.repository.RecetaRepository;
 import com.sigesmed.api.security.UsuarioPrincipal;
 import com.sigesmed.api.service.integracion.AsistenteService;
+import com.sigesmed.api.service.integracion.DniRateLimiter;
 import com.sigesmed.api.service.integracion.DocumentoExportService;
 import com.sigesmed.api.service.integracion.FeriadosService;
 import com.sigesmed.api.service.integracion.MercadoPagoService;
 import com.sigesmed.api.service.integracion.ProveedorDni;
 import com.sigesmed.api.service.integracion.RxNormService;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -37,6 +39,7 @@ import org.springframework.web.server.ResponseStatusException;
 @RequestMapping(&quot;/api/v1&quot;)
 public class IntegracionesController {
     private final ProveedorDni proveedorDni;
+    private final DniRateLimiter dniRateLimiter;
     private final FeriadosService feriadosService;
     private final RxNormService rxNormService;
     private final AsistenteService asistenteService;
@@ -47,93 +50,130 @@ public class IntegracionesController {
 
     public IntegracionesController(
             ProveedorDni proveedorDni,
+            DniRateLimiter dniRateLimiter,
             FeriadosService feriadosService,
             RxNormService rxNormService,
             AsistenteService asistenteService,
             MercadoPagoService mercadoPagoService,
             DocumentoExportService documentoExportService,
             CitaRepository citaRepository,
-<span class="fc" id="L56">            RecetaRepository recetaRepository) {</span>
-<span class="fc" id="L57">        this.proveedorDni = proveedorDni;</span>
-<span class="fc" id="L58">        this.feriadosService = feriadosService;</span>
-<span class="fc" id="L59">        this.rxNormService = rxNormService;</span>
-<span class="fc" id="L60">        this.asistenteService = asistenteService;</span>
-<span class="fc" id="L61">        this.mercadoPagoService = mercadoPagoService;</span>
-<span class="fc" id="L62">        this.documentoExportService = documentoExportService;</span>
-<span class="fc" id="L63">        this.citaRepository = citaRepository;</span>
-<span class="fc" id="L64">        this.recetaRepository = recetaRepository;</span>
-<span class="fc" id="L65">    }</span>
+<span class="fc" id="L60">            RecetaRepository recetaRepository) {</span>
+<span class="fc" id="L61">        this.proveedorDni = proveedorDni;</span>
+<span class="fc" id="L62">        this.dniRateLimiter = dniRateLimiter;</span>
+<span class="fc" id="L63">        this.feriadosService = feriadosService;</span>
+<span class="fc" id="L64">        this.rxNormService = rxNormService;</span>
+<span class="fc" id="L65">        this.asistenteService = asistenteService;</span>
+<span class="fc" id="L66">        this.mercadoPagoService = mercadoPagoService;</span>
+<span class="fc" id="L67">        this.documentoExportService = documentoExportService;</span>
+<span class="fc" id="L68">        this.citaRepository = citaRepository;</span>
+<span class="fc" id="L69">        this.recetaRepository = recetaRepository;</span>
+<span class="fc" id="L70">    }</span>
+
+<span class="fc" id="L72">    public record DniPublicResponse(String nombres, String apellidoPaterno, String apellidoMaterno) { }</span>
 
     @GetMapping(&quot;/integraciones/dni/{dni}&quot;)
-    public ProveedorDni.DniLookupResult consultarDni(@PathVariable String dni) {
-<span class="fc" id="L69">        return proveedorDni.consultar(dni);</span>
+    public DniPublicResponse consultarDni(@PathVariable String dni, HttpServletRequest request) {
+<span class="fc" id="L76">        String forwarded = request.getHeader(&quot;X-Forwarded-For&quot;);</span>
+<span class="pc bpc" id="L77" title="1 of 4 branches missed.">        String clientIp = (forwarded != null &amp;&amp; !forwarded.isBlank())</span>
+<span class="fc" id="L78">                ? forwarded.split(&quot;,&quot;)[0].trim()</span>
+<span class="fc" id="L79">                : request.getRemoteAddr();</span>
+<span class="fc bfc" id="L80" title="All 2 branches covered.">        if (!dniRateLimiter.allow(clientIp)) {</span>
+<span class="fc" id="L81">            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,</span>
+                    &quot;Límite de consultas por minuto excedido. Intenta nuevamente más tarde.&quot;);
+        }
+<span class="pc bpc" id="L84" title="1 of 4 branches missed.">        if (dni == null || !dni.matches(&quot;^[0-9]{8}$&quot;)) {</span>
+<span class="fc" id="L85">            throw new IllegalArgumentException(&quot;El DNI debe tener exactamente 8 dígitos numéricos.&quot;);</span>
+        }
+<span class="fc" id="L87">        ProveedorDni.DniLookupResult result = proveedorDni.consultar(dni);</span>
+<span class="fc" id="L88">        return new DniPublicResponse(result.nombres(), result.apellidoPaterno(), result.apellidoMaterno());</span>
     }
 
     @GetMapping(&quot;/feriados/{anio}&quot;)
     public List&lt;FeriadosService.FeriadoPeru&gt; feriados(@PathVariable int anio) {
-<span class="fc" id="L74">        return feriadosService.obtenerFeriados(anio);</span>
+<span class="pc bpc" id="L93" title="1 of 4 branches missed.">        if (anio &lt; 1900 || anio &gt; 2100) {</span>
+<span class="fc" id="L94">            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;Año fuera de rango (1900-2100).&quot;);</span>
+        }
+<span class="fc" id="L96">        return feriadosService.obtenerFeriados(anio);</span>
     }
 
     @GetMapping(&quot;/medicamentos/rxnorm&quot;)
     public List&lt;RxNormService.RxNormMatch&gt; buscarRxNorm(@RequestParam(defaultValue = &quot;&quot;) String q) {
-<span class="fc" id="L79">        return rxNormService.buscar(q);</span>
+<span class="pc bpc" id="L101" title="1 of 2 branches missed.">        if (q.length() &gt; 120) {</span>
+<span class="nc" id="L102">            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;Búsqueda demasiado extensa.&quot;);</span>
+        }
+<span class="fc" id="L104">        return rxNormService.buscar(q);</span>
     }
 
-<span class="fc" id="L82">    public record AsistenteRequest(String pregunta) { }</span>
+<span class="fc" id="L107">    public record AsistenteRequest(String pregunta) { }</span>
 
     @PostMapping(&quot;/asistente/consultar&quot;)
     public AsistenteService.AsistenteResponse consultarAsistente(@RequestBody AsistenteRequest req) {
-<span class="pc bpc" id="L86" title="1 of 2 branches missed.">        return asistenteService.consultar(req != null ? req.pregunta() : &quot;&quot;);</span>
+<span class="pc bpc" id="L111" title="2 of 6 branches missed.">        if (req != null &amp;&amp; req.pregunta() != null &amp;&amp; req.pregunta().length() &gt; 2000) {</span>
+<span class="fc" id="L112">            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;La consulta excede 2000 caracteres.&quot;);</span>
+        }
+<span class="pc bpc" id="L114" title="1 of 2 branches missed.">        return asistenteService.consultar(req != null ? req.pregunta() : &quot;&quot;);</span>
     }
 
     @GetMapping(&quot;/citas/{id}/ticket.pdf&quot;)
     @Transactional(readOnly = true)
     public ResponseEntity&lt;byte[]&gt; ticketPdf(@PathVariable Long id, @AuthenticationPrincipal UsuarioPrincipal user) {
-<span class="fc" id="L92">        Cita cita = citaRepository.findById(id)</span>
-<span class="fc" id="L93">                .orElseThrow(() -&gt; new ResponseStatusException(HttpStatus.NOT_FOUND, &quot;Cita no encontrada.&quot;));</span>
-<span class="fc bfc" id="L94" title="All 2 branches covered.">        if (&quot;PACIENTE&quot;.equals(user.getRole())</span>
-<span class="fc bfc" id="L95" title="All 2 branches covered.">                &amp;&amp; !cita.getPaciente().getUsuario().getId().equals(user.getId())) {</span>
-<span class="fc" id="L96">            throw new ResponseStatusException(HttpStatus.FORBIDDEN, &quot;No puedes descargar este ticket.&quot;);</span>
+<span class="fc" id="L120">        Cita cita = citaRepository.findById(id)</span>
+<span class="fc" id="L121">                .orElseThrow(() -&gt; new ResponseStatusException(HttpStatus.NOT_FOUND, &quot;Cita no encontrada.&quot;));</span>
+<span class="fc bfc" id="L122" title="All 2 branches covered.">        if (&quot;PACIENTE&quot;.equals(user.getRole())</span>
+<span class="fc bfc" id="L123" title="All 2 branches covered.">                &amp;&amp; !cita.getPaciente().getUsuario().getId().equals(user.getId())) {</span>
+<span class="fc" id="L124">            throw new ResponseStatusException(HttpStatus.FORBIDDEN, &quot;No puedes descargar este ticket.&quot;);</span>
         }
-<span class="fc" id="L98">        byte[] pdf = documentoExportService.generarTicketCitaPdf(cita);</span>
-<span class="fc" id="L99">        return ResponseEntity.ok()</span>
-<span class="fc" id="L100">                .contentType(MediaType.APPLICATION_PDF)</span>
-<span class="fc" id="L101">                .header(HttpHeaders.CONTENT_DISPOSITION, &quot;attachment; filename=\&quot;ticket-cita-&quot; + id + &quot;.pdf\&quot;&quot;)</span>
-<span class="fc" id="L102">                .body(pdf);</span>
+<span class="fc" id="L126">        byte[] pdf = documentoExportService.generarTicketCitaPdf(cita);</span>
+<span class="fc" id="L127">        return ResponseEntity.ok()</span>
+<span class="fc" id="L128">                .contentType(MediaType.APPLICATION_PDF)</span>
+<span class="fc" id="L129">                .header(HttpHeaders.CONTENT_DISPOSITION, &quot;attachment; filename=\&quot;ticket-cita-&quot; + id + &quot;.pdf\&quot;&quot;)</span>
+<span class="fc" id="L130">                .body(pdf);</span>
     }
 
     @GetMapping(&quot;/recetas/{id}/pdf&quot;)
     @Transactional(readOnly = true)
     public ResponseEntity&lt;byte[]&gt; recetaPdf(@PathVariable Long id, @AuthenticationPrincipal UsuarioPrincipal user) {
-<span class="fc" id="L108">        Receta receta = recetaRepository.findById(id)</span>
-<span class="fc" id="L109">                .orElseThrow(() -&gt; new ResponseStatusException(HttpStatus.NOT_FOUND, &quot;Receta no encontrada.&quot;));</span>
-<span class="fc bfc" id="L110" title="All 2 branches covered.">        if (&quot;PACIENTE&quot;.equals(user.getRole())</span>
-<span class="fc bfc" id="L111" title="All 2 branches covered.">                &amp;&amp; !receta.getPaciente().getUsuario().getId().equals(user.getId())) {</span>
-<span class="fc" id="L112">            throw new ResponseStatusException(HttpStatus.FORBIDDEN, &quot;No puedes descargar esta receta.&quot;);</span>
+<span class="fc" id="L136">        Receta receta = recetaRepository.findById(id)</span>
+<span class="fc" id="L137">                .orElseThrow(() -&gt; new ResponseStatusException(HttpStatus.NOT_FOUND, &quot;Receta no encontrada.&quot;));</span>
+<span class="fc bfc" id="L138" title="All 2 branches covered.">        if (&quot;PACIENTE&quot;.equals(user.getRole())</span>
+<span class="fc bfc" id="L139" title="All 2 branches covered.">                &amp;&amp; !receta.getPaciente().getUsuario().getId().equals(user.getId())) {</span>
+<span class="fc" id="L140">            throw new ResponseStatusException(HttpStatus.FORBIDDEN, &quot;No puedes descargar esta receta.&quot;);</span>
         }
-<span class="fc bfc" id="L114" title="All 2 branches covered.">        if (&quot;DOCTOR&quot;.equals(user.getRole())</span>
-<span class="pc bpc" id="L115" title="2 of 4 branches missed.">                &amp;&amp; (receta.getDoctor() == null || receta.getDoctor().getUsuario() == null</span>
-<span class="fc bfc" id="L116" title="All 2 branches covered.">                        || !receta.getDoctor().getUsuario().getId().equals(user.getId()))) {</span>
-<span class="fc" id="L117">            throw new ResponseStatusException(HttpStatus.FORBIDDEN, &quot;No puedes descargar recetas de otro médico.&quot;);</span>
+<span class="fc bfc" id="L142" title="All 2 branches covered.">        if (&quot;DOCTOR&quot;.equals(user.getRole())</span>
+<span class="pc bpc" id="L143" title="2 of 4 branches missed.">                &amp;&amp; (receta.getDoctor() == null || receta.getDoctor().getUsuario() == null</span>
+<span class="fc bfc" id="L144" title="All 2 branches covered.">                        || !receta.getDoctor().getUsuario().getId().equals(user.getId()))) {</span>
+<span class="fc" id="L145">            throw new ResponseStatusException(HttpStatus.FORBIDDEN, &quot;No puedes descargar recetas de otro médico.&quot;);</span>
         }
-<span class="fc" id="L119">        byte[] pdf = documentoExportService.generarRecetaPdf(receta);</span>
-<span class="fc" id="L120">        return ResponseEntity.ok()</span>
-<span class="fc" id="L121">                .contentType(MediaType.APPLICATION_PDF)</span>
-<span class="fc" id="L122">                .header(HttpHeaders.CONTENT_DISPOSITION, &quot;attachment; filename=\&quot;receta-&quot; + id + &quot;.pdf\&quot;&quot;)</span>
-<span class="fc" id="L123">                .body(pdf);</span>
+<span class="fc" id="L147">        byte[] pdf = documentoExportService.generarRecetaPdf(receta);</span>
+<span class="fc" id="L148">        return ResponseEntity.ok()</span>
+<span class="fc" id="L149">                .contentType(MediaType.APPLICATION_PDF)</span>
+<span class="fc" id="L150">                .header(HttpHeaders.CONTENT_DISPOSITION, &quot;attachment; filename=\&quot;receta-&quot; + id + &quot;.pdf\&quot;&quot;)</span>
+<span class="fc" id="L151">                .body(pdf);</span>
     }
 
-<span class="fc" id="L126">    public record PreferenciaRequest(Long citaId, BigDecimal monto) { }</span>
+<span class="fc" id="L154">    public record PreferenciaRequest(Long citaId, BigDecimal monto) { }</span>
 
     @PostMapping(&quot;/pagos/mercadopago/preferencia&quot;)
     public MercadoPagoService.PreferenciaResult crearPreferencia(@RequestBody PreferenciaRequest req,
             @AuthenticationPrincipal UsuarioPrincipal user) {
-<span class="fc" id="L131">        return mercadoPagoService.crearPreferenciaParaUsuario(req.citaId(), req.monto(), user.getId());</span>
+<span class="pc bpc" id="L159" title="1 of 6 branches missed.">        if (req == null || req.citaId() == null || req.citaId() &lt;= 0) {</span>
+<span class="fc" id="L160">            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;Debe indicar una cita válida.&quot;);</span>
+        }
+<span class="pc bpc" id="L162" title="2 of 4 branches missed.">        if (req.monto() != null &amp;&amp; (req.monto().compareTo(BigDecimal.ZERO) &lt;= 0</span>
+<span class="pc bpc" id="L163" title="1 of 2 branches missed.">                || req.monto().compareTo(new BigDecimal(&quot;99999.99&quot;)) &gt; 0)) {</span>
+<span class="nc" id="L164">            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;Monto fuera de rango.&quot;);</span>
+        }
+<span class="fc" id="L166">        return mercadoPagoService.crearPreferenciaParaUsuario(req.citaId(), req.monto(), user.getId());</span>
     }
 
     @GetMapping(&quot;/pagos/mercadopago/verificar&quot;)
-    public MercadoPagoService.VerificacionResult verificarPago(@RequestParam String paymentId) {
-<span class="fc" id="L136">        return mercadoPagoService.verificarYRegistrarPago(paymentId);</span>
+    public MercadoPagoService.VerificacionResult verificarPago(@RequestParam String paymentId,
+            @AuthenticationPrincipal UsuarioPrincipal user) {
+<span class="pc bpc" id="L172" title="1 of 6 branches missed.">        if (paymentId == null || paymentId.isBlank() || paymentId.length() &gt; 120) {</span>
+<span class="fc" id="L173">            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;El identificador de pago no es válido.&quot;);</span>
+        }
+<span class="fc" id="L175">        return mercadoPagoService.verificarYRegistrarPagoParaUsuario(</span>
+<span class="pc bpc" id="L176" title="2 of 4 branches missed.">                paymentId, user != null ? user.getId() : null, user != null ? user.getRole() : &quot;&quot;);</span>
     }
 
     @PostMapping(&quot;/pagos/mercadopago/webhook&quot;)
@@ -142,40 +182,40 @@ public class IntegracionesController {
             @RequestHeader(value = &quot;x-request-id&quot;, required = false) String xRequestId,
             @RequestParam(value = &quot;data.id&quot;, required = false) String dataIdParam,
             @RequestBody(required = false) JsonNode body) {
-<span class="fc" id="L145">        String dataId = dataIdParam;</span>
-<span class="pc bpc" id="L146" title="2 of 6 branches missed.">        if ((dataId == null || dataId.isBlank()) &amp;&amp; body != null) {</span>
-<span class="fc" id="L147">            dataId = body.path(&quot;data&quot;).path(&quot;id&quot;).asText(&quot;&quot;);</span>
+<span class="fc" id="L185">        String dataId = dataIdParam;</span>
+<span class="pc bpc" id="L186" title="2 of 6 branches missed.">        if ((dataId == null || dataId.isBlank()) &amp;&amp; body != null) {</span>
+<span class="fc" id="L187">            dataId = body.path(&quot;data&quot;).path(&quot;id&quot;).asText(&quot;&quot;);</span>
         }
-<span class="fc bfc" id="L149" title="All 2 branches covered.">        if (!mercadoPagoService.validarFirmaWebhook(xSignature, xRequestId, dataId)) {</span>
-<span class="fc" id="L150">            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of(&quot;ok&quot;, false, &quot;error&quot;, &quot;Firma inválida&quot;));</span>
+<span class="fc bfc" id="L189" title="All 2 branches covered.">        if (!mercadoPagoService.validarFirmaWebhook(xSignature, xRequestId, dataId)) {</span>
+<span class="fc" id="L190">            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of(&quot;ok&quot;, false, &quot;error&quot;, &quot;Firma inválida&quot;));</span>
         }
-<span class="pc bpc" id="L152" title="2 of 4 branches missed.">        if (dataId != null &amp;&amp; !dataId.isBlank()) {</span>
-<span class="fc" id="L153">            mercadoPagoService.verificarYRegistrarPago(dataId);</span>
+<span class="pc bpc" id="L192" title="2 of 4 branches missed.">        if (dataId != null &amp;&amp; !dataId.isBlank()) {</span>
+<span class="fc" id="L193">            mercadoPagoService.verificarYRegistrarPago(dataId);</span>
         }
-<span class="fc" id="L155">        return ResponseEntity.ok(Map.of(&quot;ok&quot;, true));</span>
+<span class="fc" id="L195">        return ResponseEntity.ok(Map.of(&quot;ok&quot;, true));</span>
     }
 
     @GetMapping(&quot;/administrador/integraciones/estado&quot;)
     public List&lt;Map&lt;String, Object&gt;&gt; estadoIntegraciones() {
-<span class="fc" id="L160">        List&lt;Map&lt;String, Object&gt;&gt; list = new java.util.ArrayList&lt;&gt;();</span>
-<span class="fc" id="L161">        list.add(item(&quot;RENIEC&quot;, &quot;Identidad&quot;, proveedorDni.isConfigurado(), &quot;Consulta DNI en recepción, médico y administración.&quot;));</span>
-<span class="fc" id="L162">        list.add(item(&quot;Mercado Pago Sandbox&quot;, &quot;Pagos&quot;, mercadoPagoService.isConfigurado(), &quot;Checkout Pro, webhook x-signature y conciliación.&quot;));</span>
-<span class="fc" id="L163">        list.add(item(&quot;Google Calendar + .ics&quot;, &quot;Calendario&quot;, true, &quot;Exportación directa .ics y plantilla Google Calendar.&quot;));</span>
-<span class="fc" id="L164">        list.add(item(&quot;Google Maps&quot;, &quot;Ubicación&quot;, true, &quot;Mapa interactivo oficial de la sede San Gregorio, Ate (-12.02867, -76.90480).&quot;));</span>
-<span class="fc" id="L165">        list.add(item(&quot;Ticket PDF + QR&quot;, &quot;Documentos&quot;, true, &quot;Generación OpenPDF + ZXing QR para citas y recetas.&quot;));</span>
-<span class="fc" id="L166">        list.add(item(&quot;Gemini + FAQ&quot;, &quot;Asistencia&quot;, asistenteService.isConfigurado(), &quot;Asistente IA con respaldo automático en FAQ local.&quot;));</span>
-<span class="fc" id="L167">        list.add(item(&quot;Nager.Date&quot;, &quot;Feriados&quot;, true, &quot;Feriados oficiales de Perú para horarios y reservas.&quot;));</span>
-<span class="fc" id="L168">        list.add(item(&quot;RxNorm&quot;, &quot;Farmacia&quot;, true, &quot;Catálogo normalizado de medicamentos NIH/NLM.&quot;));</span>
-<span class="fc" id="L169">        return list;</span>
+<span class="fc" id="L200">        List&lt;Map&lt;String, Object&gt;&gt; list = new java.util.ArrayList&lt;&gt;();</span>
+<span class="fc" id="L201">        list.add(item(&quot;RENIEC&quot;, &quot;Identidad&quot;, proveedorDni.isConfigurado(), &quot;Consulta DNI en recepción, médico y administración.&quot;));</span>
+<span class="fc" id="L202">        list.add(item(&quot;Mercado Pago Sandbox&quot;, &quot;Pagos&quot;, mercadoPagoService.isConfigurado(), &quot;Checkout Pro, webhook x-signature y conciliación.&quot;));</span>
+<span class="fc" id="L203">        list.add(item(&quot;Google Calendar + .ics&quot;, &quot;Calendario&quot;, true, &quot;Exportación directa .ics y plantilla Google Calendar.&quot;));</span>
+<span class="fc" id="L204">        list.add(item(&quot;Google Maps&quot;, &quot;Ubicación&quot;, true, &quot;Mapa interactivo oficial de la sede San Gregorio, Ate (-12.02867, -76.90480).&quot;));</span>
+<span class="fc" id="L205">        list.add(item(&quot;Ticket PDF + QR&quot;, &quot;Documentos&quot;, true, &quot;Generación OpenPDF + ZXing QR para citas y recetas.&quot;));</span>
+<span class="fc" id="L206">        list.add(item(&quot;Gemini + FAQ&quot;, &quot;Asistencia&quot;, asistenteService.isConfigurado(), &quot;Asistente IA con respaldo automático en FAQ local.&quot;));</span>
+<span class="fc" id="L207">        list.add(item(&quot;Nager.Date&quot;, &quot;Feriados&quot;, true, &quot;Feriados oficiales de Perú para horarios y reservas.&quot;));</span>
+<span class="fc" id="L208">        list.add(item(&quot;RxNorm&quot;, &quot;Farmacia&quot;, true, &quot;Catálogo normalizado de medicamentos NIH/NLM.&quot;));</span>
+<span class="fc" id="L209">        return list;</span>
     }
 
     private Map&lt;String, Object&gt; item(String nombre, String categoria, boolean activo, String detalle) {
-<span class="fc" id="L173">        Map&lt;String, Object&gt; map = new LinkedHashMap&lt;&gt;();</span>
-<span class="fc" id="L174">        map.put(&quot;nombre&quot;, nombre);</span>
-<span class="fc" id="L175">        map.put(&quot;categoria&quot;, categoria);</span>
-<span class="fc" id="L176">        map.put(&quot;activo&quot;, activo);</span>
-<span class="fc" id="L177">        map.put(&quot;detalle&quot;, detalle);</span>
-<span class="fc" id="L178">        return map;</span>
+<span class="fc" id="L213">        Map&lt;String, Object&gt; map = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc" id="L214">        map.put(&quot;nombre&quot;, nombre);</span>
+<span class="fc" id="L215">        map.put(&quot;categoria&quot;, categoria);</span>
+<span class="fc" id="L216">        map.put(&quot;activo&quot;, activo);</span>
+<span class="fc" id="L217">        map.put(&quot;detalle&quot;, detalle);</span>
+<span class="fc" id="L218">        return map;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

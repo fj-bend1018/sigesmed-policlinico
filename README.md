@@ -108,8 +108,13 @@ Luego abre `http://localhost:4200` en tu navegador.
   ```powershell
   mvn test -Pintegration -f backend/pom.xml
   ```
-- **Frontend (compilación y unitarias):**
+- **Frontend (build producción y unitarias Karma):**
   ```powershell
-  npm --prefix frontend run build
-  npm --prefix frontend test -- --watch=false
+  npm --prefix frontend run build -- --configuration production
+  npm --prefix frontend test -- --watch=false --browsers=ChromeHeadless
   ```
+- **Frontend (E2E multi-rol Playwright en Chrome escritorio, móvil 375px y Firefox):**
+  ```powershell
+  npx --prefix frontend playwright test --config=frontend/playwright.config.ts
+  ```
+- **Auditoría QA y seguridad Sprint 4:** Ver resultados reales, cobertura JaCoCo, procedimiento de rollback `V6` y guía de webhook Mercado Pago en [docs/VERIFICACION_SPRINT4.md](docs/VERIFICACION_SPRINT4.md).

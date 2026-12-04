@@ -173,3 +173,93 @@ Ejecutada con backend local en `http://127.0.0.1:8081` (perfil `dev` contra Post
 2. **Pruebas automatizadas contra internet real:** Todas las pruebas `JUnit`/`MockRestServiceServer` siguen sin salida a internet (Regla 2); las llamadas reales a `apisperu`, `RxNorm` y `Gemini` se validaron en el paso manual con las variables locales de `.env`.
 3. **Suite `@Tag("integration")` (`CitaConcurrenciaIntegrationTest`, 2 pruebas):** Excluida por defecto en `pom.xml` porque requiere `SIGESMED_TEST_DB_URL` dedicada separada de la base de desarrollo.
 4. **`mvn clean` sobre `backend/target`:** En Windows con el IDE abierto, `maven-clean-plugin` no pudo eliminar el directorio `backend/target/classes/com/sigesmed/api/service/integracion` por bloqueo de archivo del Language Server Java; se eliminaron todos los `.class` y `jacoco.exec` antes de ejecutar `mvn verify -f backend/pom.xml`, recompilando íntegramente las 108 clases principales y 30 de prueba.
+
+---
+
+## 8. Hardening de Seguridad, Concurrencia, BD y Playwright Multi-Rol (`fix/sprint4-hardening`)
+
+- **Rama:** `fix/sprint4-hardening` (derivada de `fix/sprint4-cierre`; `master` `c3f9571` y tag `avance3-entrega-final` `8a7991a` sin modificar).
+
+### 8.1 Controles y Pruebas Implementadas
+
+| Área | Cambios aplicados | Verificación real | Resultado |
+|---|---|---|---|
+| **1. DNI público (`GET /api/v1/integraciones/dni/*`)** | `DniRateLimiter` (10 req/min por IP → `429`), respuesta minimizada `DniPublicResponse` (`nombres`, `apellidoPaterno`, `apellidoMaterno`), validación `^[0-9]{8}$` (`400`) y sin registro de DNI completo en logs (`4fa3eeb`). | `IntegracionesControllerTest` + `Sprint4RoleAuthorizationTest` (`9/9`): 10 consultas pasan y la 11.ª retorna `429`. | **Aprobado** |
+| **2. Matriz autorización, IDOR y CSRF** | Cierre de **BUG-09** (IDOR en `GET /pagos/mercadopago/verificar` para `PACIENTE` ajeno → `403`, `MercadoPagoService.verificarYRegistrarPagoParaUsuario`) + `AuthorizationMatrixTest` (todos los endpoints × 5 roles, IDOR entre mismos roles en rutas `{id}` → `403`/`404` y falta de CSRF → `403`) (`b711686`). | `AuthorizationMatrixTest` (`36/36`), `IntegracionesControllerTest` + `MercadoPagoServiceTest` (`52/52`). | **Aprobado** |
+| **3. Entradas extremas, Excel/PDF/HTML** | Handlers en `GlobalExceptionHandler` (`400`/`404`/`405`/`415`, cero `500`), límites de tamaño/rango en controladores Sprint 4, sanitización de fórmulas Excel (`=`, `+`, `-`, `@`, `\t`, `\r` prefijadas con `'`) en `DocumentoExportService` y escape en PDF/DOM (`d4e36fa`). | `InputValidationFuzzTest` + `DocumentoExportServiceTest` + suites de controladores (`79/79`, **0 HTTP 500**). | **Aprobado** |
+| **4. Concurrencia e idempotencia** | Bloqueo `findByIdForUpdate` + rechazo `409` en citas ya pagadas + caché/reutilización idempotente de preferencia pendiente en doble clic (`MercadoPagoService`); unicidad `external_id` con manejo `DataIntegrityViolationException`; rechazo `409` ante receta idéntica reenviada en la misma cita permitiendo recetas con contenido distinto (`DoctorClinicoController`) (`3bc8378`). | `ConcurrencyAndIdempotencyTest` + `CitaConcurrenciaIntegrationTest` (`-Pintegration` contra PostgreSQL 17.11 en esquema temporal: 2 hilos simultáneos → 1 gana, 1 recibe `409`). | **Aprobado** |
+| **5. Migración Flyway V6 (limpia y sobre V1–V5)** | `FlywayMigrationV6Test` verifica V1→V6 desde cero (6 migraciones, 20 tablas, 5 medicamentos) **y** V1→V5 con datos previos (`usuario`, `doctor`, `paciente`, `horario`, `pago`, `cita`) actualizados a V6 preservando integridad e insertando FK en `consulta_clinica`, `familiar_paciente` y `pago_transaccion`. | `FlywayMigrationV6Test` (`2/2` en PostgreSQL 17.11 sobre esquemas temporales eliminados al terminar). | **Aprobado** |
+| **6. Navegador real (Playwright)** | Corregido **BUG-10** (`RolePortalComponent`: `readonly navigation` en constructor + `trackByNavKey`). Suite `frontend/e2e/sprint4.spec.ts` ejecutada haciendo clic en la UI para los 4 roles (PACIENTE, RECEPCIONISTA, ADMINISTRADOR, DOCTOR) + verificación de escape XSS en DOM (`c85eea0`). | `chrome-desktop` (`1280x800`, 1.9m), `chrome-mobile` (`375x812`, 2.1m), `firefox-desktop` (`1280x800`, 2.6m): **3/3 passed**, **0 errores de consola**, **0 `pageerror`**, **0 respuestas `>= 400`**. | **Aprobado** |
+| **7. Calidad, auditorías y secretos** | `mvn verify`, `ng build --configuration production`, `ng test` (Karma), `npm audit --json`, `dependency-check-maven` y escaneo de secretos en árbol de trabajo + `git log --all`. | Ver sección 8.2. | **Parcial (`dependency-check` sin NVD API key)** |
+| **8. Mercado Pago tarjeta y webhook real** | Sin simulación artificial; requiere túnel HTTPS público (`ngrok`) y `SIGESMED_MP_WEBHOOK_SECRET`. | No ejecutado por ausencia de túnel HTTPS público ni secreto webhook en el entorno. | **`no probado`** |
+
+### 8.2 Evidencia de Calidad, Cobertura, Auditorías y Secretos
+
+- **Backend (`mvn clean verify -f backend/pom.xml` → fallback `.class`/`jacoco.exec` + `mvn verify`):**
+  - Nota: `mvn clean` falló por bloqueo de directorio del Language Server en Windows (`backend\target\classes\com\sigesmed\api\config`); se eliminaron `.class` y `jacoco.exec` y `mvn verify` recompiló `109` clases principales y `33` de prueba.
+  - **`mvn verify` (sin `-Pintegration`):** `Tests run: 284, Failures: 0, Errors: 0, Skipped: 0` (`BUILD SUCCESS`, 02:35 min).
+  - **`-Pintegration` (`CitaConcurrenciaIntegrationTest`):** `Tests run: 2, Failures: 0, Errors: 0, Skipped: 0` (esquema temporal PostgreSQL 17.11 limpio). **Total backend: 286 pruebas.**
+  - **JaCoCo (`backend/reports/jacoco/jacoco.csv`, 105 clases):** **Líneas `90,48 %` (`2129/2353`)** (objetivo ≥ 85 %), Ramas `68,19 %` (`791/1160`), Instrucciones `90,44 %`, Métodos `84,70 %`.
+- **Frontend (`ng build --configuration production` & `ng test`):**
+  - Build producción: **`0` errores** (`Initial total: 487.20 kB`, `52.579 s`).
+  - Karma (`ChromeHeadless`): **`11 de 11 SUCCESS`** (`0.825 s`).
+- **Auditoría de dependencias (`npm audit --json`):**
+  - Total: **63 vulnerabilidades** (`4` críticas, `22` altas, `32` moderadas, `5` bajas).
+  - Críticas (4): `cross-spawn`, `piscina`, `tar`, `websocket-driver`.
+  - Altas notables (22): `@angular/core`, `@angular/common`, `@angular/router`, `@angular/compiler` (XSRF protocol-relative / i18n XSS en rama Angular 17.3 LTS, mitigado en SIGESMED porque la API usa rutas relativas propias `/api/v1` y no usa plantillas i18n dinámicas), y dependencias de desarrollo (`@angular-devkit/build-angular`, `@angular/cli`, `vite`, `webpack-dev-server`, `http-proxy-middleware`, `ws`, `cacache`, `postcss`, `serialize-javascript`, `picomatch`, `tmp`).
+- **OWASP `dependency-check` (`mvn org.owasp:dependency-check-maven:check`):**
+  - **`no probado`** — Falló tras `25.0 s` con `NvdApiException: Invalid API Key, length of 0 too short` / `NoDataException` (la versión `13.0.0` exige definir `-DnvdApiKey=...`).
+- **Escaneo de secretos (`git grep` + `git log --all -G`):**
+  - Patrones buscados: `APP_USR-`, `AIza`, `TEST-...`, `Bearer `, JWT (`eyJ...`), `pooler.supabase.com` y JDBC no local en historial completo y archivos rastreados: **`0` coincidencias / secretos expuestos**.
+
+### 8.3 Bugs Adicionales Detectados y Cerrados en Hardening
+
+| ID | Severidad | Componente | Descripción y corrección |
+|---|---|---|---|
+| **BUG-09** | Crítica (IDOR) | `MercadoPagoService.java`, `IntegracionesController.java` | `GET /api/v1/pagos/mercadopago/verificar` permitía a cualquier `PACIENTE` consultar `paymentId` de otra cuenta y disparar el registro del pago. Corregido en `b711686` validando propiedad de `Cita` (`403 Forbidden` o `404 Not Found` si no hay cita asociada). |
+| **BUG-10** | Media (UI Angular) | `role-portal.component.ts`, `role-portal.component.html` | `get navigation()` devolvía un arreglo nuevo en cada ciclo de detección de cambios sin `trackBy`; al desenfocar filtros (`#admin-doc-search`), Angular recreaba los nodos `<a routerLink>` del menú lateral y se perdía el clic del usuario. Corregido en `c85eea0` con `readonly navigation` en constructor + `trackByNavKey`. |
+
+---
+
+## 9. Procedimiento SQL de Reversión (Rollback de Migración `V6`)
+
+Si necesitas revertir `V6__modulos_clinicos_y_apis.sql` tras haberla aplicado (respetando el orden inverso de claves foráneas):
+
+```sql
+BEGIN;
+
+DROP TABLE IF EXISTS pago_transaccion CASCADE;
+DROP TABLE IF EXISTS familiar_paciente CASCADE;
+DROP TABLE IF EXISTS receta_item CASCADE;
+DROP TABLE IF EXISTS receta CASCADE;
+DROP TABLE IF EXISTS consulta_clinica CASCADE;
+DROP TABLE IF EXISTS medicamento CASCADE;
+
+DELETE FROM flyway_schema_history WHERE version = '6';
+
+COMMIT;
+```
+
+> **Advertencia:** Ejecuta el rollback solo tras respaldar las tablas nuevas si ya existen registros en producción (`pg_dump -t medicamento -t consulta_clinica -t receta -t receta_item -t familiar_paciente -t pago_transaccion ...`), ya que `DROP TABLE` elimina los datos del Sprint 4 manteniendo intactas las tablas de `V1`–`V5`.
+
+---
+
+## 10. Guía Manual Paso a Paso — Mercado Pago Sandbox con Tarjeta y Webhook Real (`no probado`)
+
+1. **Instalar/iniciar túnel HTTPS público hacia el backend (`8081`):**
+   ```powershell
+   ngrok http 8081
+   ```
+   Anota la URL HTTPS generada (ej. `https://<subdominio>.ngrok-free.app`).
+2. **Configurar variables de entorno reales (sin guardarlas en Git):**
+   - `SIGESMED_MP_ACCESS_TOKEN`: token *Sandbox* (`APP_USR-...` de tu aplicación de pruebas en Mercado Pago Developers).
+   - `SIGESMED_MP_WEBHOOK_SECRET`: clave secreta generada en **Tus integraciones → Webhooks → Modo pruebas** en el panel de Mercado Pago.
+   - `SIGESMED_MP_PERMITIR_WEBHOOK_SIN_FIRMA=false` (mantener cerrado).
+3. **Registrar la URL de notificación en Mercado Pago Developers:**
+   - URL: `https://<subdominio>.ngrok-free.app/api/v1/pagos/mercadopago/webhook`
+   - Evento: **`payment`** (Pagos).
+4. **Ejecutar flujo real:**
+   - Iniciar backend (`mvn -f backend/pom.xml spring-boot:run`) y frontend (`npm --prefix frontend start`).
+   - Iniciar sesión como `PACIENTE`, reservar una cita y hacer clic en **Ir a Mercado Pago Sandbox →**.
+   - Pagar en Checkout Pro Sandbox usando la tarjeta de prueba **APRO** de Mercado Pago Perú.
+   - Verificar en `ngrok` / logs del backend la llegada de `POST /api/v1/pagos/mercadopago/webhook` con cabeceras `x-signature` y `x-request-id` respondiendo `HTTP 200`, comprobar que la cita pasó a **`CONFIRMADA`** y que existe una única fila `APROBADO` en `pago_transaccion` y `pago`.

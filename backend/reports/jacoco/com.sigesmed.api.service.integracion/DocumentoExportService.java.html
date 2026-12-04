@@ -147,42 +147,56 @@ import org.springframework.stereotype.Service;
 <span class="fc bfc" id="L147" title="All 2 branches covered.">            for (Cita c : citas) {</span>
 <span class="fc" id="L148">                Row r = sheet.createRow(rowIdx++);</span>
 <span class="fc" id="L149">                r.createCell(0).setCellValue(c.getId());</span>
-<span class="fc" id="L150">                r.createCell(1).setCellValue(c.getHorario().getFecha().toString());</span>
-<span class="fc" id="L151">                r.createCell(2).setCellValue(c.getHorario().getHora().toString().substring(0, 5));</span>
-<span class="fc" id="L152">                r.createCell(3).setCellValue(c.getPaciente().getNombre() + &quot; &quot; + c.getPaciente().getApellidoPaterno());</span>
-<span class="fc" id="L153">                r.createCell(4).setCellValue(c.getPaciente().getDni());</span>
+<span class="fc" id="L150">                r.createCell(1).setCellValue(sanitizeExcelCell(c.getHorario().getFecha().toString()));</span>
+<span class="fc" id="L151">                r.createCell(2).setCellValue(sanitizeExcelCell(c.getHorario().getHora().toString().substring(0, 5)));</span>
+<span class="fc" id="L152">                r.createCell(3).setCellValue(sanitizeExcelCell(c.getPaciente().getNombre() + &quot; &quot; + c.getPaciente().getApellidoPaterno()));</span>
+<span class="fc" id="L153">                r.createCell(4).setCellValue(sanitizeExcelCell(c.getPaciente().getDni()));</span>
 <span class="fc bfc" id="L154" title="All 2 branches covered.">                String area = c.getServicioComplementario() != null</span>
 <span class="fc" id="L155">                        ? c.getServicioComplementario().getNombre()</span>
 <span class="pc bpc" id="L156" title="1 of 2 branches missed.">                        : (c.getEspecialidad() != null ? c.getEspecialidad().getNombre() : &quot;—&quot;);</span>
-<span class="fc" id="L157">                r.createCell(5).setCellValue(area);</span>
-<span class="fc bfc" id="L158" title="All 2 branches covered.">                r.createCell(6).setCellValue(c.getHorario().getDoctor() != null ? c.getHorario().getDoctor().getNombre() : &quot;Servicio&quot;);</span>
-<span class="fc" id="L159">                r.createCell(7).setCellValue(c.getEstado().name());</span>
-<span class="fc" id="L160">            }</span>
-<span class="fc bfc" id="L161" title="All 2 branches covered.">            for (int i = 0; i &lt; cols.length; i++) {</span>
-<span class="fc" id="L162">                sheet.autoSizeColumn(i);</span>
+<span class="fc" id="L157">                r.createCell(5).setCellValue(sanitizeExcelCell(area));</span>
+<span class="fc" id="L158">                r.createCell(6).setCellValue(sanitizeExcelCell(</span>
+<span class="fc bfc" id="L159" title="All 2 branches covered.">                        c.getHorario().getDoctor() != null ? c.getHorario().getDoctor().getNombre() : &quot;Servicio&quot;));</span>
+<span class="fc" id="L160">                r.createCell(7).setCellValue(sanitizeExcelCell(c.getEstado().name()));</span>
+<span class="fc" id="L161">            }</span>
+<span class="fc bfc" id="L162" title="All 2 branches covered.">            for (int i = 0; i &lt; cols.length; i++) {</span>
+<span class="fc" id="L163">                sheet.autoSizeColumn(i);</span>
             }
-<span class="fc" id="L164">            wb.write(out);</span>
-<span class="fc" id="L165">            return out.toByteArray();</span>
-<span class="nc" id="L166">        } catch (Exception ex) {</span>
-<span class="nc" id="L167">            throw new IllegalStateException(&quot;No se pudo generar el reporte Excel.&quot;, ex);</span>
+<span class="fc" id="L165">            wb.write(out);</span>
+<span class="fc" id="L166">            return out.toByteArray();</span>
+<span class="nc" id="L167">        } catch (Exception ex) {</span>
+<span class="nc" id="L168">            throw new IllegalStateException(&quot;No se pudo generar el reporte Excel.&quot;, ex);</span>
         }
     }
 
+    static String sanitizeExcelCell(String value) {
+<span class="fc bfc" id="L173" title="All 2 branches covered.">        if (value == null) return &quot;&quot;;</span>
+<span class="fc" id="L174">        String trimmed = value.stripLeading();</span>
+<span class="pc bpc" id="L175" title="1 of 2 branches missed.">        if (!trimmed.isEmpty()) {</span>
+<span class="fc" id="L176">            char first = trimmed.charAt(0);</span>
+<span class="fc bfc" id="L177" title="All 8 branches covered.">            if (first == '=' || first == '+' || first == '-' || first == '@'</span>
+<span class="pc bpc" id="L178" title="2 of 4 branches missed.">                    || value.charAt(0) == '\t' || value.charAt(0) == '\r') {</span>
+<span class="fc" id="L179">                return &quot;'&quot; + value;</span>
+            }
+        }
+<span class="fc" id="L182">        return value;</span>
+    }
+
     private void addRow(PdfPTable table, String k, String v, Font kf, Font vf) {
-<span class="fc" id="L172">        PdfPCell c1 = new PdfPCell(new Phrase(k, kf));</span>
-<span class="fc" id="L173">        c1.setPadding(5);</span>
-<span class="fc" id="L174">        c1.setBackgroundColor(new Color(238, 244, 240));</span>
-<span class="fc" id="L175">        PdfPCell c2 = new PdfPCell(new Phrase(v, vf));</span>
-<span class="fc" id="L176">        c2.setPadding(5);</span>
-<span class="fc" id="L177">        table.addCell(c1);</span>
-<span class="fc" id="L178">        table.addCell(c2);</span>
-<span class="fc" id="L179">    }</span>
+<span class="fc" id="L186">        PdfPCell c1 = new PdfPCell(new Phrase(k, kf));</span>
+<span class="fc" id="L187">        c1.setPadding(5);</span>
+<span class="fc" id="L188">        c1.setBackgroundColor(new Color(238, 244, 240));</span>
+<span class="fc" id="L189">        PdfPCell c2 = new PdfPCell(new Phrase(v, vf));</span>
+<span class="fc" id="L190">        c2.setPadding(5);</span>
+<span class="fc" id="L191">        table.addCell(c1);</span>
+<span class="fc" id="L192">        table.addCell(c2);</span>
+<span class="fc" id="L193">    }</span>
 
     private byte[] generarQrPng(String content, int width, int height) throws Exception {
-<span class="fc" id="L182">        BitMatrix matrix = new QRCodeWriter().encode(content, BarcodeFormat.QR_CODE, width, height);</span>
-<span class="fc" id="L183">        try (ByteArrayOutputStream png = new ByteArrayOutputStream()) {</span>
-<span class="fc" id="L184">            MatrixToImageWriter.writeToStream(matrix, &quot;PNG&quot;, png);</span>
-<span class="fc" id="L185">            return png.toByteArray();</span>
+<span class="fc" id="L196">        BitMatrix matrix = new QRCodeWriter().encode(content, BarcodeFormat.QR_CODE, width, height);</span>
+<span class="fc" id="L197">        try (ByteArrayOutputStream png = new ByteArrayOutputStream()) {</span>
+<span class="fc" id="L198">            MatrixToImageWriter.writeToStream(matrix, &quot;PNG&quot;, png);</span>
+<span class="fc" id="L199">            return png.toByteArray();</span>
         }
     }
 }

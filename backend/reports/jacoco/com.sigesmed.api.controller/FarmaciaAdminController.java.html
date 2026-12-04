@@ -53,43 +53,62 @@ public class FarmaciaAdminController {
     @PostMapping(&quot;/medicamentos&quot;)
     @Transactional
     public Medicamento crearMedicamento(@RequestBody MedPayload p) {
-<span class="pc bpc" id="L56" title="3 of 8 branches missed.">        if (p.codigo() == null || p.codigo().isBlank() || p.nombre() == null || p.nombre().isBlank()) {</span>
+<span class="pc bpc" id="L56" title="4 of 10 branches missed.">        if (p == null || p.codigo() == null || p.codigo().isBlank() || p.nombre() == null || p.nombre().isBlank()) {</span>
 <span class="fc" id="L57">            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;Código y nombre son obligatorios.&quot;);</span>
         }
 <span class="fc" id="L59">        String codigo = p.codigo().trim();</span>
-<span class="fc bfc" id="L60" title="All 2 branches covered.">        if (medRepo.findByCodigoIgnoreCase(codigo).isPresent()) {</span>
-<span class="fc" id="L61">            throw new ResponseStatusException(HttpStatus.CONFLICT, &quot;Ya existe un medicamento con ese código.&quot;);</span>
+<span class="fc" id="L60">        String nombre = p.nombre().trim();</span>
+<span class="pc bpc" id="L61" title="1 of 4 branches missed.">        String presentacion = (p.presentacion() == null || p.presentacion().isBlank()) ? &quot;Unidad&quot; : p.presentacion().trim();</span>
+<span class="fc" id="L62">        validarCamposMedicamento(codigo, p.rxcui(), nombre, presentacion, p.stock(), p.precio(), p.imagenUrl());</span>
+<span class="fc bfc" id="L63" title="All 2 branches covered.">        if (medRepo.findByCodigoIgnoreCase(codigo).isPresent()) {</span>
+<span class="fc" id="L64">            throw new ResponseStatusException(HttpStatus.CONFLICT, &quot;Ya existe un medicamento con ese código.&quot;);</span>
         }
-<span class="fc" id="L63">        Medicamento m = new Medicamento(codigo, p.rxcui(), p.nombre().trim(),</span>
-<span class="pc bpc" id="L64" title="1 of 2 branches missed.">                p.presentacion() == null ? &quot;Unidad&quot; : p.presentacion().trim(),</span>
-<span class="fc" id="L65">                p.stock(), p.precio(), p.imagenUrl());</span>
-<span class="fc" id="L66">        return medRepo.save(m);</span>
+<span class="fc bfc" id="L66" title="All 2 branches covered.">        Medicamento m = new Medicamento(codigo, p.rxcui() != null ? p.rxcui().trim() : null, nombre,</span>
+<span class="pc bpc" id="L67" title="1 of 2 branches missed.">                presentacion, p.stock(), p.precio(), p.imagenUrl() != null ? p.imagenUrl().trim() : null);</span>
+<span class="fc" id="L68">        return medRepo.save(m);</span>
     }
 
     @PutMapping(&quot;/medicamentos/{id}&quot;)
     @Transactional
     public Medicamento actualizarMedicamento(@PathVariable Long id, @RequestBody MedPayload p) {
-<span class="fc" id="L72">        Medicamento m = medRepo.findById(id)</span>
-<span class="fc" id="L73">                .orElseThrow(() -&gt; new ResponseStatusException(HttpStatus.NOT_FOUND, &quot;Medicamento no encontrado.&quot;));</span>
-<span class="pc bpc" id="L74" title="3 of 4 branches missed.">        if (p.nombre() != null &amp;&amp; !p.nombre().isBlank()) m.setNombre(p.nombre().trim());</span>
-<span class="pc bpc" id="L75" title="3 of 4 branches missed.">        if (p.presentacion() != null &amp;&amp; !p.presentacion().isBlank()) m.setPresentacion(p.presentacion().trim());</span>
-<span class="pc bpc" id="L76" title="1 of 2 branches missed.">        if (p.rxcui() != null) m.setRxcui(p.rxcui().trim());</span>
-<span class="pc bpc" id="L77" title="1 of 2 branches missed.">        if (p.stock() != null) m.setStock(p.stock());</span>
-<span class="pc bpc" id="L78" title="1 of 2 branches missed.">        if (p.precio() != null) m.setPrecio(p.precio());</span>
-<span class="pc bpc" id="L79" title="1 of 2 branches missed.">        if (p.imagenUrl() != null) m.setImagenUrl(p.imagenUrl().trim());</span>
-<span class="fc" id="L80">        return medRepo.save(m);</span>
+<span class="pc bpc" id="L74" title="2 of 6 branches missed.">        if (id == null || id &lt;= 0 || p == null) {</span>
+<span class="fc" id="L75">            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;Datos de medicamento inválidos.&quot;);</span>
+        }
+<span class="fc" id="L77">        validarCamposMedicamento(null, p.rxcui(), p.nombre(), p.presentacion(), p.stock(), p.precio(), p.imagenUrl());</span>
+<span class="fc" id="L78">        Medicamento m = medRepo.findById(id)</span>
+<span class="fc" id="L79">                .orElseThrow(() -&gt; new ResponseStatusException(HttpStatus.NOT_FOUND, &quot;Medicamento no encontrado.&quot;));</span>
+<span class="pc bpc" id="L80" title="3 of 4 branches missed.">        if (p.nombre() != null &amp;&amp; !p.nombre().isBlank()) m.setNombre(p.nombre().trim());</span>
+<span class="pc bpc" id="L81" title="3 of 4 branches missed.">        if (p.presentacion() != null &amp;&amp; !p.presentacion().isBlank()) m.setPresentacion(p.presentacion().trim());</span>
+<span class="pc bpc" id="L82" title="1 of 2 branches missed.">        if (p.rxcui() != null) m.setRxcui(p.rxcui().trim());</span>
+<span class="pc bpc" id="L83" title="1 of 2 branches missed.">        if (p.stock() != null) m.setStock(p.stock());</span>
+<span class="pc bpc" id="L84" title="1 of 2 branches missed.">        if (p.precio() != null) m.setPrecio(p.precio());</span>
+<span class="pc bpc" id="L85" title="1 of 2 branches missed.">        if (p.imagenUrl() != null) m.setImagenUrl(p.imagenUrl().trim());</span>
+<span class="fc" id="L86">        return medRepo.save(m);</span>
     }
+
+    private void validarCamposMedicamento(String codigo, String rxcui, String nombre, String presentacion,
+            Integer stock, BigDecimal precio, String imagenUrl) {
+<span class="pc bpc" id="L91" title="1 of 4 branches missed.">        if (codigo != null &amp;&amp; codigo.length() &gt; 40) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;Código excede 40 caracteres.&quot;);</span>
+<span class="pc bpc" id="L92" title="1 of 4 branches missed.">        if (rxcui != null &amp;&amp; rxcui.length() &gt; 40) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;RXCUI excede 40 caracteres.&quot;);</span>
+<span class="fc bfc" id="L93" title="All 4 branches covered.">        if (nombre != null &amp;&amp; nombre.length() &gt; 180) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;Nombre excede 180 caracteres.&quot;);</span>
+<span class="pc bpc" id="L94" title="1 of 4 branches missed.">        if (presentacion != null &amp;&amp; presentacion.length() &gt; 120) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;Presentación excede 120 caracteres.&quot;);</span>
+<span class="pc bpc" id="L95" title="3 of 4 branches missed.">        if (imagenUrl != null &amp;&amp; imagenUrl.length() &gt; 500) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;URL de imagen excede 500 caracteres.&quot;);</span>
+<span class="pc bpc" id="L96" title="3 of 6 branches missed.">        if (stock != null &amp;&amp; (stock &lt; 0 || stock &gt; 1_000_000)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;Stock fuera de rango.&quot;);</span>
+<span class="pc bpc" id="L97" title="2 of 6 branches missed.">        if (precio != null &amp;&amp; (precio.compareTo(BigDecimal.ZERO) &lt; 0 || precio.compareTo(new BigDecimal(&quot;999999.99&quot;)) &gt; 0)) {</span>
+<span class="nc" id="L98">            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;Precio fuera de rango.&quot;);</span>
+        }
+<span class="fc" id="L100">    }</span>
 
     @GetMapping(&quot;/recetas-recientes&quot;)
     @Transactional(readOnly = true)
     public List&lt;Map&lt;String, Object&gt;&gt; recetasRecientes() {
-<span class="fc" id="L86">        return recetaRepo.findTop20ByOrderByCreadoEnDesc().stream().map(r -&gt; Map.&lt;String, Object&gt;of(</span>
-<span class="fc" id="L87">                &quot;id&quot;, r.getId(),</span>
-<span class="fc" id="L88">                &quot;paciente&quot;, r.getPaciente().getNombre() + &quot; &quot; + r.getPaciente().getApellidoPaterno(),</span>
-<span class="fc" id="L89">                &quot;doctor&quot;, r.getDoctor().getNombre(),</span>
-<span class="fc" id="L90">                &quot;estado&quot;, r.getEstado(),</span>
-<span class="fc" id="L91">                &quot;fecha&quot;, r.getCreadoEn().toLocalDate().toString()</span>
-<span class="fc" id="L92">        )).toList();</span>
+<span class="fc" id="L105">        return recetaRepo.findTop20ByOrderByCreadoEnDesc().stream().map(r -&gt; Map.&lt;String, Object&gt;of(</span>
+<span class="fc" id="L106">                &quot;id&quot;, r.getId(),</span>
+<span class="fc" id="L107">                &quot;paciente&quot;, r.getPaciente().getNombre() + &quot; &quot; + r.getPaciente().getApellidoPaterno(),</span>
+<span class="fc" id="L108">                &quot;doctor&quot;, r.getDoctor().getNombre(),</span>
+<span class="fc" id="L109">                &quot;estado&quot;, r.getEstado(),</span>
+<span class="fc" id="L110">                &quot;fecha&quot;, r.getCreadoEn().toLocalDate().toString()</span>
+<span class="fc" id="L111">        )).toList();</span>
     }
 
     @GetMapping(&quot;/reportes/citas.xlsx&quot;)
@@ -97,12 +116,12 @@ public class FarmaciaAdminController {
     public ResponseEntity&lt;byte[]&gt; exportarExcel(
             @RequestParam(required = false) LocalDate desde,
             @RequestParam(required = false) LocalDate hasta) {
-<span class="fc" id="L100">        List&lt;Cita&gt; citas = buscarCitasEnRango(desde, hasta);</span>
-<span class="fc" id="L101">        byte[] bytes = exportService.generarReporteCitasExcel(citas);</span>
-<span class="fc" id="L102">        return ResponseEntity.ok()</span>
-<span class="fc" id="L103">                .contentType(MediaType.parseMediaType(&quot;application/vnd.openxmlformats-officedocument.spreadsheetml.sheet&quot;))</span>
-<span class="fc" id="L104">                .header(HttpHeaders.CONTENT_DISPOSITION, &quot;attachment; filename=\&quot;reporte-citas-sigesmed.xlsx\&quot;&quot;)</span>
-<span class="fc" id="L105">                .body(bytes);</span>
+<span class="fc" id="L119">        List&lt;Cita&gt; citas = buscarCitasEnRango(desde, hasta);</span>
+<span class="fc" id="L120">        byte[] bytes = exportService.generarReporteCitasExcel(citas);</span>
+<span class="fc" id="L121">        return ResponseEntity.ok()</span>
+<span class="fc" id="L122">                .contentType(MediaType.parseMediaType(&quot;application/vnd.openxmlformats-officedocument.spreadsheetml.sheet&quot;))</span>
+<span class="fc" id="L123">                .header(HttpHeaders.CONTENT_DISPOSITION, &quot;attachment; filename=\&quot;reporte-citas-sigesmed.xlsx\&quot;&quot;)</span>
+<span class="fc" id="L124">                .body(bytes);</span>
     }
 
     @GetMapping(&quot;/reportes/resumen&quot;)
@@ -110,20 +129,20 @@ public class FarmaciaAdminController {
     public Map&lt;String, Object&gt; resumenReportes(
             @RequestParam(required = false) LocalDate desde,
             @RequestParam(required = false) LocalDate hasta) {
-<span class="fc" id="L113">        List&lt;Cita&gt; citas = buscarCitasEnRango(desde, hasta);</span>
-<span class="fc" id="L114">        long atendidas = citas.stream().filter(c -&gt; &quot;ATENDIDA&quot;.equals(c.getEstado().name())).count();</span>
-<span class="fc" id="L115">        long ausencias = citas.stream().filter(c -&gt; &quot;NO_ASISTIO&quot;.equals(c.getEstado().name())).count();</span>
-<span class="fc bfc" id="L116" title="All 2 branches covered.">        long servicios = citas.stream().filter(c -&gt; c.getServicioComplementario() != null).count();</span>
-<span class="fc" id="L117">        return Map.of(&quot;total&quot;, citas.size(), &quot;atendidas&quot;, atendidas, &quot;ausencias&quot;, ausencias, &quot;servicios&quot;, servicios);</span>
+<span class="fc" id="L132">        List&lt;Cita&gt; citas = buscarCitasEnRango(desde, hasta);</span>
+<span class="fc" id="L133">        long atendidas = citas.stream().filter(c -&gt; &quot;ATENDIDA&quot;.equals(c.getEstado().name())).count();</span>
+<span class="fc" id="L134">        long ausencias = citas.stream().filter(c -&gt; &quot;NO_ASISTIO&quot;.equals(c.getEstado().name())).count();</span>
+<span class="fc bfc" id="L135" title="All 2 branches covered.">        long servicios = citas.stream().filter(c -&gt; c.getServicioComplementario() != null).count();</span>
+<span class="fc" id="L136">        return Map.of(&quot;total&quot;, citas.size(), &quot;atendidas&quot;, atendidas, &quot;ausencias&quot;, ausencias, &quot;servicios&quot;, servicios);</span>
     }
 
     private List&lt;Cita&gt; buscarCitasEnRango(LocalDate desde, LocalDate hasta) {
-<span class="pc bpc" id="L121" title="1 of 6 branches missed.">        if (desde != null &amp;&amp; hasta != null &amp;&amp; desde.isAfter(hasta)) {</span>
-<span class="fc" id="L122">            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;La fecha 'desde' no puede ser posterior a 'hasta'.&quot;);</span>
+<span class="pc bpc" id="L140" title="1 of 6 branches missed.">        if (desde != null &amp;&amp; hasta != null &amp;&amp; desde.isAfter(hasta)) {</span>
+<span class="fc" id="L141">            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;La fecha 'desde' no puede ser posterior a 'hasta'.&quot;);</span>
         }
-<span class="fc bfc" id="L124" title="All 2 branches covered.">        LocalDate start = desde != null ? desde : LocalDate.of(1900, 1, 1);</span>
-<span class="fc bfc" id="L125" title="All 2 branches covered.">        LocalDate end = hasta != null ? hasta : LocalDate.of(9999, 12, 31);</span>
-<span class="fc" id="L126">        return citaRepo.findForReportBetween(start, end);</span>
+<span class="fc bfc" id="L143" title="All 2 branches covered.">        LocalDate start = desde != null ? desde : LocalDate.of(1900, 1, 1);</span>
+<span class="fc bfc" id="L144" title="All 2 branches covered.">        LocalDate end = hasta != null ? hasta : LocalDate.of(9999, 12, 31);</span>
+<span class="fc" id="L145">        return citaRepo.findForReportBetween(start, end);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

@@ -45,36 +45,48 @@ public class PacienteModulosController {
     @Transactional
     public Map&lt;String, Object&gt; agregarFamiliar(@RequestBody FamiliarInput in, @AuthenticationPrincipal UsuarioPrincipal u) {
 <span class="pc" id="L47">        Paciente p = pacienteRepo.findByUsuario_Id(u.getId()).orElseThrow(() -&gt; new ResponseStatusException(HttpStatus.NOT_FOUND));</span>
-<span class="pc bpc" id="L48" title="1 of 4 branches missed.">        if (in.dni() == null || !in.dni().matches(&quot;^[0-9]{8}$&quot;)) {</span>
+<span class="pc bpc" id="L48" title="1 of 6 branches missed.">        if (in == null || in.dni() == null || !in.dni().matches(&quot;^[0-9]{8}$&quot;)) {</span>
 <span class="fc" id="L49">            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;DNI de 8 dígitos requerido.&quot;);</span>
         }
-<span class="fc" id="L51">        FamiliarPaciente saved = famRepo.save(new FamiliarPaciente(p, in.dni(), in.nombres(), in.apellidos(), in.parentesco(), in.fechaNacimiento()));</span>
-<span class="fc" id="L52">        return Map.of(&quot;id&quot;, saved.getId(), &quot;dni&quot;, saved.getDni());</span>
+<span class="pc bpc" id="L51" title="2 of 6 branches missed.">        if (in.nombres() == null || in.nombres().isBlank() || in.nombres().length() &gt; 120</span>
+<span class="pc bpc" id="L52" title="3 of 6 branches missed.">                || in.apellidos() == null || in.apellidos().isBlank() || in.apellidos().length() &gt; 120) {</span>
+<span class="fc" id="L53">            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;Nombres y apellidos válidos requeridos (máx. 120 caracteres).&quot;);</span>
+        }
+<span class="pc bpc" id="L55" title="2 of 4 branches missed.">        String parentesco = (in.parentesco() == null || in.parentesco().isBlank()) ? &quot;Familiar&quot; : in.parentesco().trim();</span>
+<span class="pc bpc" id="L56" title="1 of 2 branches missed.">        if (parentesco.length() &gt; 60) {</span>
+<span class="nc" id="L57">            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;Parentesco excede 60 caracteres.&quot;);</span>
+        }
+<span class="fc" id="L59">        FamiliarPaciente saved = famRepo.save(new FamiliarPaciente(</span>
+<span class="fc" id="L60">                p, in.dni(), in.nombres().trim(), in.apellidos().trim(), parentesco, in.fechaNacimiento()));</span>
+<span class="fc" id="L61">        return Map.of(&quot;id&quot;, saved.getId(), &quot;dni&quot;, saved.getDni());</span>
     }
 
     @DeleteMapping(&quot;/familiares/{id}&quot;)
     @Transactional
     public Map&lt;String, Object&gt; eliminarFamiliar(@PathVariable Long id, @AuthenticationPrincipal UsuarioPrincipal u) {
-<span class="pc" id="L58">        Paciente p = pacienteRepo.findByUsuario_Id(u.getId()).orElseThrow(() -&gt; new ResponseStatusException(HttpStatus.NOT_FOUND));</span>
-<span class="fc" id="L59">        FamiliarPaciente f = famRepo.findById(id).orElseThrow(() -&gt; new ResponseStatusException(HttpStatus.NOT_FOUND));</span>
-<span class="fc bfc" id="L60" title="All 2 branches covered.">        if (!f.getPacienteTitular().getId().equals(p.getId())) throw new ResponseStatusException(HttpStatus.FORBIDDEN);</span>
-<span class="fc" id="L61">        famRepo.delete(f);</span>
-<span class="fc" id="L62">        return Map.of(&quot;ok&quot;, true);</span>
+<span class="pc bpc" id="L67" title="1 of 4 branches missed.">        if (id == null || id &lt;= 0) {</span>
+<span class="fc" id="L68">            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;Identificador de familiar inválido.&quot;);</span>
+        }
+<span class="pc" id="L70">        Paciente p = pacienteRepo.findByUsuario_Id(u.getId()).orElseThrow(() -&gt; new ResponseStatusException(HttpStatus.NOT_FOUND));</span>
+<span class="fc" id="L71">        FamiliarPaciente f = famRepo.findById(id).orElseThrow(() -&gt; new ResponseStatusException(HttpStatus.NOT_FOUND));</span>
+<span class="fc bfc" id="L72" title="All 2 branches covered.">        if (!f.getPacienteTitular().getId().equals(p.getId())) throw new ResponseStatusException(HttpStatus.FORBIDDEN);</span>
+<span class="fc" id="L73">        famRepo.delete(f);</span>
+<span class="fc" id="L74">        return Map.of(&quot;ok&quot;, true);</span>
     }
 
     @GetMapping(&quot;/recetas&quot;)
     @Transactional(readOnly = true)
     public List&lt;Map&lt;String, Object&gt;&gt; misRecetas(@AuthenticationPrincipal UsuarioPrincipal u) {
-<span class="pc" id="L68">        Paciente p = pacienteRepo.findByUsuario_Id(u.getId()).orElseThrow(() -&gt; new ResponseStatusException(HttpStatus.NOT_FOUND));</span>
-<span class="fc" id="L69">        return recetaRepo.findByPaciente_IdOrderByCreadoEnDesc(p.getId()).stream().map(r -&gt; Map.&lt;String, Object&gt;of(</span>
-<span class="fc" id="L70">                &quot;id&quot;, r.getId(), &quot;citaId&quot;, r.getCita().getId(), &quot;doctor&quot;, r.getDoctor().getNombre(),</span>
-<span class="pc bpc" id="L71" title="1 of 2 branches missed.">                &quot;diagnostico&quot;, r.getDiagnostico() == null ? &quot;&quot; : r.getDiagnostico(),</span>
-<span class="fc" id="L72">                &quot;fecha&quot;, r.getCreadoEn().toLocalDate().toString(),</span>
-<span class="fc" id="L73">                &quot;items&quot;, r.getItems().stream().map(i -&gt; Map.of(</span>
-<span class="fc" id="L74">                        &quot;nombre&quot;, i.getNombreMedicamento(), &quot;dosis&quot;, i.getDosis(),</span>
-<span class="fc" id="L75">                        &quot;frecuencia&quot;, i.getFrecuencia(), &quot;duracion&quot;, i.getDuracion()</span>
-<span class="fc" id="L76">                )).toList()</span>
-<span class="fc" id="L77">        )).toList();</span>
+<span class="pc" id="L80">        Paciente p = pacienteRepo.findByUsuario_Id(u.getId()).orElseThrow(() -&gt; new ResponseStatusException(HttpStatus.NOT_FOUND));</span>
+<span class="fc" id="L81">        return recetaRepo.findByPaciente_IdOrderByCreadoEnDesc(p.getId()).stream().map(r -&gt; Map.&lt;String, Object&gt;of(</span>
+<span class="fc" id="L82">                &quot;id&quot;, r.getId(), &quot;citaId&quot;, r.getCita().getId(), &quot;doctor&quot;, r.getDoctor().getNombre(),</span>
+<span class="pc bpc" id="L83" title="1 of 2 branches missed.">                &quot;diagnostico&quot;, r.getDiagnostico() == null ? &quot;&quot; : r.getDiagnostico(),</span>
+<span class="fc" id="L84">                &quot;fecha&quot;, r.getCreadoEn().toLocalDate().toString(),</span>
+<span class="fc" id="L85">                &quot;items&quot;, r.getItems().stream().map(i -&gt; Map.of(</span>
+<span class="fc" id="L86">                        &quot;nombre&quot;, i.getNombreMedicamento(), &quot;dosis&quot;, i.getDosis(),</span>
+<span class="fc" id="L87">                        &quot;frecuencia&quot;, i.getFrecuencia(), &quot;duracion&quot;, i.getDuracion()</span>
+<span class="fc" id="L88">                )).toList()</span>
+<span class="fc" id="L89">        )).toList();</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>
