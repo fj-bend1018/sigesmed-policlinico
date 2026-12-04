@@ -97,13 +97,7 @@ public class FarmaciaAdminController {
     public ResponseEntity<byte[]> exportarExcel(
             @RequestParam(required = false) LocalDate desde,
             @RequestParam(required = false) LocalDate hasta) {
-        if (desde != null && hasta != null && desde.isAfter(hasta)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La fecha 'desde' no puede ser posterior a 'hasta'.");
-        }
-        List<Cita> citas = citaRepo.findAll().stream()
-                .filter(c -> desde == null || !c.getHorario().getFecha().isBefore(desde))
-                .filter(c -> hasta == null || !c.getHorario().getFecha().isAfter(hasta))
-                .toList();
+        List<Cita> citas = buscarCitasEnRango(desde, hasta);
         byte[] bytes = exportService.generarReporteCitasExcel(citas);
         return ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
@@ -116,16 +110,19 @@ public class FarmaciaAdminController {
     public Map<String, Object> resumenReportes(
             @RequestParam(required = false) LocalDate desde,
             @RequestParam(required = false) LocalDate hasta) {
-        if (desde != null && hasta != null && desde.isAfter(hasta)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La fecha 'desde' no puede ser posterior a 'hasta'.");
-        }
-        List<Cita> citas = citaRepo.findAll().stream()
-                .filter(c -> desde == null || !c.getHorario().getFecha().isBefore(desde))
-                .filter(c -> hasta == null || !c.getHorario().getFecha().isAfter(hasta))
-                .toList();
+        List<Cita> citas = buscarCitasEnRango(desde, hasta);
         long atendidas = citas.stream().filter(c -> "ATENDIDA".equals(c.getEstado().name())).count();
         long ausencias = citas.stream().filter(c -> "NO_ASISTIO".equals(c.getEstado().name())).count();
         long servicios = citas.stream().filter(c -> c.getServicioComplementario() != null).count();
         return Map.of("total", citas.size(), "atendidas", atendidas, "ausencias", ausencias, "servicios", servicios);
+    }
+
+    private List<Cita> buscarCitasEnRango(LocalDate desde, LocalDate hasta) {
+        if (desde != null && hasta != null && desde.isAfter(hasta)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La fecha 'desde' no puede ser posterior a 'hasta'.");
+        }
+        LocalDate start = desde != null ? desde : LocalDate.of(1900, 1, 1);
+        LocalDate end = hasta != null ? hasta : LocalDate.of(9999, 12, 31);
+        return citaRepo.findForReportBetween(start, end);
     }
 }

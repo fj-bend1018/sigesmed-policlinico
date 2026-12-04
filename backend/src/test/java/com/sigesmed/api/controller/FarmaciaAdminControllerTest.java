@@ -183,7 +183,11 @@ class FarmaciaAdminControllerTest {
     @Test
     @WithMockUser(roles = "ADMINISTRADOR")
     void reportesResumen_conteosExactosYFiltroFechas() throws Exception {
-        when(citaRepo.findAll()).thenReturn(sampleCitas());
+        List<Cita> todas = sampleCitas();
+        when(citaRepo.findForReportBetween(LocalDate.of(1900, 1, 1), LocalDate.of(9999, 12, 31)))
+                .thenReturn(todas);
+        when(citaRepo.findForReportBetween(LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 3)))
+                .thenReturn(todas.subList(0, 3));
 
         mvc.perform(get("/api/v1/administrador/reportes/resumen"))
                 .andExpect(status().isOk())
@@ -205,12 +209,18 @@ class FarmaciaAdminControllerTest {
                         .param("desde", "2026-12-10")
                         .param("hasta", "2026-12-01"))
                 .andExpect(status().isBadRequest());
+
+        verify(citaRepo).findForReportBetween(LocalDate.of(1900, 1, 1), LocalDate.of(9999, 12, 31));
+        verify(citaRepo).findForReportBetween(LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 3));
+        verify(citaRepo, never()).findAll();
     }
 
     @Test
     @WithMockUser(roles = "ADMINISTRADOR")
     void exportarExcel_generaXlsxValidoConFilasEsperadas() throws Exception {
-        when(citaRepo.findAll()).thenReturn(sampleCitas());
+        List<Cita> filtradas = sampleCitas().subList(0, 3);
+        when(citaRepo.findForReportBetween(LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 3)))
+                .thenReturn(filtradas);
 
         MvcResult result = mvc.perform(get("/api/v1/administrador/reportes/citas.xlsx")
                         .param("desde", "2026-12-01")
@@ -226,10 +236,13 @@ class FarmaciaAdminControllerTest {
             assertNotNull(sheet);
             assertEquals("ID", sheet.getRow(0).getCell(0).getStringCellValue());
             assertEquals("Estado", sheet.getRow(0).getCell(7).getStringCellValue());
-            assertEquals(3, sheet.getLastRowNum()); // 1 header + 3 filtered rows
+            assertEquals(3, sheet.getLastRowNum()); // 1 header + 3 filtered rows (cita 4 de noviembre fuera de rango)
             assertEquals("ATENDIDA", sheet.getRow(1).getCell(7).getStringCellValue());
             assertEquals("Laboratorio clínico", sheet.getRow(3).getCell(5).getStringCellValue());
         }
+
+        verify(citaRepo).findForReportBetween(LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 3));
+        verify(citaRepo, never()).findAll();
 
         mvc.perform(get("/api/v1/administrador/reportes/citas.xlsx")
                         .param("desde", "2026-12-10")

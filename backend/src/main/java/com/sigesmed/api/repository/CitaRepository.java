@@ -92,4 +92,16 @@ public interface CitaRepository extends JpaRepository<Cita, Long> {
         """)
     List<Cita> findByDoctor(@Param("doctorId") Long doctorId,
             @Param("estado") EstadoCita estado, @Param("fecha") LocalDate fecha);
+
+    @Query("""
+        select c from Cita c
+        join fetch c.horario h
+        left join fetch h.doctor
+        join fetch c.paciente
+        left join fetch c.especialidad
+        left join fetch c.servicioComplementario
+        where h.fecha >= :desde and h.fecha <= :hasta
+        order by h.fecha desc, h.hora desc
+        """)
+    List<Cita> findForReportBetween(@Param("desde") LocalDate desde, @Param("hasta") LocalDate hasta);
 }
