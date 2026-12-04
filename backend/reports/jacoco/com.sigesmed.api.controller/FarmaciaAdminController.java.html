@@ -97,18 +97,12 @@ public class FarmaciaAdminController {
     public ResponseEntity&lt;byte[]&gt; exportarExcel(
             @RequestParam(required = false) LocalDate desde,
             @RequestParam(required = false) LocalDate hasta) {
-<span class="pc bpc" id="L100" title="2 of 6 branches missed.">        if (desde != null &amp;&amp; hasta != null &amp;&amp; desde.isAfter(hasta)) {</span>
-<span class="fc" id="L101">            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;La fecha 'desde' no puede ser posterior a 'hasta'.&quot;);</span>
-        }
-<span class="fc" id="L103">        List&lt;Cita&gt; citas = citaRepo.findAll().stream()</span>
-<span class="pc bpc" id="L104" title="1 of 4 branches missed.">                .filter(c -&gt; desde == null || !c.getHorario().getFecha().isBefore(desde))</span>
-<span class="pc bpc" id="L105" title="2 of 4 branches missed.">                .filter(c -&gt; hasta == null || !c.getHorario().getFecha().isAfter(hasta))</span>
-<span class="fc" id="L106">                .toList();</span>
-<span class="fc" id="L107">        byte[] bytes = exportService.generarReporteCitasExcel(citas);</span>
-<span class="fc" id="L108">        return ResponseEntity.ok()</span>
-<span class="fc" id="L109">                .contentType(MediaType.parseMediaType(&quot;application/vnd.openxmlformats-officedocument.spreadsheetml.sheet&quot;))</span>
-<span class="fc" id="L110">                .header(HttpHeaders.CONTENT_DISPOSITION, &quot;attachment; filename=\&quot;reporte-citas-sigesmed.xlsx\&quot;&quot;)</span>
-<span class="fc" id="L111">                .body(bytes);</span>
+<span class="fc" id="L100">        List&lt;Cita&gt; citas = buscarCitasEnRango(desde, hasta);</span>
+<span class="fc" id="L101">        byte[] bytes = exportService.generarReporteCitasExcel(citas);</span>
+<span class="fc" id="L102">        return ResponseEntity.ok()</span>
+<span class="fc" id="L103">                .contentType(MediaType.parseMediaType(&quot;application/vnd.openxmlformats-officedocument.spreadsheetml.sheet&quot;))</span>
+<span class="fc" id="L104">                .header(HttpHeaders.CONTENT_DISPOSITION, &quot;attachment; filename=\&quot;reporte-citas-sigesmed.xlsx\&quot;&quot;)</span>
+<span class="fc" id="L105">                .body(bytes);</span>
     }
 
     @GetMapping(&quot;/reportes/resumen&quot;)
@@ -116,17 +110,20 @@ public class FarmaciaAdminController {
     public Map&lt;String, Object&gt; resumenReportes(
             @RequestParam(required = false) LocalDate desde,
             @RequestParam(required = false) LocalDate hasta) {
-<span class="pc bpc" id="L119" title="1 of 6 branches missed.">        if (desde != null &amp;&amp; hasta != null &amp;&amp; desde.isAfter(hasta)) {</span>
-<span class="fc" id="L120">            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;La fecha 'desde' no puede ser posterior a 'hasta'.&quot;);</span>
+<span class="fc" id="L113">        List&lt;Cita&gt; citas = buscarCitasEnRango(desde, hasta);</span>
+<span class="fc" id="L114">        long atendidas = citas.stream().filter(c -&gt; &quot;ATENDIDA&quot;.equals(c.getEstado().name())).count();</span>
+<span class="fc" id="L115">        long ausencias = citas.stream().filter(c -&gt; &quot;NO_ASISTIO&quot;.equals(c.getEstado().name())).count();</span>
+<span class="fc bfc" id="L116" title="All 2 branches covered.">        long servicios = citas.stream().filter(c -&gt; c.getServicioComplementario() != null).count();</span>
+<span class="fc" id="L117">        return Map.of(&quot;total&quot;, citas.size(), &quot;atendidas&quot;, atendidas, &quot;ausencias&quot;, ausencias, &quot;servicios&quot;, servicios);</span>
+    }
+
+    private List&lt;Cita&gt; buscarCitasEnRango(LocalDate desde, LocalDate hasta) {
+<span class="pc bpc" id="L121" title="1 of 6 branches missed.">        if (desde != null &amp;&amp; hasta != null &amp;&amp; desde.isAfter(hasta)) {</span>
+<span class="fc" id="L122">            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;La fecha 'desde' no puede ser posterior a 'hasta'.&quot;);</span>
         }
-<span class="fc" id="L122">        List&lt;Cita&gt; citas = citaRepo.findAll().stream()</span>
-<span class="fc bfc" id="L123" title="All 4 branches covered.">                .filter(c -&gt; desde == null || !c.getHorario().getFecha().isBefore(desde))</span>
-<span class="pc bpc" id="L124" title="1 of 4 branches missed.">                .filter(c -&gt; hasta == null || !c.getHorario().getFecha().isAfter(hasta))</span>
-<span class="fc" id="L125">                .toList();</span>
-<span class="fc" id="L126">        long atendidas = citas.stream().filter(c -&gt; &quot;ATENDIDA&quot;.equals(c.getEstado().name())).count();</span>
-<span class="fc" id="L127">        long ausencias = citas.stream().filter(c -&gt; &quot;NO_ASISTIO&quot;.equals(c.getEstado().name())).count();</span>
-<span class="fc bfc" id="L128" title="All 2 branches covered.">        long servicios = citas.stream().filter(c -&gt; c.getServicioComplementario() != null).count();</span>
-<span class="fc" id="L129">        return Map.of(&quot;total&quot;, citas.size(), &quot;atendidas&quot;, atendidas, &quot;ausencias&quot;, ausencias, &quot;servicios&quot;, servicios);</span>
+<span class="fc bfc" id="L124" title="All 2 branches covered.">        LocalDate start = desde != null ? desde : LocalDate.of(1900, 1, 1);</span>
+<span class="fc bfc" id="L125" title="All 2 branches covered.">        LocalDate end = hasta != null ? hasta : LocalDate.of(9999, 12, 31);</span>
+<span class="fc" id="L126">        return citaRepo.findForReportBetween(start, end);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

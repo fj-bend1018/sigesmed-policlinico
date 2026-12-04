@@ -22,7 +22,7 @@ public class RecepcionPagosController {
     @GetMapping(&quot;/transacciones&quot;)
     @Transactional(readOnly = true)
     public List&lt;Map&lt;String, Object&gt;&gt; listarTransacciones() {
-<span class="fc" id="L25">        return txRepo.findAllByOrderByCreadoEnDesc().stream().map(this::toMap).toList();</span>
+<span class="fc" id="L25">        return txRepo.findAllByOrderByCreadoEnDesc().stream().map(RecepcionPagosController::toMap).toList();</span>
     }
 
     @GetMapping(&quot;/transacciones/{id}&quot;)
@@ -32,7 +32,7 @@ public class RecepcionPagosController {
 <span class="fc" id="L32">        return toMap(tx);</span>
     }
 
-    private Map&lt;String, Object&gt; toMap(PagoTransaccion tx) {
+    static Map&lt;String, Object&gt; toMap(PagoTransaccion tx) {
 <span class="fc" id="L36">        return Map.of(</span>
 <span class="fc" id="L37">                &quot;id&quot;, tx.getId(),</span>
 <span class="fc" id="L38">                &quot;citaId&quot;, tx.getCita().getId(),</span>
