@@ -6,11 +6,17 @@ const RECEP_PASS = process.env['SIGESMED_DEV_RECEPCIONISTA_PASSWORD'] || 'recep1
 const DOCTOR_PASS = process.env['SIGESMED_DEV_DOCTOR_PASSWORD'] || 'doc123';
 
 async function ensureSidebarOpen(page: Page) {
+  await page.locator('.startup-splash').waitFor({ state: 'detached', timeout: 6000 }).catch(() => {});
   const mobileBtn = page.locator('.sg-mobile-menu-btn');
   if (await mobileBtn.isVisible()) {
     if ((await page.locator('aside.sg-sidebar.is-open').count()) === 0) {
       await mobileBtn.click();
+      await page.locator('aside.sg-sidebar.is-open').waitFor({ state: 'attached', timeout: 5000 }).catch(async () => {
+        await mobileBtn.click();
+      });
     }
+    await expect(page.locator('aside.sg-sidebar.is-open')).toBeVisible();
+    await page.waitForTimeout(300);
   }
 }
 
@@ -55,8 +61,8 @@ async function assertNoSeriousA11yViolations(page: Page, screenLabel: string) {
 }
 
 test('Resiliencia UI ante caida, 500, timeout, sesion expirada 401, corte de red y doble envio', async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== 'chrome-desktop', 'Flujo de intercepción de red y resiliencia cubierto en Chrome desktop');
-  const uniqueSeed = String(Date.now()).slice(-7);
+  const projDigit = testInfo.project.name === 'chrome-desktop' ? '1' : testInfo.project.name === 'chrome-mobile' ? '2' : '3';
+  const uniqueSeed = projDigit + String(Date.now()).slice(-6);
 
   // 1. Backend caído al cargar especialidades en /reservar
   await page.route('**/api/v1/especialidades', route => route.abort('failed'));
@@ -210,8 +216,8 @@ test('Resiliencia UI ante caida, 500, timeout, sesion expirada 401, corte de red
 });
 
 test('Accesibilidad WCAG 2A/2AA (axe-core), teclado y responsive 375px / 768px / 1280px', async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== 'chrome-desktop', 'Auditoría axe-core y matriz 3 viewports ejecutada en Chrome desktop');
-  const uniqueSeed = String(Date.now()).slice(-6) + '9';
+  const projDigit = testInfo.project.name === 'chrome-desktop' ? '4' : testInfo.project.name === 'chrome-mobile' ? '5' : '6';
+  const uniqueSeed = projDigit + String(Date.now()).slice(-6);
   const { dni, pass } = await registerUniquePatient(page, uniqueSeed);
 
   // Vistas públicas + Login con teclado (Tab/Enter)
