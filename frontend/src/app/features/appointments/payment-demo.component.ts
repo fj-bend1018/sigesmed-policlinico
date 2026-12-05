@@ -49,7 +49,7 @@ export class PaymentDemoComponent implements OnInit, OnDestroy {
         this.mpLoading = false;
         const target = res.sandboxInitPoint || res.initPoint;
         if (res.configurado && target) {
-          window.location.href = target;
+          this.navigateExternal(target);
         } else {
           this.mpStatusMessage = res.mensaje;
         }
@@ -79,12 +79,27 @@ export class PaymentDemoComponent implements OnInit, OnDestroy {
         const paymentId = this.route.snapshot.queryParamMap.get('payment_id') || this.route.snapshot.queryParamMap.get('collection_id');
         if (paymentId && this.integracionesApi) {
           this.integracionesApi.verificarPagoMp(paymentId).subscribe({
-            next: v => { this.mpStatusMessage = `Verificación Mercado Pago (${v.paymentId}): ${v.estado}`; }
+            next: v => {
+              this.mpStatusMessage = `Verificación Mercado Pago (${v.paymentId}): ${v.estado}`;
+              if (v.estado === 'APROBADO') {
+                this.api.appointment(this.appointmentId).subscribe({
+                  next: updated => { this.appointment = updated; },
+                  error: () => {}
+                });
+              }
+            },
+            error: () => {
+              this.mpStatusMessage = 'No se pudo verificar el estado del pago en Mercado Pago.';
+            }
           });
         }
       },
       error: () => { this.loading = false; this.loadError = true; }
     });
+  }
+
+  protected navigateExternal(url: string): void {
+    window.location.href = url;
   }
 
   get cardNetwork(): string {

@@ -140,5 +140,38 @@ describe('IntegracionesApiService (Sprint 4)', () => {
 
     service.feriados(2026).subscribe(res => expect(res.length).toBe(1));
     httpMock.expectOne(`${baseUrl}/feriados/2026`).flush([{ fecha: '2026-07-28', nombreLocal: 'Fiestas Patrias', nombre: 'Independence Day', fijo: true }]);
+
+    service.consultarAsistente('horario').subscribe(r => expect(r.geminiActivo).toBeTrue());
+    httpMock.expectOne(`${baseUrl}/asistente/consultar`).flush({ respuesta: 'Lun-Sáb', fuente: 'Gemini', geminiActivo: true });
+
+    service.descargarTicketPdf(42).subscribe(b => expect(b.size).toBeGreaterThan(0));
+    httpMock.expectOne(`${baseUrl}/citas/42/ticket.pdf`).flush(new Blob(['%PDF']));
+
+    service.crearPreferenciaMp(42).subscribe(r => expect(r.preferenceId).toBe('PREF-1'));
+    const prefReq = httpMock.expectOne(`${baseUrl}/pagos/mercadopago/preferencia`);
+    expect(prefReq.request.body).toEqual({ citaId: 42, monto: 40 });
+    prefReq.flush({ configurado: true, preferenceId: 'PREF-1', initPoint: '', sandboxInitPoint: 'https://mp', mensaje: 'ok' });
+
+    service.verificarPagoMp('PAY-9').subscribe(r => expect(r.estado).toBe('APROBADO'));
+    httpMock.expectOne(`${baseUrl}/pagos/mercadopago/verificar?paymentId=PAY-9`).flush({
+      estado: 'APROBADO', paymentId: 'PAY-9', citaId: 42, detalle: 'approved'
+    });
+
+    service.verFichaConsulta(42).subscribe(f => expect(f.dni).toBe('70000001'));
+    httpMock.expectOne(`${baseUrl}/doctor/consultas/42`).flush({
+      citaId: 42, paciente: 'Ana', dni: '70000001', motivoConsulta: 'Dolor', notasClinicas: 'Ok', diagnostico: 'Control', finalizada: false
+    });
+
+    service.guardarFichaConsulta(42, { motivoConsulta: 'Dolor', notasClinicas: 'Ok', diagnostico: 'Control', finalizar: true })
+      .subscribe(f => expect(f.finalizada).toBeTrue());
+    const fichaPut = httpMock.expectOne(`${baseUrl}/doctor/consultas/42`);
+    expect(fichaPut.request.method).toBe('PUT');
+    fichaPut.flush({ citaId: 42, finalizada: true });
+
+    service.resumenReportesAdmin().subscribe(r => expect(r.total).toBe(2));
+    httpMock.expectOne(`${baseUrl}/administrador/reportes/resumen`).flush({ total: 2, atendidas: 1, ausencias: 0, servicios: 1 });
+
+    service.descargarReporteExcel().subscribe(b => expect(b).toBeTruthy());
+    httpMock.expectOne(`${baseUrl}/administrador/reportes/citas.xlsx`).flush(new Blob(['PK']));
   });
 });
