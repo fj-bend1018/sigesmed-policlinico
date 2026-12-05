@@ -47,6 +47,7 @@ public class MercadoPagoService {
     private final boolean permitirWebhookSinFirma;
     private final String frontendOrigin;
     private final String returnUrl;
+    private final String notificationUrl;
     private final Set<String> allowedReturnHosts;
     private final Clock clock;
     private final CitaRepository citaRepository;
@@ -86,10 +87,12 @@ public class MercadoPagoService {
             @Value("${sigesmed.frontend-origin:http://localhost:4200}") String frontendOrigin,
             @Value("${sigesmed.mp.return-url:${sigesmed.frontend-origin:http://localhost:4200}}") String returnUrl,
             @Value("${sigesmed.mp.allowed-return-hosts:localhost,127.0.0.1}") String allowedReturnHostsRaw,
+            @Value("${sigesmed.mp.notification-url:}") String notificationUrl,
             CitaRepository citaRepository,
             PagoRepository pagoRepository,
             PagoTransaccionRepository transaccionRepository) {
         this(accessToken, webhookSecret, permitirWebhookSinFirma, frontendOrigin, returnUrl, allowedReturnHostsRaw,
+                notificationUrl,
                 Clock.systemUTC(), citaRepository, pagoRepository, transaccionRepository);
     }
 
@@ -104,12 +107,29 @@ public class MercadoPagoService {
             CitaRepository citaRepository,
             PagoRepository pagoRepository,
             PagoTransaccionRepository transaccionRepository) {
+        this(accessToken, webhookSecret, permitirWebhookSinFirma, frontendOrigin, returnUrl, allowedReturnHostsRaw,
+                "", clock, citaRepository, pagoRepository, transaccionRepository);
+    }
+
+    public MercadoPagoService(
+            String accessToken,
+            String webhookSecret,
+            boolean permitirWebhookSinFirma,
+            String frontendOrigin,
+            String returnUrl,
+            String allowedReturnHostsRaw,
+            String notificationUrl,
+            Clock clock,
+            CitaRepository citaRepository,
+            PagoRepository pagoRepository,
+            PagoTransaccionRepository transaccionRepository) {
         this.accessToken = accessToken == null ? "" : accessToken.trim();
         this.webhookSecret = webhookSecret == null ? "" : webhookSecret.trim();
         this.permitirWebhookSinFirma = permitirWebhookSinFirma;
         this.frontendOrigin = frontendOrigin == null ? "" : frontendOrigin.trim();
         String effectiveReturn = (returnUrl == null || returnUrl.isBlank()) ? this.frontendOrigin : returnUrl.trim();
         this.returnUrl = stripTrailingSlash(effectiveReturn);
+        this.notificationUrl = notificationUrl == null ? "" : notificationUrl.trim();
         this.allowedReturnHosts = parseAllowedHosts(allowedReturnHostsRaw);
         this.clock = clock == null ? Clock.systemUTC() : clock;
         this.citaRepository = citaRepository;
@@ -198,6 +218,9 @@ public class MercadoPagoService {
         ));
         if (validatedReturnBase.toLowerCase(Locale.ROOT).startsWith("https://")) {
             body.put("auto_return", "approved");
+        }
+        if (!notificationUrl.isBlank()) {
+            body.put("notification_url", validarNotificationUrl(notificationUrl));
         }
         try {
             JsonNode res = restClient.post()
@@ -289,6 +312,27 @@ public class MercadoPagoService {
             throw new IllegalArgumentException("Host de retorno de Mercado Pago no autorizado: " + host);
         }
         return stripTrailingSlash(uri.toString());
+    }
+
+    public static String validarNotificationUrl(String candidateUrl) {
+        if (candidateUrl == null || candidateUrl.isBlank()) {
+            throw new IllegalArgumentException("URL de notificación de Mercado Pago no configurada.");
+        }
+        URI uri;
+        try {
+            uri = URI.create(candidateUrl.trim());
+        } catch (IllegalArgumentException ex) {
+            throw new IllegalArgumentException("URL de notificación de Mercado Pago inválida.");
+        }
+        if (!"https".equalsIgnoreCase(uri.getScheme())
+                || uri.getHost() == null
+                || uri.getUserInfo() != null
+                || uri.getRawFragment() != null
+                || uri.getRawQuery() != null
+                || !"/api/v1/pagos/mercadopago/webhook".equals(uri.getPath())) {
+            throw new IllegalArgumentException("La URL de notificación debe ser HTTPS y apuntar al webhook de SIGESMED.");
+        }
+        return uri.toString();
     }
 
     private static Set<String> parseAllowedHosts(String raw) {

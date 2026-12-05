@@ -159,6 +159,31 @@ class MercadoPagoServiceTest {
     }
 
     @Test
+    void crearPreferencia_incluyeNotificationUrlPublicaEnLaPreferencia() {
+        String notificationUrl = "https://api-sigesmed.onrender.com/api/v1/pagos/mercadopago/webhook";
+        MercadoPagoService service = new MercadoPagoService(
+                "TOKEN_MOCK", "", false, "https://sigesmed.onrender.com",
+                "https://sigesmed.onrender.com", "sigesmed.onrender.com", notificationUrl,
+                Clock.systemUTC(), citaRepo, pagoRepo, txRepo);
+        MockRestServiceServer server = attachMockServer(service);
+        Cita c = buildCita(11L, 50L);
+        when(citaRepo.findById(11L)).thenReturn(Optional.of(c));
+
+        server.expect(requestTo("https://api.mercadopago.com/checkout/preferences"))
+                .andExpect(method(HttpMethod.POST))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString(
+                        "\"notification_url\":\"" + notificationUrl + "\"")))
+                .andRespond(withSuccess("{\"id\":\"PREF-NOTICE\",\"init_point\":\"https://mp/init\",\"sandbox_init_point\":\"https://mp/sbx\"}",
+                        MediaType.APPLICATION_JSON));
+
+        MercadoPagoService.PreferenciaResult result = service.crearPreferenciaParaUsuario(11L, null, 50L);
+
+        assertTrue(result.configurado());
+        assertEquals("PREF-NOTICE", result.preferenceId());
+        server.verify();
+    }
+
+    @Test
     void crearPreferencia_errorProveedorHaceFallbackPendiente() {
         MercadoPagoService service = buildService("TOKEN_MOCK", "", "http://localhost:4200");
         MockRestServiceServer server = attachMockServer(service);
@@ -255,6 +280,28 @@ class MercadoPagoServiceTest {
         assertTrue(res.configurado());
         assertEquals("PREF-RET", res.preferenceId());
         server.verify();
+    }
+
+    @Test
+    void notificationUrl_soloAdmiteElWebhookHttpsDeSigesmed() {
+        assertThrows(IllegalArgumentException.class, () -> MercadoPagoService.validarNotificationUrl(null));
+        assertThrows(IllegalArgumentException.class, () -> MercadoPagoService.validarNotificationUrl(" "));
+        assertThrows(IllegalArgumentException.class, () -> MercadoPagoService.validarNotificationUrl("no-es-url"));
+        assertThrows(IllegalArgumentException.class, () -> MercadoPagoService.validarNotificationUrl(
+                "http://api-sigesmed.onrender.com/api/v1/pagos/mercadopago/webhook"));
+        assertThrows(IllegalArgumentException.class, () -> MercadoPagoService.validarNotificationUrl(
+                "https:///api/v1/pagos/mercadopago/webhook"));
+        assertThrows(IllegalArgumentException.class, () -> MercadoPagoService.validarNotificationUrl(
+                "https://usuario@api-sigesmed.onrender.com/api/v1/pagos/mercadopago/webhook"));
+        assertThrows(IllegalArgumentException.class, () -> MercadoPagoService.validarNotificationUrl(
+                "https://api-sigesmed.onrender.com/api/v1/pagos/mercadopago/webhook#fragmento"));
+        assertThrows(IllegalArgumentException.class, () -> MercadoPagoService.validarNotificationUrl(
+                "https://api-sigesmed.onrender.com/api/v1/pagos/mercadopago/webhook?extra=1"));
+        assertThrows(IllegalArgumentException.class, () -> MercadoPagoService.validarNotificationUrl(
+                "https://api-sigesmed.onrender.com/otro-endpoint"));
+        assertEquals("https://api-sigesmed.onrender.com/api/v1/pagos/mercadopago/webhook",
+                MercadoPagoService.validarNotificationUrl(
+                        "https://api-sigesmed.onrender.com/api/v1/pagos/mercadopago/webhook"));
     }
 
     @Test

@@ -4,7 +4,9 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -79,5 +81,18 @@ class DevDataInitializerTest {
 
         verify(doctores, atLeastOnce()).save(any(Doctor.class));
         verify(horarios, atLeastOnce()).saveAll(any());
+    }
+
+    @Test
+    void run_perfilRenderDemoRechazaCredencialesDebilesAntesDeTocarLaBase() {
+        Clock clock = Clock.fixed(Instant.parse("2026-11-18T12:00:00Z"), ZoneId.of("America/Lima"));
+        DevDataInitializer init = new DevDataInitializer(
+                usuarios, recepcionistas, administradores, especialidades, doctores, citas, horarios, servicios,
+                encoder, clock, "corta", "ClaveRecepcionDemo#2026", "ClaveDoctorDemo#2026", true);
+
+        assertThrows(IllegalStateException.class, () -> init.run(new DefaultApplicationArguments()));
+
+        verifyNoInteractions(usuarios, recepcionistas, administradores, especialidades, doctores, citas, horarios,
+                servicios, encoder);
     }
 }

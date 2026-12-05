@@ -1,6 +1,6 @@
 # 🏥 SIGESMED — Sistema de Gestión de Citas Médicas
 
-Sistema web para la gestión integral de citas médicas del **Policlínico Infantil Nuestra Señora del Sagrado Corazón** (Diócesis de Chosica · San Gregorio, Ate), migrado a una arquitectura desacoplada con **Angular 20**, **Spring Boot 3.5**, **Flyway** y **PostgreSQL 17 (Supabase)**.
+Sistema web para la gestión integral de citas médicas del **Policlínico Infantil Nuestra Señora del Sagrado Corazón** (Diócesis de Chosica · San Gregorio, Ate), migrado a una arquitectura desacoplada con **Angular 20**, **Spring Boot 4**, **Flyway** y **PostgreSQL 17 (Supabase)**.
 
 ---
 
@@ -20,7 +20,7 @@ Sistema web para la gestión integral de citas médicas del **Policlínico Infan
 | Tecnología | Rol |
 |---|---|
 | **Angular 20 (`20.3.36`, `TypeScript`, `SCSS`, `Bootstrap 5`)** | Frontend SPA responsive, portales por rol y gráficos SVG animados |
-| **Java 21 + Spring Boot `3.5.16`** | Backend y API REST (`/api/v1`) con cabeceras HTTP seguras y `HSTS` en `prod` |
+| **Java 21 + Spring Boot 4** | Backend y API REST (`/api/v1`) con cabeceras HTTP seguras y `HSTS` en `prod` |
 | **Spring Security + Spring Data JPA** | Autenticación, autorización por roles, CSRF (`SameSite=Lax`, `Secure` en `prod`), rate-limit IP y política de contraseñas |
 | **PostgreSQL 17 (Supabase)** | Base de datos relacional principal (demo y entrega) |
 | **PostgreSQL local (`5433`)** | Base de respaldo, pruebas de integración (`-Pintegration`) y carga local |
@@ -29,11 +29,17 @@ Sistema web para la gestión integral de citas médicas del **Policlínico Infan
 
 ---
 
+## ☁️ Demo gratuita en Render
+
+La configuración y los pasos para desplegar una **demo sintética** en Render están en [docs/DEPLOY_RENDER_DEMO.md](docs/DEPLOY_RENDER_DEMO.md). El plan gratuito es para pruebas y demostraciones; no uses datos clínicos reales.
+
+---
+
 ## 📁 Estructura del Repositorio
 
 ```text
 sistema_migracion/
-├── backend/            # API REST Spring Boot 3.5 + Flyway + pruebas (unitarias e integración)
+├── backend/            # API REST Spring Boot 4 + Flyway + pruebas (unitarias e integración)
 ├── frontend/           # Aplicación Angular 20 (puerto 4200)
 ├── scripts/            # Scripts auxiliares de pruebas
 ├── legacy/             # Código monolítico original de referencia (pre-migración)

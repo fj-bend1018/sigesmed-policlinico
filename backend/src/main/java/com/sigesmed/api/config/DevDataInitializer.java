@@ -15,6 +15,9 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Profile;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -38,7 +41,7 @@ import com.sigesmed.api.repository.UsuarioRepository;
 import com.sigesmed.api.repository.ServicioComplementarioRepository;
 
 @Component
-@Profile("dev")
+@Profile({"dev", "render-demo"})
 public class DevDataInitializer implements ApplicationRunner {
     private final UsuarioRepository usuarioRepository;
     private final RecepcionistaRepository recepcionistaRepository;
@@ -52,14 +55,42 @@ public class DevDataInitializer implements ApplicationRunner {
     private final Clock clock;
     private final String adminPassword;
     private final String receptionistPassword;
+    private final String doctorPassword;
+    private final boolean renderDemoProfile;
 
+    @Autowired
     public DevDataInitializer(UsuarioRepository usuarioRepository,
             RecepcionistaRepository recepcionistaRepository, AdministradorRepository administradorRepository,
             EspecialidadRepository especialidadRepository, DoctorRepository doctorRepository,
             CitaRepository citaRepository, HorarioRepository horarioRepository,
             ServicioComplementarioRepository servicioRepository, PasswordEncoder passwordEncoder, Clock clock,
-            @Value("${SIGESMED_DEV_ADMIN_PASSWORD:}") String adminPassword,
-            @Value("${SIGESMED_DEV_RECEPCIONISTA_PASSWORD:}") String receptionistPassword) {
+            Environment environment,
+            @Value("${SIGESMED_RENDER_ADMIN_PASSWORD:${SIGESMED_DEV_ADMIN_PASSWORD:}}") String adminPassword,
+            @Value("${SIGESMED_RENDER_RECEPCIONISTA_PASSWORD:${SIGESMED_DEV_RECEPCIONISTA_PASSWORD:}}") String receptionistPassword,
+            @Value("${SIGESMED_RENDER_DOCTOR_PASSWORD:${SIGESMED_DEV_DOCTOR_PASSWORD:}}") String doctorPassword) {
+        this(usuarioRepository, recepcionistaRepository, administradorRepository, especialidadRepository,
+                doctorRepository, citaRepository, horarioRepository, servicioRepository, passwordEncoder, clock,
+                adminPassword, receptionistPassword, doctorPassword,
+                environment.acceptsProfiles(Profiles.of("render-demo")));
+    }
+
+    DevDataInitializer(UsuarioRepository usuarioRepository,
+            RecepcionistaRepository recepcionistaRepository, AdministradorRepository administradorRepository,
+            EspecialidadRepository especialidadRepository, DoctorRepository doctorRepository,
+            CitaRepository citaRepository, HorarioRepository horarioRepository,
+            ServicioComplementarioRepository servicioRepository, PasswordEncoder passwordEncoder, Clock clock,
+            String adminPassword, String receptionistPassword) {
+        this(usuarioRepository, recepcionistaRepository, administradorRepository, especialidadRepository,
+                doctorRepository, citaRepository, horarioRepository, servicioRepository, passwordEncoder, clock,
+                adminPassword, receptionistPassword, "doc123", false);
+    }
+
+    DevDataInitializer(UsuarioRepository usuarioRepository,
+            RecepcionistaRepository recepcionistaRepository, AdministradorRepository administradorRepository,
+            EspecialidadRepository especialidadRepository, DoctorRepository doctorRepository,
+            CitaRepository citaRepository, HorarioRepository horarioRepository,
+            ServicioComplementarioRepository servicioRepository, PasswordEncoder passwordEncoder, Clock clock,
+            String adminPassword, String receptionistPassword, String doctorPassword, boolean renderDemoProfile) {
         this.usuarioRepository = usuarioRepository;
         this.recepcionistaRepository = recepcionistaRepository; this.administradorRepository = administradorRepository;
         this.especialidadRepository = especialidadRepository; this.doctorRepository = doctorRepository;
@@ -67,11 +98,17 @@ public class DevDataInitializer implements ApplicationRunner {
         this.servicioRepository = servicioRepository;
         this.passwordEncoder = passwordEncoder; this.clock = clock;
         this.adminPassword = adminPassword; this.receptionistPassword = receptionistPassword;
+        this.renderDemoProfile = renderDemoProfile;
+        this.doctorPassword = renderDemoProfile ? doctorPassword
+                : (doctorPassword == null || doctorPassword.isBlank() ? "doc123" : doctorPassword);
     }
 
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
+        if (renderDemoProfile) {
+            validarCredencialesRenderDemo();
+        }
         boolean seedDemoAccounts = seedDemoAccountsIfConfigured();
 
         List<String> names = List.of(
@@ -197,9 +234,11 @@ public class DevDataInitializer implements ApplicationRunner {
             }
         }
 
-        remapLegacySpecialties();
+        if (!renderDemoProfile) {
+            remapLegacySpecialties();
+        }
         if (seedDemoAccounts) {
-            vincularDoctorDemo();
+            vincularDoctorDemo(doctorPassword);
         }
 
         LocalDate firstDay = LocalDate.now(clock).plusDays(1);
@@ -268,16 +307,29 @@ public class DevDataInitializer implements ApplicationRunner {
         return true;
     }
 
-    private void vincularDoctorDemo() {
+    private void vincularDoctorDemo(String password) {
         // Vincular cuenta de acceso para Dra. Carmen Rosa Salazar (Portal del Médico) tras crear DEV-CMP-0001
+        if (password == null || password.isBlank()) return;
         doctorRepository.findByCmpIgnoreCase("DEV-CMP-0001").ifPresent(doc -> {
             if (doc.getUsuario() == null && usuarioRepository.findByDni("62948173").isEmpty()) {
                 Usuario docUser = usuarioRepository.save(
-                        new Usuario("62948173", passwordEncoder.encode("doc123"), RolUsuario.DOCTOR));
+                        new Usuario("62948173", passwordEncoder.encode(password), RolUsuario.DOCTOR));
                 doc.vincularUsuario(docUser, "carmen.salazar@policlinico.pe");
                 doctorRepository.save(doc);
             }
         });
+    }
+
+    private void validarCredencialesRenderDemo() {
+        validarPasswordRenderDemo(adminPassword, "SIGESMED_RENDER_ADMIN_PASSWORD");
+        validarPasswordRenderDemo(receptionistPassword, "SIGESMED_RENDER_RECEPCIONISTA_PASSWORD");
+        validarPasswordRenderDemo(doctorPassword, "SIGESMED_RENDER_DOCTOR_PASSWORD");
+    }
+
+    private void validarPasswordRenderDemo(String password, String variable) {
+        if (password == null || password.length() < 16) {
+            throw new IllegalStateException(variable + " debe contener al menos 16 caracteres para el perfil render-demo.");
+        }
     }
 
     private Usuario asegurarCuenta(String dni, RolUsuario rol, String password, String variable) {
