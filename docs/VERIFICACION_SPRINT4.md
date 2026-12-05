@@ -471,3 +471,53 @@ No se detectó un bug nuevo en estos casos. El script lee usuario/contraseña de
 
 - La firma del webhook se generó localmente y el backend verificó el estado consultando el pago ya existente de Sandbox. La **entrega del webhook desde los servidores de Mercado Pago** y el **retorno automático `back_urls`** siguen `no probado`: ambos requieren una URL HTTPS pública, que queda fuera de este flujo local.
 - El esquema QA temporal fue eliminado; no quedaron procesos del backend ni listeners en los puertos `8081` y `4200`. La suite `ChromeHeadless` no se reintentó.
+
+### 14. Migración Spring Boot 4 y cierre de vulnerabilidades (2026-12-05)
+
+**Rama:** `chore/spring-boot-4`, basada en `master` (`a19f7fb`). No se hizo push, merge, rebase ni movimiento de tags.
+
+#### 14.1 Línea base reproducida y resultado de escáneres
+
+Se generaron SBOM CycloneDX 1.6 con `cyclonedx-maven-plugin 2.9.1` y se analizaron con `osv-scanner v2.7.1`. OWASP se ejecutó con `dependency-check-maven 13.0.0` y `-Dformat=ALL`. La base NVD local ya descargada se reutilizó (`autoUpdate=false`); no se guardó ni imprimió la clave de NVD. Los reportes y el ejecutable temporal quedaron en `backend/target/`, ignorado por Git.
+
+| Escáner / commit | Componentes o dependencias analizadas | Críticas | Altas | Medias | Bajas | Total |
+|---|---:|---:|---:|---:|---:|---:|
+| OWASP / `master a19f7fb` | 61 | 7 | 8 | 7 | 1 | **23** |
+| OWASP / `chore/spring-boot-4` | 64 | 0 | 0 | 0 | 0 | **0** |
+| OSV / `master a19f7fb` | 90 componentes; 2 paquetes afectados | 2 | 0 | 1 | 0 | **3** |
+| OSV / `chore/spring-boot-4` | 112 componentes; 0 paquetes afectados | 0 | 0 | 0 | 0 | **0** |
+
+La línea base indicada de 23 coincide con el conteo OWASP reproducido. OSV tiene un catálogo y reglas de conteo distintos; al escanear el mismo SBOM de `master` reportó 3 registros: `CVE-2026-47884`, `CVE-2026-47890` y `CVE-2026-59281`, en `spring-web`/`spring-webmvc 6.2.19`. En la rama Boot 4 no reportó vulnerabilidades.
+
+La línea base OWASP alta/crítica identificó `spring-core 6.2.19` y `spring-security-core 6.5.11`:
+
+| Dependencia en `master` | Severidad OWASP | CVE | Primera versión OSS corregida publicada por Spring | Versión resuelta en Boot 4 |
+|---|---|---|---|---|
+| `spring-core 6.2.19` | Crítica | `CVE-2026-47884`, `CVE-2026-47890`, `CVE-2026-47891`, `CVE-2026-47892`, `CVE-2026-59313`, `CVE-2026-59283` | Spring Framework `7.0.9` | `7.1.0` |
+| `spring-core 6.2.19` | Alta | `CVE-2026-47885`, `CVE-2026-47886`, `CVE-2026-47888`, `CVE-2026-47889`, `CVE-2026-47893`, `CVE-2026-59282` | Spring Framework `7.0.9` | `7.1.0` |
+| `spring-security-core 6.5.11` | Crítica | `CVE-2026-59270` | Spring Security `7.0.7` o `7.1.1` | `7.2.0` |
+| `spring-security-core 6.5.11` | Alta | `CVE-2026-41707`, `CVE-2026-47841` | Spring Security `7.0.7` o `7.1.1` | `7.2.0` |
+
+Las versiones `spring-core 6.2.20` y `spring-security-core 6.5.12` no se encontraron publicadas en Maven Central. Los avisos oficiales de Spring las clasifican como versiones disponibles solo con Enterprise Support; las correcciones OSS listadas son Framework `7.0.9` y Security `7.0.7`/`7.1.1` ([Framework CVE-2026-47884](https://spring.io/security/cve-2026-47884), [Security CVE-2026-59270](https://spring.io/security/cve-2026-59270)). Boot 4 resolvió versiones posteriores (`7.1.0` y `7.2.0`). La severidad de la tabla es la reportada por OWASP/NVD; algunos avisos de Spring asignan otra severidad al mismo CVE.
+
+#### 14.2 Cambios de migración y ajustes de pruebas
+
+- `backend/pom.xml` actualiza el parent a Spring Boot `4.2.0` y adapta starters/imports de pruebas al nuevo empaquetado.
+- `spring.http.converters.preferred-json-mapper=jackson2` conserva Jackson 2 como convertidor JSON preferido de Spring MVC. Los `RestClient` de RENIEC, feriados, Gemini, RxNorm y Mercado Pago usan `tools.jackson.databind.JsonNode` para leer las respuestas de Jackson 3 sin alterar el contrato HTTP.
+- No se modificó autorización, validación de firma del webhook ni las aserciones de negocio.
+- **Cambios en pruebas:** mecánicos: 18 imports de `@WebMvcTest` movidos al paquete de Boot 4 y un constructor de `NoResourceFoundException` actualizado. Otros: ninguno. No se borraron/desactivaron pruebas ni se cambiaron datos esperados o umbrales.
+
+#### 14.3 Verificación ejecutada
+
+| Comando | Resultado real |
+|---|---|
+| `mvn clean test-compile` (JDK 21) | `BUILD SUCCESS`; compiló 110 fuentes de producción y 40 de prueba. |
+| `mvn verify` (JDK 21) | **321/321** aprobadas; `0` fallos, `0` errores y `0` omitidas. JaCoCo: **94,56 % líneas** y **88,99 % ramas**. |
+| `mvn test -Pintegration` con esquema local temporal | **2/2** aprobadas; esquema temporal eliminado al terminar. Total backend comprobado: **323/323**. |
+| `scripts/verify-webhook-local.ps1` | **No ejecutado**: `SIGESMED_MP_ACCESS_TOKEN` y `SIGESMED_MP_WEBHOOK_SECRET` no estaban definidas; el entorno aislado también denegó la prueba de socket local. Por eso los 8 casos del script siguen pendientes y no se fabricaron valores ni se inició una llamada al proveedor. |
+
+#### 14.4 Límites del análisis y evidencia
+
+- El reporte OWASP se calculó con la base NVD local existente, sin actualizarla durante esta corrida. El analizador Sonatype OSS Index no estuvo disponible por falta de credenciales de ese proveedor; no afecta el conteo NVD mostrado, pero limita la cobertura del escaneo.
+- Los artefactos ignorados por Git se generaron en `backend/target/dependency-check/`, `backend/target/boot4-comparison/`, `backend/target/bom.json` y `backend/target/osv-scanner-current.json`.
+- No se ejecutaron pruebas del frontend: esta migración solo cambió backend y sus pruebas.
