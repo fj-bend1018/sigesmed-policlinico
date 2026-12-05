@@ -8,10 +8,9 @@ import { IntegracionesApiService } from '../../core/integrations/integraciones-a
 import { GenderChoice, genderFromReniec, saveUserAvatar } from '../../core/utils/user-avatar';
 
 @Component({
-  standalone: true,
-  selector: 'app-register',
-  imports: [CommonModule, ReactiveFormsModule, RouterLink],
-  templateUrl: './register.component.html'
+    selector: 'app-register',
+    imports: [CommonModule, ReactiveFormsModule, RouterLink],
+    templateUrl: './register.component.html'
 })
 export class RegisterComponent implements OnInit {
   readonly today = this.localDate(new Date());

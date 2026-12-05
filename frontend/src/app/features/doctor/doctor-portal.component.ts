@@ -13,11 +13,10 @@ import { AccountProfile, ScheduleRecord, WorkspaceApiService } from '../../core/
 type DoctorSection = 'agenda' | 'consultation' | 'prescription' | 'schedules' | 'history' | 'profile';
 
 @Component({
-  standalone: true,
-  selector: 'app-doctor-portal',
-  imports: [CommonModule, FormsModule, RouterLink],
-  templateUrl: './doctor-portal.component.html',
-  styleUrl: './doctor-portal.component.scss'
+    selector: 'app-doctor-portal',
+    imports: [CommonModule, FormsModule, RouterLink],
+    templateUrl: './doctor-portal.component.html',
+    styleUrl: './doctor-portal.component.scss'
 })
 export class DoctorPortalComponent implements OnInit {
   readonly activeSection: DoctorSection;

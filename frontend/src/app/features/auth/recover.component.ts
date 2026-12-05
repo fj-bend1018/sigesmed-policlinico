@@ -5,8 +5,8 @@ import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 
 @Component({
-  standalone: true, selector: 'app-recover', imports: [CommonModule, ReactiveFormsModule, RouterLink],
-  templateUrl: './recover.component.html'
+    selector: 'app-recover', imports: [CommonModule, ReactiveFormsModule, RouterLink],
+    templateUrl: './recover.component.html'
 })
 export class RecoverComponent {
   readonly form = new FormGroup({ correo: new FormControl('', { nonNullable: true,

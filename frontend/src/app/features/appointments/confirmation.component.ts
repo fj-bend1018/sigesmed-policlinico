@@ -4,8 +4,8 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Appointment, AppointmentApiService } from '../../core/appointments/appointment-api.service';
 
 @Component({
-  standalone: true, selector: 'app-confirmation', imports: [CommonModule, RouterLink],
-  templateUrl: './confirmation.component.html'
+    selector: 'app-confirmation', imports: [CommonModule, RouterLink],
+    templateUrl: './confirmation.component.html'
 })
 export class ConfirmationComponent implements OnInit {
   appointment: Appointment | null = null;

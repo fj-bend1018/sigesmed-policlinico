@@ -20,11 +20,10 @@ type PortalSection = 'appointments' | 'edit' | 'history' | 'profile' | 'payments
 interface PortalNavigationItem { key: PortalSection; label: string; icon: string; link: string; }
 
 @Component({
-  standalone: true,
-  selector: 'app-role-portal',
-  imports: [CommonModule, FormsModule, RouterLink, ClinicMapComponent],
-  templateUrl: './role-portal.component.html',
-  styleUrl: './role-portal.component.scss'
+    selector: 'app-role-portal',
+    imports: [CommonModule, FormsModule, RouterLink, ClinicMapComponent],
+    templateUrl: './role-portal.component.html',
+    styleUrl: './role-portal.component.scss'
 })
 export class RolePortalComponent implements OnInit {
   readonly role: UserRole;

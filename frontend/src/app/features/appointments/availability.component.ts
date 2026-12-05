@@ -20,8 +20,8 @@ interface CalendarDayCell {
 }
 
 @Component({
-  standalone: true, selector: 'app-availability', imports: [CommonModule, FormsModule, RouterLink],
-  templateUrl: './availability.component.html', styleUrl: './availability.component.scss'
+    selector: 'app-availability', imports: [CommonModule, FormsModule, RouterLink],
+    templateUrl: './availability.component.html', styleUrl: './availability.component.scss'
 })
 export class AvailabilityComponent implements OnInit {
   readonly minDate = this.localDate(new Date());

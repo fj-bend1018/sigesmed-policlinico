@@ -15,11 +15,10 @@ import { ClinicMapComponent } from '../../shared/clinic-map/clinic-map.component
 type PatientSection = 'appointments' | 'detail' | 'history' | 'cancelled' | 'family' | 'profile' | 'editProfile' | 'reschedule' | 'help';
 
 @Component({
-  standalone: true,
-  selector: 'app-patient-portal',
-  imports: [CommonModule, FormsModule, RouterLink, ClinicMapComponent],
-  templateUrl: './patient-portal.component.html',
-  styleUrls: ['./patient-portal.component.scss']
+    selector: 'app-patient-portal',
+    imports: [CommonModule, FormsModule, RouterLink, ClinicMapComponent],
+    templateUrl: './patient-portal.component.html',
+    styleUrls: ['./patient-portal.component.scss']
 })
 export class PatientPortalComponent implements OnInit {
   readonly section: PatientSection;

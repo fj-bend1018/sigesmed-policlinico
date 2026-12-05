@@ -7,11 +7,10 @@ import { DNI_PATTERN } from '../../core/forms/field-rules';
 import { ErrorMessageService } from '../../core/http/error-message.service';
 
 @Component({
-  standalone: true,
-  selector: 'app-login',
-  imports: [CommonModule, ReactiveFormsModule, RouterLink],
-  templateUrl: './login.component.html',
-  styleUrl: './login.component.scss'
+    selector: 'app-login',
+    imports: [CommonModule, ReactiveFormsModule, RouterLink],
+    templateUrl: './login.component.html',
+    styleUrl: './login.component.scss'
 })
 export class LoginComponent implements OnInit {
   readonly form = new FormGroup({

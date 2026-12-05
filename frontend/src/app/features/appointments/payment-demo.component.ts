@@ -9,11 +9,10 @@ import { IntegracionesApiService } from '../../core/integrations/integraciones-a
 type PaymentMethod = 'CARD' | 'YAPE' | 'PLIN';
 
 @Component({
-  standalone: true,
-  selector: 'app-payment-demo',
-  imports: [CommonModule, FormsModule, RouterLink],
-  templateUrl: './payment-demo.component.html',
-  styleUrl: './payment-demo.component.scss'
+    selector: 'app-payment-demo',
+    imports: [CommonModule, FormsModule, RouterLink],
+    templateUrl: './payment-demo.component.html',
+    styleUrl: './payment-demo.component.scss'
 })
 export class PaymentDemoComponent implements OnInit, OnDestroy {
   appointment: Appointment | null = null;

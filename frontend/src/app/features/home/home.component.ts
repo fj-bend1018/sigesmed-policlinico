@@ -25,11 +25,10 @@ export interface FaqItem {
 }
 
 @Component({
-  standalone: true,
-  selector: 'app-home',
-  imports: [CommonModule, RouterLink],
-  templateUrl: './home.component.html',
-  styleUrl: './home.component.scss'
+    selector: 'app-home',
+    imports: [CommonModule, RouterLink],
+    templateUrl: './home.component.html',
+    styleUrl: './home.component.scss'
 })
 export class HomeComponent {
   readonly specialties: readonly SpecialtyItem[] = [

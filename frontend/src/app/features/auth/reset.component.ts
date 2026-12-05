@@ -5,8 +5,8 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 
 @Component({
-  standalone: true, selector: 'app-reset', imports: [CommonModule, ReactiveFormsModule, RouterLink],
-  templateUrl: './reset.component.html'
+    selector: 'app-reset', imports: [CommonModule, ReactiveFormsModule, RouterLink],
+    templateUrl: './reset.component.html'
 })
 export class ResetComponent {
   readonly form = new FormGroup({ nuevaClave: new FormControl('', { nonNullable: true, validators: [

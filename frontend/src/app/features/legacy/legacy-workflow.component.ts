@@ -5,10 +5,9 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 export type LegacyWorkflowView = 'identification' | 'appointment' | 'confirmation' | 'payment' | 'error';
 
 @Component({
-  standalone: true,
-  selector: 'app-legacy-workflow',
-  imports: [CommonModule, RouterLink],
-  templateUrl: './legacy-workflow.component.html'
+    selector: 'app-legacy-workflow',
+    imports: [CommonModule, RouterLink],
+    templateUrl: './legacy-workflow.component.html'
 })
 export class LegacyWorkflowComponent {
   readonly view: LegacyWorkflowView;
