@@ -17,7 +17,6 @@ import org.springframework.stereotype.Component;
  */
 @Component
 public class LoginRateLimiter {
-    private static final int DEFAULT_MAX_FAILURES = 10;
     private static final Duration DEFAULT_WINDOW = Duration.ofMinutes(1);
 
     private final Clock clock;
