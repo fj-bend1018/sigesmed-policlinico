@@ -75,7 +75,7 @@ class SecurityAndExceptionCoverageTest {
                 new HttpRequestMethodNotSupportedException("TRACE", java.util.List.of("GET")),
                 nonServletReq).getStatusCode().value());
         assertEquals(404, handler.handleNotFound(
-                new NoResourceFoundException(HttpMethod.GET, "/no-existe"),
+                new NoResourceFoundException(HttpMethod.GET, "/no-existe", "No existe el recurso solicitado."),
                 nonServletReq).getStatusCode().value());
         assertEquals(409, handler.handleConflict(
                 new DataIntegrityViolationException("dup"), nonServletReq).getStatusCode().value());

@@ -16,7 +16,7 @@ import java.util.stream.Collectors;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import com.sigesmed.api.domain.entity.Cita;
 import com.sigesmed.api.domain.entity.Pago;
 import com.sigesmed.api.domain.entity.PagoTransaccion;
