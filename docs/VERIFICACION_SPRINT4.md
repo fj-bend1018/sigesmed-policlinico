@@ -331,3 +331,106 @@ Ejecutado tras `fix/sprint4-hardening` (`5215fc4`). Todo valor numérico provien
 - **Backend integración (`mvn test -f backend/pom.xml -Pintegration` en esquema temporal local `sigesmed_int_test`):** **`2/2` passed**. **Total backend: `313/313`**.
 - **Frontend (`ng build --configuration production` & Karma `ng test`):** Build `0` errores (`25.645 s`), Karma **`11/11 SUCCESS` (`0.813 s`)**.
 - **Secretos (`git diff fix/sprint4-hardening..HEAD`):** **`0` coincidencias** de tokens/claves/cadenas de conexión remotas.
+
+---
+
+## 12. Cierre Total DevSecOps, Migración Angular 20, Cobertura y Mercado Pago en Vivo (`fix/sprint4-total`)
+
+Ejecutado desde `fix/sprint4-final` (`c975dda`) en la rama `fix/sprint4-total` sin modificar `master` (`c3f9571`) ni el tag `avance3-entrega-final` (`8a7991a`), sin ejecutar `git push`/`merge`/PR y sin imprimir ni persistir secretos.
+
+### 12.1 Cobertura Backend JaCoCo (Exclusión `DevDataInitializer`, ≥ 85 % Global y ≥ 90 % Críticos)
+
+- **Exclusión documentada en `backend/pom.xml`:** `<exclude>com/sigesmed/api/config/DevDataInitializer*.class</exclude>` en la ejecución `coverage-report`. Justificación: `DevDataInitializer` corresponde exclusivamente a siembra de datos demostrativos en perfil `dev` (`no se ejecuta en prod` ni contiene lógica de negocio o seguridad).
+- **Progresión real medida (`backend/reports/jacoco/jacoco.csv`, 104 clases analizadas):**
+  - **Línea base `fix/sprint4-final` (sin exclusión):** `80,07 %` ramas (`956/1194`) · `93,46 %` líneas (`2274/2433`).
+  - **Con hardening 6b y exclusión de `DevDataInitializer`:** `81,47 %` ramas (`932/1144`) · `93,61 %` líneas (`2167/2315`).
+  - **Cierre final (`mvn verify`, 321/321 pruebas):** **`88,99 %` ramas globales (`1018/1144`)** · **`94,56 %` líneas globales (`2189/2315`)**.
+- **Cobertura en módulos críticos (seguridad, pagos, receta y autorización, todos ≥ 90 % ramas):**
+  - `SecurityConfiguration`: **`100,0 %` ramas (`2/2`)** · `98,73 %` líneas (`78/79`)
+  - `SpaCsrfTokenRequestHandler`: **`100,0 %` ramas (`2/2`)** · `100,0 %` líneas (`10/10`)
+  - `AuthController`: **`100,0 %` ramas (`22/22`)** · `100,0 %` líneas (`68/68`)
+  - `GlobalExceptionHandler`: **`100,0 %` ramas (`12/12`)** · `100,0 %` líneas (`22/22`)
+  - `DniRateLimiter`: **`100,0 %` ramas (`10/10`)** · `100,0 %` líneas (`22/22`)
+  - `ComprobantePagoResponse`: **`100,0 %` ramas (`10/10`)** · `100,0 %` líneas (`21/21`)
+  - `RecepcionPagosController`: **`100,0 %` ramas (`4/4`)** · `100,0 %` líneas (`17/17`)
+  - `AdminPagosController`: **`100,0 %` líneas (`6/6`)** *(sin ramificaciones)*
+  - `FarmaciaAdminController`: **`97,67 %` ramas (`84/86`)** · `100,0 %` líneas (`62/62`)
+  - `AuthService`: **`97,50 %` ramas (`39/40`)** · `97,67 %` líneas (`84/86`)
+  - `LoginRateLimiter`: **`94,44 %` ramas (`17/18`)** · `97,37 %` líneas (`37/38`)
+  - `DoctorClinicoController`: **`94,05 %` ramas (`79/84`)** · `100,0 %` líneas (`106/106`)
+  - `PacienteModulosController`: **`93,75 %` ramas (`30/32`)** · `100,0 %` líneas (`39/39`)
+  - `DocumentoExportService`: **`93,48 %` ramas (`43/46`)** · `94,74 %` líneas (`126/133`)
+  - `IntegracionesController`: **`93,24 %` ramas (`69/74`)** · `100,0 %` líneas (`88/88`)
+  - `MercadoPagoService`: **`91,46 %` ramas (`150/164`)** · `96,53 %` líneas (`195/202`)
+- **Ramas decididas sin cubrir y justificación:**
+  - `catch (Exception)` de `Mac.getInstance("HmacSHA256")` en `MercadoPagoService.validarFirmaWebhook` (algoritmo garantizado por la JCA estándar en JVM 21).
+  - Desbordamiento `preferenciaCache.size() > 1000` en `MercadoPagoService` (guarda defensiva en memoria cuya simulación requeriría 1001 citas/preferencias en un test unitario sin aporte funcional).
+  - Ramas defensivas residuales de parámetros nulos ya interceptados por validaciones previas/Bean Validation o estados alternos imposibles de entidad (`Receta` con estado nulo en persistencia).
+
+### 12.2 Migración Angular 17 → 18 → 19 → 20 (`ng update`) y `npm audit`
+
+| Etapa / Commit | Versión `@angular/core` / `cli` | `ng build --configuration production` | Karma (`ng test`) | Playwright |
+|---|---|---|---|---|
+| **Angular 17 → 18** (`e89dd1e`) | `18.2.14` / `18.2.21` | **0 errores** | **11/11** | **6 passed, 6 skipped, 0 failed** |
+| **Angular 18 → 19** (`be4fe05`) | `19.2.25` / `19.2.27` | **0 errores** | **11/11** | **6 passed, 6 skipped, 0 failed** (`--no-hmr`) |
+| **Angular 19 → 20** (`9f3aa4a`) | **`20.3.36`** / **`20.3.43`** | **0 errores** | **11/11** | **6 passed, 6 skipped, 0 failed** (`--no-hmr`) |
+
+- **`npm audit` (Antes en Angular 17 → Después en Angular 20.3.36):**
+  - **Total (`npm audit`):** `58` (`3` crit, `19` high, `32` mod, `4` low) → **`24` (`1` crit, `3` high, `20` mod, `0` low)** *(100 % en `devDependencies`, tooling CLI/Karma/Playwright)*.
+  - **Producción (`npm audit --omit=dev`):** `8` (`0` crit, `4` high, `4` mod, `0` low) → **`0` (`0` crit, `0` high, `0` mod, `0` low)**.
+
+### 12.3 Cobertura Frontend (`ng test --code-coverage`)
+
+- **Línea base → Final:** `11` pruebas (`24,26 %` líneas, `315/1298`) → **`31/31 SUCCESS`** (**`70,85 %` líneas globales `1225/1729`**, `67,76 %` statements `1379/2035`, `54,16 %` branches `507/936`, `62,62 %` functions `367/586`).
+- **Desglose en carpetas Sprint 4 (todas ≥ 70 % líneas):**
+  - `app/core/integrations`: **`100,00 %`** (`37/37`)
+  - `app/core/http` (CSRF e interceptores error/sesión): **`96,15 %`** (`50/52`)
+  - `app/features/appointments` (pago / retorno MP): **`90,52 %`** (`86/95`)
+  - `app/core/auth` (`roleGuard` y `AuthService`): **`81,81 %`** (`54/66`)
+  - `app/features/patient` (familiares, recetas, calendario, botón Pagar): **`79,22 %`** (`267/337`)
+  - `app/features/doctor` (consulta clínica y recetas): **`74,02 %`** (`208/281`)
+  - `app/features/portal` (farmacia, pagos admin/recepción, reportes): **`70,04 %`** (`421/601`)
+
+### 12.4 Playwright Multi-Navegador (Resiliencia, `axe-core` y Responsive)
+
+- **Ejecución final (`npx playwright test` contra `http://localhost:4200 --no-hmr` y backend `:8081` en esquema PostgreSQL aislado):** **`10 passed, 2 skipped, 0 failed`** (`8.8m`).
+- **Cobertura por proyecto:** `resilience-a11y.spec.ts` (resiliencia + WCAG 2A/2AA `axe-core` + teclado + `375px`/`768px`/`1280px`) y `sprint4.spec.ts` ejecutados y aprobados en **`chrome-desktop`**, **`chrome-mobile` (`375px`)** y **`firefox-desktop`**.
+- **Justificación de las `2` omitidas:** `real-integrations.spec.ts` solo se ejecuta en `chrome-desktop` (`2` skips esperados en `chrome-mobile` y `firefox-desktop`) para no triplicar consumo de cuota real externa en Gemini / RENIEC / Mercado Pago API; `0` omitidas sin justificar.
+
+### 12.5 Vulnerabilidades del Backend (`osv-scanner` sobre SBOM Maven)
+
+- Al no existir `NVD_API_KEY` en el entorno (`OWASP dependency-check`: **`no probado`**), se generó el SBOM completo de dependencias Maven (`cyclonedx-maven-plugin 2.9.1`, `backend/target/bom.json`) y se analizó con la herramienta gratuita y de código abierto **Google `osv-scanner v2.7.1`** (`Apache-2.0`).
+- **Antes (`8e18a12`):** **`24` vulnerabilidades en `8` paquetes** (`7` Critical, `7` High, `10` Medium, `0` Low).
+- **Parches aplicados en `backend/pom.xml` (`8e18a12`):** `tomcat.version=10.1.62`, `jackson-bom.version=2.21.9`, `postgresql.version=42.7.15`, `log4j2.version=2.25.6`, `commons-lang3.version=3.19.0` (con `spring-boot-starter-parent 3.5.16`).
+- **Después:** **`3` vulnerabilidades en `2` paquetes** (**`2` Critical**, **`0` High**, **`1` Medium**, `0` Low), todas en `spring-webmvc 6.2.19` / `spring-web 6.2.19` (`GHSA-j9f9-w8pj-32f8` SSE fragment rendering, `GHSA-pc63-qcmh-9cmg` XsltView, `GHSA-549f-4rpc-3rw9` JSP `EscapedErrors`). Parche oficial disponible únicamente saltando a rama mayor Spring `7.0.9` / Spring Boot 4; ninguna de esas funcionalidades (JSP/XSLT/SSE fragments) se utiliza en SIGESMED.
+
+### 12.6 Hardening Mercado Pago, Respaldo Gemini y Prueba Manual Checkout Pro en Vivo
+
+- **Hardening webhook y URL de retorno (`39d2716`, TDD):**
+  - `MercadoPagoService.validarFirmaWebhook` valida `ts` numérico dentro de ventana **`|skew| <= 300 s`** usando `Clock` inyectable; rechaza cabecera sin `ts`, `ts` no numérico o evento expirado aunque el HMAC `v1` sea válido.
+  - `back_urls` usa exclusivamente propiedad fija de servidor `sigesmed.mp.return-url` validada contra lista blanca `sigesmed.mp.allowed-return-hosts` (`localhost,127.0.0.1` en `dev`), nunca valores provenientes del cliente.
+- **Respaldo Gemini (`39d2716`):** pruebas deterministas de `429`, `500`/`503` y `SocketTimeoutException` en `AsistenteServiceTest` (`5/5`) garantizan respuesta de respaldo `FAQ SIGESMED` y confirman con `ListAppender` de Logback que la API key nunca aparece en logs.
+- **Prueba en vivo Checkout Pro Sandbox (sin túnel):**
+  - Cita #1 (`Medicina familiar`, `S/ 40.00`) pagada con cuenta compradora de prueba (`TESTUSER...`) en checkout oficial de Mercado Pago (`Operación #192332534707`).
+  - Verificación vía `GET /api/v1/pagos/mercadopago/verificar?paymentId=192332534707`: devolvió `estado=APROBADO`, `citaId=1`.
+  - Estado verificado en PostgreSQL (`sigesmed_mp_manual`): **`1` fila `APROBADO`** en `pago_transaccion` (`external_id=192332534707`, `monto=40.00`), **`1` fila `PAGADO`** en `pago` (`metodo=MERCADOPAGO`, `monto=40.00`), y `cita #1` en **`CONFIRMADA`** (`pago_id=1`).
+  - Idempotencia comprobada: segunda llamada a `/pagos/mercadopago/verificar?paymentId=192332534707` mantuvo **`1` fila `APROBADO`** en `pago_transaccion` y **`1` fila** en `pago` (`0` duplicados); segundo intento en `/pagos/mercadopago/preferencia` devolvió **`409 Conflict`**.
+- **Nuevos bugs detectados en prueba manual y corregidos (`28a7273`):**
+  1. **Mercado Pago `initPoint` vs `sandbox_init_point` obsoleto:** el token `APP_USR-...` de `.env` tiene etiqueta `test_user` en `/users/me`, escenario en que `sandbox_init_point` devuelve *"Oh, no, algo anduvo mal."* en Checkout Pro. Corregido en `PaymentDemoComponent` priorizando `res.initPoint || res.sandboxInitPoint`.
+  2. **Botón «Pagar» ausente en Portal Paciente:** `Mis citas` y `Ver detalle` (`patient-portal.component.html`) no mostraban acceso directo a `/citas/:id/pago` para citas en `RESERVADA`. Agregado enlace **«Pagar cita» / «Pagar»** condicional a `estado === 'RESERVADA'` + prueba unitaria.
+
+### 12.7 Verificación Final Limpia (Paso 8) y Elementos `no probado`
+
+| Suite / Verificación | Resultado final real tras último cambio |
+|---|---|
+| `mvn verify -f backend/pom.xml` | **`321/321` aprobadas**, 0 fallos, 0 errores, 0 omitidas · JaCoCo **`88,99 %` ramas / `94,56 %` líneas** (`104` clases) |
+| `mvn test -f backend/pom.xml -Pintegration` (`sigesmed_int_final`, PostgreSQL 17.11) | **`2/2` aprobadas** (`V1`–`V7` Flyway OK) · **Total backend: `323/323`** |
+| `npm --prefix frontend run build -- --configuration production` | **0 errores** (Angular `20.3.36`) |
+| `npm --prefix frontend exec -- ng test --watch=false --browsers=ChromeHeadless --code-coverage` | **`31/31 SUCCESS`** · **`70,85 %` líneas globales** (`≥ 70 %` en las 7 carpetas Sprint 4) |
+| `npx playwright test` (3 proyectos con `--no-hmr`) | **`10 passed, 2 skipped, 0 failed`** (`8.8m`; solo `real-integrations.spec.ts` omitida en móvil/Firefox) |
+
+- **Elementos `no probado` explícitos:**
+  1. **Entrega externa real del webhook firmado desde servidores de Mercado Pago hacia `localhost`:** requiere túnel HTTPS público (`ngrok`) y `SIGESMED_MP_WEBHOOK_SECRET`; no se expuso el entorno ni se instalaron clientes pagos.
+  2. **Retorno automático `back_urls` desde `http://localhost:4200`:** Mercado Pago API descarta URLs `localhost` HTTP en Checkout Pro (`back_urls` vacías en preferencia remota), por lo que la verificación de retorno `/pagos/mercadopago/verificar` se ejecutó directamente con el `paymentId` acreditado `#192332534707`.
+  3. **OWASP `dependency-check-maven` con NVD:** **`no probado`** por ausencia de `NVD_API_KEY`; mitigado con escaneo completo SBOM vía **Google `osv-scanner v2.7.1`**.
+  4. **Actualización a Spring Boot 4 / Spring 7.0.9** para las 3 CVEs residuales en `spring-webmvc`/`spring-web 6.2.19` (fuera de alcance por ser salto de versión mayor, sin vectores activos en esta API JSON).

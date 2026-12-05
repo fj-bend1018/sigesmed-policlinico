@@ -1,6 +1,6 @@
 # 🏥 SIGESMED — Sistema de Gestión de Citas Médicas
 
-Sistema web para la gestión integral de citas médicas del **Policlínico Infantil Nuestra Señora del Sagrado Corazón** (Diócesis de Chosica · San Gregorio, Ate), migrado a una arquitectura desacoplada con **Angular 17**, **Spring Boot 3.5**, **Flyway** y **PostgreSQL 17 (Supabase)**.
+Sistema web para la gestión integral de citas médicas del **Policlínico Infantil Nuestra Señora del Sagrado Corazón** (Diócesis de Chosica · San Gregorio, Ate), migrado a una arquitectura desacoplada con **Angular 20**, **Spring Boot 3.5**, **Flyway** y **PostgreSQL 17 (Supabase)**.
 
 ---
 
@@ -19,7 +19,7 @@ Sistema web para la gestión integral de citas médicas del **Policlínico Infan
 
 | Tecnología | Rol |
 |---|---|
-| **Angular 17 (`17.3.12`, `TypeScript`, `SCSS`, `Bootstrap 5`)** | Frontend SPA responsive, portales por rol y gráficos SVG animados |
+| **Angular 20 (`20.3.36`, `TypeScript`, `SCSS`, `Bootstrap 5`)** | Frontend SPA responsive, portales por rol y gráficos SVG animados |
 | **Java 21 + Spring Boot `3.5.16`** | Backend y API REST (`/api/v1`) con cabeceras HTTP seguras y `HSTS` en `prod` |
 | **Spring Security + Spring Data JPA** | Autenticación, autorización por roles, CSRF (`SameSite=Lax`, `Secure` en `prod`), rate-limit IP y política de contraseñas |
 | **PostgreSQL 17 (Supabase)** | Base de datos relacional principal (demo y entrega) |
@@ -34,7 +34,7 @@ Sistema web para la gestión integral de citas médicas del **Policlínico Infan
 ```text
 sistema_migracion/
 ├── backend/            # API REST Spring Boot 3.5 + Flyway + pruebas (unitarias e integración)
-├── frontend/           # Aplicación Angular 17 (puerto 4200)
+├── frontend/           # Aplicación Angular 20 (puerto 4200)
 ├── scripts/            # Scripts auxiliares de pruebas
 ├── legacy/             # Código monolítico original de referencia (pre-migración)
 ├── docker-compose.yml  # PostgreSQL 17 local listo para desarrollo
@@ -78,8 +78,10 @@ docker compose up -d
 | `SIGESMED_RENIEC_PROVIDER` | Proveedor RENIEC (`apisperu` o `endpoint.pe`) | `apisperu` |
 | `SIGESMED_RENIEC_TOKEN` | Token API para consulta de DNI | `""` |
 | `SIGESMED_MP_ACCESS_TOKEN` | Access Token de Mercado Pago Sandbox | `""` |
-| `SIGESMED_MP_WEBHOOK_SECRET` | Secreto HMAC-SHA256 para validar webhooks de MP | `""` |
+| `SIGESMED_MP_WEBHOOK_SECRET` | Secreto HMAC-SHA256 para validar webhooks de MP (rechaza eventos con `ts` fuera de ±300 s) | `""` |
 | `SIGESMED_MP_PERMITIR_WEBHOOK_SIN_FIRMA` | **Solo desarrollo local:** acepta webhooks sin firma si no hay secreto | `false` |
+| `SIGESMED_MP_RETURN_URL` | URL base fija del backend para `back_urls` de Checkout Pro | `${sigesmed.frontend-origin}` |
+| `SIGESMED_MP_ALLOWED_RETURN_HOSTS` | Lista blanca de hosts permitidos en `SIGESMED_MP_RETURN_URL` | `localhost,127.0.0.1` |
 | `SIGESMED_GEMINI_API_KEY` | Clave de Google Gemini / Vertex AI para el asistente | `""` |
 | `SIGESMED_TEST_DB_URL` | Base de datos aislada para `-Pintegration` | *(requerido en `-Pintegration`)* |
 
@@ -119,5 +121,6 @@ Luego abre `http://localhost:4200` en tu navegador.
   ```powershell
   npx --prefix frontend playwright test --config=frontend/playwright.config.ts
   ```
+- **Nota JaCoCo y resumen Sprint 4:** el reporte JaCoCo excluye únicamente `DevDataInitializer` (siembra exclusiva de desarrollo); últimas métricas verificadas en `fix/sprint4-total`: **323 pruebas backend (`88,99 %` ramas / `94,56 %` líneas)**, **31 pruebas frontend (`70,85 %` líneas)** y **Playwright `10 passed / 2 skipped` (`0` fallos)**.
 - **Verificación de pago real Mercado Pago Sandbox (`ngrok` + webhook):** Ver script auxiliar [scripts/verify-mercadopago-real.ps1](scripts/verify-mercadopago-real.ps1) y guía manual paso a paso en [docs/VERIFICACION_SPRINT4.md](docs/VERIFICACION_SPRINT4.md).
 - **Auditoría QA, seguridad, cobertura y carga Sprint 4:** Ver resultados reales en [docs/VERIFICACION_SPRINT4.md](docs/VERIFICACION_SPRINT4.md).
