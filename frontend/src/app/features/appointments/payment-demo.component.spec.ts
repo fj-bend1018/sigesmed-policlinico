@@ -88,15 +88,27 @@ describe('PaymentDemoComponent (Mercado Pago retorno, preferencia y validación)
     expect(comp.appointment?.estado).toBe('CONFIRMADA');
   });
 
-  it('inicia checkout Mercado Pago redirigiendo al sandbox y maneja fallback/errores sin aprobar pagos localmente', () => {
+  it('inicia checkout Mercado Pago priorizando initPoint y usando sandboxInitPoint como respaldo sin aprobar pagos localmente', () => {
     const fixture = TestBed.createComponent(PaymentDemoComponent);
     const comp = fixture.componentInstance;
     comp.ngOnInit();
     const navExtSpy = spyOn(comp as unknown as { navigateExternal: (u: string) => void }, 'navigateExternal');
 
+    // Solo sandboxInitPoint -> fallback a sandboxInitPoint
     comp.iniciarCheckoutMercadoPago();
     expect(crearPrefSpy).toHaveBeenCalledWith(42, 40);
     expect(navExtSpy).toHaveBeenCalledWith('https://sandbox.mercadopago.com.pe/checkout/PREF-42');
+
+    // Ambos presentes -> prioriza initPoint (sandbox_init_point obsoleto para cuentas test_user)
+    crearPrefSpy.and.returnValue(of({
+      configurado: true,
+      preferenceId: 'PREF-42',
+      initPoint: 'https://www.mercadopago.com.pe/checkout/v1/redirect?pref_id=PREF-42',
+      sandboxInitPoint: 'https://sandbox.mercadopago.com.pe/checkout/PREF-42',
+      mensaje: 'ok'
+    }));
+    comp.iniciarCheckoutMercadoPago();
+    expect(navExtSpy).toHaveBeenCalledWith('https://www.mercadopago.com.pe/checkout/v1/redirect?pref_id=PREF-42');
 
     // No configurado -> muestra mensaje
     crearPrefSpy.and.returnValue(of({ configurado: false, preferenceId: '', initPoint: '', sandboxInitPoint: '', mensaje: 'Sin token' }));

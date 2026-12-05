@@ -292,4 +292,20 @@ describe('PatientPortalComponent (Calendario .ics, Google Calendar y módulos Sp
     expect(msgFn({ status: 409 }, 'x')).toContain('conflicto');
     det.logout();
   });
+
+  it('muestra enlace directo a /citas/:id/pago solo cuando la cita está RESERVADA', () => {
+    sectionName = 'appointments';
+    const fixture = TestBed.createComponent(PatientPortalComponent);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const payLinksReservada = Array.from(el.querySelectorAll('a'))
+      .filter(a => a.getAttribute('href')?.includes('/citas/42/pago'));
+    expect(payLinksReservada.length).toBeGreaterThanOrEqual(2);
+
+    fixture.componentInstance.appointments = [{ ...sampleAppointment, estado: 'CONFIRMADA' }];
+    fixture.detectChanges();
+    const payLinksConfirmada = Array.from(el.querySelectorAll('a'))
+      .filter(a => a.getAttribute('href')?.includes('/citas/42/pago'));
+    expect(payLinksConfirmada.length).toBe(0);
+  });
 });

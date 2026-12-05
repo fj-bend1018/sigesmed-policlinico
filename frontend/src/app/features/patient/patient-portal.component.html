@@ -194,6 +194,7 @@
                 <div class="sg-feature-banner__right">
                   <img class="sg-feature-banner__portrait" [src]="nextApt.servicio ? '/assets/rediseno/hero-slide-2.jpg' : doctorAvatar(nextApt.doctor, 0)" alt="" loading="lazy">
                   <span class="sg-pill" [attr.data-status]="nextApt.estado">{{ statusLabel(nextApt.estado) }}</span>
+                  <a *ngIf="nextApt.estado === 'RESERVADA'" class="sg-btn-primary" [routerLink]="['/citas', nextApt.id, 'pago']">Pagar cita</a>
                   <a class="sg-btn-gold" [routerLink]="['/paciente/citas', nextApt.id]">→ Ver detalle</a>
                 </div>
                 <div class="sg-banner-actions">
@@ -223,6 +224,7 @@
                           <td>
                             <div class="sg-table-actions">
                               <a class="sg-action-soft" [routerLink]="['/paciente/citas', appointment.id]">Detalle</a>
+                              <a *ngIf="appointment.estado === 'RESERVADA'" class="sg-action-soft" [routerLink]="['/citas', appointment.id, 'pago']">Pagar</a>
                               <a *ngIf="appointment.estado === 'RESERVADA'" class="sg-action-neutral" [routerLink]="['/paciente/citas', appointment.id, 'modificar']">Reprogramar</a>
                               <button *ngIf="appointment.estado === 'RESERVADA'" class="sg-action-danger" type="button" (click)="cancelAppointment(appointment)">Cancelar</button>
                             </div>
@@ -272,6 +274,7 @@
                 </div>
                 <div class="sg-feature-banner__right">
                   <span class="sg-pill" [attr.data-status]="item.estado">{{ statusLabel(item.estado) }}</span>
+                  <a *ngIf="item.estado === 'RESERVADA'" class="sg-btn-primary" [routerLink]="['/citas', item.id, 'pago']">Pagar cita</a>
                   <a *ngIf="item.estado === 'RESERVADA'" class="sg-btn-gold" [routerLink]="['/paciente/citas', item.id, 'modificar']">Reprogramar</a>
                 </div>
               </div>

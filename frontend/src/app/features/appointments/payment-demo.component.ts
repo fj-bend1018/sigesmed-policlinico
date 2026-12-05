@@ -47,7 +47,7 @@ export class PaymentDemoComponent implements OnInit, OnDestroy {
     this.integracionesApi.crearPreferenciaMp(this.appointment.id, monto).subscribe({
       next: res => {
         this.mpLoading = false;
-        const target = res.sandboxInitPoint || res.initPoint;
+        const target = res.initPoint || res.sandboxInitPoint;
         if (res.configurado && target) {
           this.navigateExternal(target);
         } else {
