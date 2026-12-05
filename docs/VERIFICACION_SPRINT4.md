@@ -434,3 +434,40 @@ Ejecutado desde `fix/sprint4-final` (`c975dda`) en la rama `fix/sprint4-total` s
   2. **Retorno automático `back_urls` desde `http://localhost:4200`:** Mercado Pago API descarta URLs `localhost` HTTP en Checkout Pro (`back_urls` vacías en preferencia remota), por lo que la verificación de retorno `/pagos/mercadopago/verificar` se ejecutó directamente con el `paymentId` acreditado `#192332534707`.
   3. **OWASP `dependency-check-maven` con NVD:** **`no probado`** por ausencia de `NVD_API_KEY`; mitigado con escaneo completo SBOM vía **Google `osv-scanner v2.7.1`**.
   4. **Actualización a Spring Boot 4 / Spring 7.0.9** para las 3 CVEs residuales en `spring-webmvc`/`spring-web 6.2.19` (fuera de alcance por ser salto de versión mayor, sin vectores activos en esta API JSON).
+
+### 13. QA local: webhook firmado, línea base y cierre de verificación (2026-12-05)
+
+**Rama:** `fix/sprint4-webhook-local`. Sin push, merge ni PR. Las variables `SIGESMED_TEST_DB_USERNAME` y `SIGESMED_TEST_DB_PASSWORD` se encontraron definidas; se reportó solo su presencia. No se imprimieron ni guardaron credenciales.
+
+#### 13.1 Webhook local y estado de la cita
+
+- **Mercado Pago Sandbox, solo lectura:** `GET /v1/payments/192332534707` devolvió `approved`, `external_reference=1`, `transaction_amount=40`, `currency_id=PEN`. No se inició un cobro ni se modificó el pago remoto.
+- **Entorno:** se creó un esquema temporal vacío en `127.0.0.1:5433/sigesmed_test`; Flyway aplicó V1–V7. Se preparó allí la cita `#1` en `RESERVADA`, asociada al paciente/horario con IDs `2` y `22`, especialidad Medicina familiar, `2026-11-12 10:00`, usando datos de paciente ficticios y sin copiar PII. El backend local escuchó en `8081`.
+- Se firmaron localmente los avisos con HMAC-SHA256; los casos con secreto fueron 1–6. El modo sin secreto fue el caso 7 con dos variantes (`7a` y `7b`), ocho solicitudes HTTP en total.
+
+| Caso | Resultado HTTP real | Estado final de cita | Tx `APROBADO` / total | Pagos | Resultado |
+|---|---:|---|---:|---:|---|
+| 1. Firma alterada | `401` | `RESERVADA` | `0 / 0` | `0` | Correcto |
+| 2. Firma válida con `ts` de hace 10 min | `401` | `RESERVADA` | `0 / 0` | `0` | Correcto |
+| 3. Firma válida con `ts` futuro +10 min | `401` | `RESERVADA` | `0 / 0` | `0` | Correcto |
+| 4. Sin `x-signature` | `401` | `RESERVADA` | `0 / 0` | `0` | Correcto |
+| 5. Firma válida y `ts` actual | `200` | `CONFIRMADA` | `1 / 1` | `1` | Correcto |
+| 6. Repetición del mismo aviso | `200` | `CONFIRMADA` | `1 / 1` | `1` | Correcto; sin duplicados |
+| 7a. Backend sin secreto y aviso sin firma | `401` | `RESERVADA` | `0 / 0` | `0` | Correcto |
+| 7b. Backend sin secreto y firma arbitraria | `401` | `RESERVADA` | `0 / 0` | `0` | Correcto |
+
+No se detectó un bug nuevo en estos casos. El script lee usuario/contraseña de variables de entorno, restaura `PGPASSWORD`, encuentra `psql.exe` mediante `PATH` o `C:\Program Files\PostgreSQL\*\bin`, y compara tanto la cita como los conteos para detectar duplicados.
+
+#### 13.2 Verificación final solicitada
+
+| Comando | Resultado observado |
+|---|---|
+| `mvn verify -f backend/pom.xml` | **`321/321` aprobadas**, `0` fallos, `0` errores, `0` omitidas; JaCoCo **`88,99 %` ramas / `94,56 %` líneas**. |
+| `mvn test -Pintegration -f backend/pom.xml` (`SIGESMED_TEST_DB_URL` solo durante la ejecución, esquema temporal vacío) | **`2/2` aprobadas**, `0` fallos, `0` errores; Flyway V1–V7 OK. Total backend: **`323/323`**. |
+| `npm --prefix frontend run build -- --configuration production` | **Build Angular de producción completado**, código de salida `0`. |
+| `ng test --watch=false --browsers=ChromeHeadless` | **No ejecutado** en esta continuación, según la instrucción expresa. |
+
+#### 13.3 Límites y limpieza
+
+- La firma del webhook se generó localmente y el backend verificó el estado consultando el pago ya existente de Sandbox. La **entrega del webhook desde los servidores de Mercado Pago** y el **retorno automático `back_urls`** siguen `no probado`: ambos requieren una URL HTTPS pública, que queda fuera de este flujo local.
+- El esquema QA temporal fue eliminado; no quedaron procesos del backend ni listeners en los puertos `8081` y `4200`. La suite `ChromeHeadless` no se reintentó.

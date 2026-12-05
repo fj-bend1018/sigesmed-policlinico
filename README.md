@@ -110,8 +110,13 @@ Luego abre `http://localhost:4200` en tu navegador.
   ```
 - **Backend (concurrencia e integración contra `SIGESMED_TEST_DB_URL`):**
   ```powershell
+  # SIGESMED_TEST_DB_URL debe apuntar a un esquema temporal vacío en la instancia local 127.0.0.1:5433.
+  # Define la URL solo en esta sesión; define SIGESMED_TEST_DB_USERNAME/PASSWORD en el entorno local.
+  $env:SIGESMED_TEST_DB_URL = "jdbc:postgresql://127.0.0.1:5433/sigesmed_test?currentSchema=<esquema_temporal>"
   mvn test -Pintegration -f backend/pom.xml
+  Remove-Item Env:SIGESMED_TEST_DB_URL
   ```
+  Elimina el esquema temporal después de la ejecución. No guardes estas variables ni credenciales en `.env` o Git.
 - **Frontend (build producción y unitarias Karma):**
   ```powershell
   npm --prefix frontend run build -- --configuration production
@@ -123,4 +128,9 @@ Luego abre `http://localhost:4200` en tu navegador.
   ```
 - **Nota JaCoCo y resumen Sprint 4:** el reporte JaCoCo excluye únicamente `DevDataInitializer` (siembra exclusiva de desarrollo); últimas métricas verificadas en `fix/sprint4-total`: **323 pruebas backend (`88,99 %` ramas / `94,56 %` líneas)**, **31 pruebas frontend (`70,85 %` líneas)** y **Playwright `10 passed / 2 skipped` (`0` fallos)**.
 - **Verificación de pago real Mercado Pago Sandbox (`ngrok` + webhook):** Ver script auxiliar [scripts/verify-mercadopago-real.ps1](scripts/verify-mercadopago-real.ps1) y guía manual paso a paso en [docs/VERIFICACION_SPRINT4.md](docs/VERIFICACION_SPRINT4.md).
+- **Webhook firmado local:** con el backend apuntando a un esquema QA aislado y el secreto de webhook definido solo en esa ejecución, ejecuta:
+  ```powershell
+  .\scripts\verify-webhook-local.ps1 -Mode all-with-secret -PgSchema sigesmed_qa_prueba -PgDatabase sigesmed_test -PgPort 5433 -CitaId 1
+  ```
+  Tras reiniciar el backend sin `SIGESMED_MP_WEBHOOK_SECRET`, ejecuta `-Mode no-secret` con los mismos parámetros. El script solo envía avisos y consulta el estado; no inicia el backend ni prepara datos. Las credenciales PostgreSQL se leen de `SIGESMED_TEST_DB_USERNAME` / `SIGESMED_TEST_DB_PASSWORD` (o `PGUSER` / `PGPASSWORD`) y no se muestran.
 - **Auditoría QA, seguridad, cobertura y carga Sprint 4:** Ver resultados reales en [docs/VERIFICACION_SPRINT4.md](docs/VERIFICACION_SPRINT4.md).
