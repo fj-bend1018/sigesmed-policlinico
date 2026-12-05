@@ -514,10 +514,19 @@ Las versiones `spring-core 6.2.20` y `spring-security-core 6.5.12` no se encontr
 | `mvn clean test-compile` (JDK 21) | `BUILD SUCCESS`; compiló 110 fuentes de producción y 40 de prueba. |
 | `mvn verify` (JDK 21) | **321/321** aprobadas; `0` fallos, `0` errores y `0` omitidas. JaCoCo: **94,56 % líneas** y **88,99 % ramas**. |
 | `mvn test -Pintegration` con esquema local temporal | **2/2** aprobadas; esquema temporal eliminado al terminar. Total backend comprobado: **323/323**. |
-| `scripts/verify-webhook-local.ps1` | **No ejecutado**: `SIGESMED_MP_ACCESS_TOKEN` y `SIGESMED_MP_WEBHOOK_SECRET` no estaban definidas; el entorno aislado también denegó la prueba de socket local. Por eso los 8 casos del script siguen pendientes y no se fabricaron valores ni se inició una llamada al proveedor. |
+| `scripts/verify-webhook-local.ps1` | **8/8 casos** con los resultados esperados. Firma modificada, firma ausente y timestamps ±10 min rechazados (`401`, cita `RESERVADA`, sin aprobación/transacción/pago); firma válida vigente aceptada (`200`, `CONFIRMADA`, 1 aprobación/transacción/pago); repetición idempotente (`200`, conteos siguen en 1); con secreto ausente se rechazaron tanto el aviso sin firma como el de firma arbitraria (`401`, sin efectos). El proceso del backend recibió el secreto de prueba desde la variable de entorno; no se guardó ni imprimió su valor. La prueba consultó el estado del pago Sandbox existente. |
+| Playwright E2E | **10 aprobadas, 2 omitidas, 0 fallidas**. RENIEC, Gemini, RxNorm y Google Maps funcionaron en los escenarios cubiertos; se usaron las llamadas autorizadas para la prueba. |
+| Karma / Angular | `ng test --watch=false --browsers=ChromeHeadless`: **31/31 aprobadas**, salida `0` (`TOTAL: 31 SUCCESS`). El parser del runner temporal no reconoció esa variante del resumen y señaló incorrectamente el bloque; el proceso de Karma y sus pruebas sí terminaron correctamente. |
+| Carga local: 50 consultas de disponibilidad | **0 errores**; p50 `63 ms`, p95 `73 ms`, máximo `74 ms` (sección 12: `235/267/270 ms`). |
+| Carga local: carrera de 20 reservas | **1 creada**, **19 HTTP 409**, **0 HTTP 5xx**, **1 cita activa**; mismo resultado que sección 12. |
+| Reportes con 5,011 citas observadas | Resumen: p50 `83 ms`, p95 `92 ms`; Excel: p50 `269 ms`, p95 `274 ms`, `164,824 bytes`, cabecera XLSX válida. En sección 12: resumen `126/201 ms`, Excel `255/290 ms`, `173,650 bytes`. Las mediciones son de corridas locales distintas y no son un benchmark controlado. |
+| Arranque con perfil normal (`dev`, predeterminado) | **OK** en puerto `8081`; Flyway V1–V7 aplicadas al esquema aislado y `GET /api/v1/health` devolvió `UP`. |
 
 #### 14.4 Límites del análisis y evidencia
 
 - El reporte OWASP se calculó con la base NVD local existente, sin actualizarla durante esta corrida. El analizador Sonatype OSS Index no estuvo disponible por falta de credenciales de ese proveedor; no afecta el conteo NVD mostrado, pero limita la cobertura del escaneo.
 - Los artefactos ignorados por Git se generaron en `backend/target/dependency-check/`, `backend/target/boot4-comparison/`, `backend/target/bom.json` y `backend/target/osv-scanner-current.json`.
-- No se ejecutaron pruebas del frontend: esta migración solo cambió backend y sus pruebas.
+- Playwright omitió 2 casos según las condiciones de la suite; los otros 10 pasaron. La comprobación de conteo SQL/N+1 no se repitió en esta corrida porque el backend temporal no tenía captura SQL habilitada.
+- La base de datos usó esquemas temporales en `127.0.0.1:5433`; se eliminaron al finalizar. No quedaron procesos escuchando en `8081` ni `4200`, y no quedaron esquemas temporales.
+- La verificación cubrió el flujo local del webhook y la consulta de un pago Sandbox ya existente. La entrega automática de un webhook desde Mercado Pago y el retorno `back_urls` siguen sin verificarse localmente porque requieren una URL HTTPS pública; no se abrió ningún túnel.
+- No se modificó código de aplicación en esta continuación; esta actualización registra las verificaciones ejecutadas después de la sección 14.3 inicial.
