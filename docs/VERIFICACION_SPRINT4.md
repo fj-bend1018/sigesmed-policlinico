@@ -562,18 +562,18 @@ Esta sección describe la implementación actual y reemplaza, para el flujo vige
 
 | Escenario | Resultado observado |
 |---|---|
-| Health API por el rewrite | `GET /api/v1/health`: **HTTP 200, UP**. |
+| Health API por el rewrite | Después de publicar `3fd1e7c`, `GET /api/v1/health`: **HTTP 200, UP**. |
 | Catálogo público | `GET /api/v1/especialidades`: **HTTP 200, 6 especialidades**. |
-| Carga ligera previa, health por rewrite, 15 solicitudes con concurrencia 3 | **15/15 HTTP 200**; p50 `234 ms`, p95 `502 ms`, máximo `529 ms`. Medición pequeña, no benchmark. |
-| Playwright previo al despliegue de estos cambios | Se interrumpió después de observar **3 escenarios de Chrome escritorio agotando 180 s**; el runner no llegó a un resumen global. Gemini respondió en el primer escenario (`geminiActivo=true`). Este resultado no se considera regresión final: el frontend/backend local con los cambios aún no se habían publicado en Render. Hay que repetir después del despliegue de `deploy/render`. |
+| Carga ligera posterior al despliegue, health por rewrite, 15 solicitudes concurrentes | **15/15 HTTP 200**, `0` fallos; p50 `400 ms`, p95 `797 ms`, máximo `797 ms`. La medición anterior de 15 solicitudes con concurrencia 3 fue `234/502/529 ms`; esta corrida tuvo mayor latencia, pero ambas son muestras pequeñas, no un benchmark controlado. |
+| Playwright remoto posterior al despliegue | Suite completa: **10 aprobadas, 2 omitidas, 0 fallidas** en Chrome escritorio, Chrome móvil y Firefox (16 min). Pasaron integraciones externas en Chrome escritorio, resiliencia y axe-core/teclado/responsive en los tres perfiles, y el flujo multirol con reserva y pago Plin pendiente validado por recepción. Las dos omitidas corresponden a integraciones externas en Chrome móvil y Firefox, según la configuración de la suite. |
+| Correcciones al arnés Playwright | El spec de resiliencia ahora prioriza `SIGESMED_RENDER_*_PASSWORD` y mantiene `SIGESMED_DEV_*` como alternativa local. El flujo móvil espera a que la vista protegida y el menú lateral estén listos antes de interactuar. No se cambió la lógica de autenticación ni el menú de la aplicación. |
 | ZAP baseline pasivo | No ejecutado: `zap-baseline.py`/`zap.sh` no están instalados y Docker no tiene daemon disponible. |
 | Guidepup / NVDA | No ejecutado: Guidepup y NVDA no están instalados. axe-core y teclado sí se validaron en la suite local. |
-| Tarjeta / pago remoto | No se ingresaron tarjetas ni se inició un cobro. La disponibilidad de tarjeta con la configuración de Render aún no se ha comprobado tras publicar estos cambios. |
+| Tarjeta / pago remoto | No se ingresó información de tarjeta ni se inició un cobro. No se confirmó la disponibilidad de la clave pública de Mercado Pago configurada en Render. |
 
 ### 15.4 Pendientes y límites
 
-- Repetir Playwright, smoke y carga ligera contra Render cuando termine el deploy de esta rama. Los tres secretos de rol están presentes localmente y nunca se imprimieron.
-- Confirmar en Render que `SIGESMED_MP_PUBLIC_KEY` está configurada; el usuario define su valor directamente en el servicio. No se validó un cobro ni una notificación originada desde Mercado Pago.
+- El propietario debe confirmar que `SIGESMED_MP_PUBLIC_KEY` está configurada en Render y hacer una validación de tarjeta en el entorno del proveedor con datos autorizados. No se ingresó ninguna tarjeta ni se validó un cobro o una notificación originada desde Mercado Pago.
 - Yape y Plin no tienen proveedor conectado: recepción valida el registro pendiente antes de confirmar la cita.
 - ZAP y el lector de pantalla no se ejecutaron porque las herramientas no están instaladas y Docker no dispone del daemon. Se informan como pendientes, no como aprobados.
 - No se usaron tarjetas reales ni se modificaron datos clínicos. Las pruebas locales usaron cuentas/datos sintéticos y eliminaron el esquema temporal de integración.

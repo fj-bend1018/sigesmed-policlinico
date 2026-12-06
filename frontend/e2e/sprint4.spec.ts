@@ -39,18 +39,27 @@ function attachGuards(page: Page, expectedAllowedStatuses: number[] = []) {
 }
 
 async function ensureSidebarOpen(page: Page) {
+  await page.locator('.startup-splash').waitFor({ state: 'detached', timeout: 10_000 }).catch(() => {});
+  const sidebar = page.locator('aside.sg-sidebar');
+  await sidebar.waitFor({ state: 'attached', timeout: 15_000 });
   const mobileBtn = page.locator('.sg-mobile-menu-btn');
   if (await mobileBtn.isVisible()) {
     const sidebarOpen = await page.locator('aside.sg-sidebar.is-open').count();
     if (sidebarOpen === 0) {
       await mobileBtn.click();
     }
+    await expect(sidebar).toHaveClass(/is-open/);
+    await expect(sidebar).toBeVisible();
+    await page.waitForTimeout(250);
   }
 }
 
 async function clickSidebarLink(page: Page, label: string) {
   await ensureSidebarOpen(page);
-  await page.locator('nav.sg-nav a', { hasText: label }).first().click();
+  const link = page.locator('nav.sg-nav a', { hasText: label }).first();
+  await link.scrollIntoViewIfNeeded();
+  await expect(link).toBeInViewport();
+  await link.click();
 }
 
 async function logoutViaUi(page: Page) {

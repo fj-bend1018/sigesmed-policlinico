@@ -1,9 +1,9 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, Page, test } from '@playwright/test';
 
-const ADMIN_PASS = process.env['SIGESMED_DEV_ADMIN_PASSWORD'] || 'admin123';
-const RECEP_PASS = process.env['SIGESMED_DEV_RECEPCIONISTA_PASSWORD'] || 'recep123';
-const DOCTOR_PASS = process.env['SIGESMED_DEV_DOCTOR_PASSWORD'] || 'doc123';
+const ADMIN_PASS = process.env['SIGESMED_RENDER_ADMIN_PASSWORD'] || process.env['SIGESMED_DEV_ADMIN_PASSWORD'] || 'admin123';
+const RECEP_PASS = process.env['SIGESMED_RENDER_RECEPCIONISTA_PASSWORD'] || process.env['SIGESMED_DEV_RECEPCIONISTA_PASSWORD'] || 'recep123';
+const DOCTOR_PASS = process.env['SIGESMED_RENDER_DOCTOR_PASSWORD'] || process.env['SIGESMED_DEV_DOCTOR_PASSWORD'] || 'doc123';
 
 async function ensureSidebarOpen(page: Page) {
   await page.locator('.startup-splash').waitFor({ state: 'detached', timeout: 6000 }).catch(() => {});

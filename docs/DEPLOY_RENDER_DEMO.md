@@ -119,7 +119,9 @@ Resultados al 6 de diciembre de 2026. Consulta [la sección 15 de VERIFICACION_S
 | Build Angular producción | Correcto. Advertencias no bloqueantes de Sass `@import` y bundle inicial 363 bytes por encima del límite configurado. |
 | Playwright local | 10 aprobadas, 2 omitidas, 0 fallidas en Chrome escritorio, Chrome móvil y Firefox. |
 | Health Render / catálogo | Health HTTP 200 (`UP`); especialidades HTTP 200 (6). |
+| Carga ligera Render | 15/15 health HTTP 200; p50 400 ms, p95 y máximo 797 ms. Muestra pequeña; la medición previa (concurrencia 3) fue 234/502/529 ms y no constituye benchmark controlado. |
+| Playwright contra Render | 10 aprobadas, 2 omitidas y 0 fallidas en Chrome escritorio, Chrome móvil y Firefox. Pasaron integraciones externas en Chrome escritorio, resiliencia, axe-core/teclado/responsive y flujos multirol. Las omisiones corresponden a integraciones externas en móvil y Firefox. |
 | ZAP / lector de pantalla | No ejecutados: ZAP, Guidepup y NVDA no están instalados; Docker no tiene daemon disponible. |
-| Tarjeta en Render | Pendiente de validar `SIGESMED_MP_PUBLIC_KEY` y el formulario seguro después del deploy. No se ingresaron tarjetas ni se hizo un cobro. |
+| Tarjeta en Render | Pendiente confirmar `SIGESMED_MP_PUBLIC_KEY` y validar el formulario seguro con datos autorizados del proveedor. No se ingresaron tarjetas ni se hizo un cobro. |
 
-Las billeteras Yape y Plin no tienen proveedor conectado; sus registros quedan pendientes para validación en caja. Las pruebas remotas de roles/carga deben volver a ejecutarse tras el deploy de esta rama. Solo se usaron datos de prueba; no se cargaron datos clínicos reales.
+Las billeteras Yape y Plin no tienen proveedor conectado; sus registros quedan pendientes para validación en caja. En Playwright remoto se registró Plin pendiente y recepción validó el pago. Solo se usaron datos de prueba; no se cargaron datos clínicos reales ni se usaron tarjetas.
