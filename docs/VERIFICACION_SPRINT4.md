@@ -318,7 +318,7 @@ Ejecutado tras `fix/sprint4-hardening` (`5215fc4`). Todo valor numérico provien
 - **Resiliencia UI (`resilience-a11y.spec.ts`):** Backend caído (`failed`), HTTP `500` sin stacktrace, timeout lento en DNI RENIEC, pérdida de red manteniendo datos de formulario, redirección a `/login` tras `401`, y bloqueo de doble clic en reserva, Mercado Pago y emitir receta (1 sola petición POST).
 - **Accesibilidad y responsive:** Escaneo `AxeBuilder` (`wcag2a`/`wcag2aa`) en los 4 roles con **0 violaciones críticas/graves** tras corregir contraste WCAG en `.sg-notice-bar code` (`_portal-shell.scss`); navegación por teclado (`Tab`/`Enter`) verificada en login, reserva y receta; sin desbordamiento horizontal en `375px`, `768px` y `1280px`.
 - **Integraciones reales (`.env`, `real-integrations.spec.ts`):** **RENIEC** (`72050729` → HTTP 200 real), **RxNorm NIH** (`Paracetamol` → 8 resultados, `RXCUI 104906`), **Google Maps** (`<iframe>` visible, 0 errores consola), **Gemini** (`Gemini Flash · SIGESMED`, `geminiActivo=true`, `len=140`; nota: en una ejecución previa con ráfagas continuas cayó una vez a `FAQ SIGESMED` por cuota/timeout transitorio del nivel gratuito), y **Mercado Pago Checkout Pro Sandbox** preferencia real HTTP `200` (`pref_id`).
-- **Mercado Pago pago completo con tarjeta + webhook firmado:** **`no probado`** (sin `ngrok` ni `SIGESMED_MP_WEBHOOK_SECRET`). Script auxiliar agregado en [scripts/verify-mercadopago-real.ps1](scripts/verify-mercadopago-real.ps1) (validó localmente rechazo `HTTP 401` ante webhook sin firma).
+- **Mercado Pago pago completo con tarjeta + webhook firmado:** **`no probado`** en esa línea base histórica. La verificación local fail-closed del webhook se realiza con [scripts/verify-webhook-local.ps1](scripts/verify-webhook-local.ps1); el pago completo con tarjeta requiere credenciales de prueba y una notificación pública del proveedor.
 
 ### 11.6 Bugs Nuevos Detectados y Cerrados
 
@@ -530,3 +530,50 @@ Las versiones `spring-core 6.2.20` y `spring-security-core 6.5.12` no se encontr
 - La base de datos usó esquemas temporales en `127.0.0.1:5433`; se eliminaron al finalizar. No quedaron procesos escuchando en `8081` ni `4200`, y no quedaron esquemas temporales.
 - La verificación cubrió el flujo local del webhook y la consulta de un pago Sandbox ya existente. La entrega automática de un webhook desde Mercado Pago y el retorno `back_urls` siguen sin verificarse localmente porque requieren una URL HTTPS pública; no se abrió ningún túnel.
 - No se modificó código de aplicación en esta continuación; esta actualización registra las verificaciones ejecutadas después de la sección 14.3 inicial.
+
+## 15. Pagos integrados y verificación en Render (2026-12-06)
+
+Esta sección describe la implementación actual y reemplaza, para el flujo vigente, las referencias históricas de las secciones 1–14 a Checkout Pro y al formulario visual de pago anterior.
+
+### 15.1 Cambios revisados
+
+- El formulario de tarjeta usa Mercado Pago.js v2 con campos seguros y tokenización en el navegador. El backend recibe el token, calcula el monto y crea el pago con referencia de cita e idempotencia; no recibe PAN, vencimiento ni CVV.
+- La configuración pública de tarjeta se entrega desde el backend. En Render debe estar definida `SIGESMED_MP_PUBLIC_KEY`; su valor lo configura el propietario directamente en el servicio y no se guarda en el repositorio.
+- Yape y Plin registran `PENDIENTE_VERIFICACION`; la cita sigue reservada hasta que recepción valida el pago en caja. El flujo local Playwright con Plin terminó con la transacción aprobada por recepción y la cita confirmada.
+- Se cerraron dos errores JPA observados en navegador: `configuracionPago` mantiene la transacción de lectura mientras valida al titular y calcula el monto; la confirmación de wallet mapea la respuesta dentro de la transacción para mantener cargados cita y paciente.
+- Se ajustó CSP para permitir el marco de Google Maps y se desactivó el inline crítico de estilos que violaba CSP. Registro conserva un estado visible del género seleccionado.
+- El test de la pantalla de pago falla si encuentra los términos prohibidos en el texto o los atributos renderizados. La búsqueda estática de plantilla, componente y mensajes de pago no encontró coincidencias de interfaz; las coincidencias del selector/ruta `payment-demo` son nombres internos del componente.
+
+### 15.2 Verificación local
+
+| Comando o escenario | Resultado observado |
+|---|---|
+| `mvn verify -f backend/pom.xml` con JDK 21 | **341/341 aprobadas**, `0` fallos, `0` errores, `0` omitidas. BUILD SUCCESS. |
+| JaCoCo (`DevDataInitializer` excluido) | **95.57 % líneas (2,350/2,459) y 89.04 % ramas (1,097/1,232)**; ambos umbrales del proyecto se superan. |
+| `mvn test -Pintegration -f backend/pom.xml` | **2/2 aprobadas**. El esquema temporal vacío se creó en `127.0.0.1:5433/sigesmed_test` y se eliminó al terminar. URL, usuario, contraseña y esquema se limitaron al proceso de Maven. |
+| Resolución de la conexión de integración | La aplicación tomaba `SIGESMED_DB_USERNAME` y `SIGESMED_DB_SCHEMA` globales. Se mapearon a las variables de prueba solo dentro del proceso, y Flyway y `currentSchema` recibieron el esquema temporal. No se editó `.env`, no se modificaron roles y no se hicieron cambios de código por este asunto. |
+| Karma / `npx ng test --watch=false --browsers=ChromeHeadless` | **32/32 aprobadas** fuera del aislamiento. El intento aislado no pudo iniciar ChromeHeadless. |
+| `npx ng build --configuration production` | **BUILD completado**, código `0`, con acceso de red para Google Fonts. Advertencias no bloqueantes: `@import` de Sass está obsoleto y el bundle inicial (520.36 kB) excede el presupuesto por 363 bytes. |
+| Playwright local | **10 aprobadas, 2 omitidas, 0 fallidas** en Chrome escritorio, Chrome móvil y Firefox. Las omitidas son las llamadas externas en móvil y Firefox. El flujo multirrol local incluye el pago Plin pendiente y su confirmación en recepción. |
+| Test de texto de pago | Incluido en Karma; comprueba que el texto y atributos renderizados no contengan los términos prohibidos. |
+| `node --check scripts/load-test-sprint4.mjs` | Correcto tras actualizar el fixture de pago a Plin con clave de idempotencia. No se volvió a correr la carga completa de 5,000 citas en esta continuación. |
+
+### 15.3 Verificación en Render
+
+| Escenario | Resultado observado |
+|---|---|
+| Health API por el rewrite | `GET /api/v1/health`: **HTTP 200, UP**. |
+| Catálogo público | `GET /api/v1/especialidades`: **HTTP 200, 6 especialidades**. |
+| Carga ligera previa, health por rewrite, 15 solicitudes con concurrencia 3 | **15/15 HTTP 200**; p50 `234 ms`, p95 `502 ms`, máximo `529 ms`. Medición pequeña, no benchmark. |
+| Playwright previo al despliegue de estos cambios | Se interrumpió después de observar **3 escenarios de Chrome escritorio agotando 180 s**; el runner no llegó a un resumen global. Gemini respondió en el primer escenario (`geminiActivo=true`). Este resultado no se considera regresión final: el frontend/backend local con los cambios aún no se habían publicado en Render. Hay que repetir después del despliegue de `deploy/render`. |
+| ZAP baseline pasivo | No ejecutado: `zap-baseline.py`/`zap.sh` no están instalados y Docker no tiene daemon disponible. |
+| Guidepup / NVDA | No ejecutado: Guidepup y NVDA no están instalados. axe-core y teclado sí se validaron en la suite local. |
+| Tarjeta / pago remoto | No se ingresaron tarjetas ni se inició un cobro. La disponibilidad de tarjeta con la configuración de Render aún no se ha comprobado tras publicar estos cambios. |
+
+### 15.4 Pendientes y límites
+
+- Repetir Playwright, smoke y carga ligera contra Render cuando termine el deploy de esta rama. Los tres secretos de rol están presentes localmente y nunca se imprimieron.
+- Confirmar en Render que `SIGESMED_MP_PUBLIC_KEY` está configurada; el usuario define su valor directamente en el servicio. No se validó un cobro ni una notificación originada desde Mercado Pago.
+- Yape y Plin no tienen proveedor conectado: recepción valida el registro pendiente antes de confirmar la cita.
+- ZAP y el lector de pantalla no se ejecutaron porque las herramientas no están instaladas y Docker no dispone del daemon. Se informan como pendientes, no como aprobados.
+- No se usaron tarjetas reales ni se modificaron datos clínicos. Las pruebas locales usaron cuentas/datos sintéticos y eliminaron el esquema temporal de integración.

@@ -50,7 +50,7 @@ class AdminPagosControllerTest {
         Cita c = new Cita(p, h, esp, EstadoCita.CONFIRMADA, OffsetDateTime.now());
         ReflectionTestUtils.setField(c, "id", 15L);
 
-        PagoTransaccion tx = new PagoTransaccion(c, "MERCADOPAGO_SANDBOX", "MP-999111", "PREF-1",
+        PagoTransaccion tx = new PagoTransaccion(c, "MERCADOPAGO_TARJETA", "MP-999111",
                 "APROBADO", new BigDecimal("40.00"), "Estado MP: approved");
         ReflectionTestUtils.setField(tx, "id", txId);
         return tx;

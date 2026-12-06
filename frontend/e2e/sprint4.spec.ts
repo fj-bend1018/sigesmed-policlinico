@@ -1,8 +1,8 @@
 import { expect, Page, Response, test } from '@playwright/test';
 
-const ADMIN_PASS = process.env['SIGESMED_DEV_ADMIN_PASSWORD'] || 'admin123';
-const RECEP_PASS = process.env['SIGESMED_DEV_RECEPCIONISTA_PASSWORD'] || 'recep123';
-const DOCTOR_PASS = process.env['SIGESMED_DEV_DOCTOR_PASSWORD'] || 'doc123';
+const ADMIN_PASS = process.env['SIGESMED_RENDER_ADMIN_PASSWORD'] || process.env['SIGESMED_DEV_ADMIN_PASSWORD'] || 'admin123';
+const RECEP_PASS = process.env['SIGESMED_RENDER_RECEPCIONISTA_PASSWORD'] || process.env['SIGESMED_DEV_RECEPCIONISTA_PASSWORD'] || 'recep123';
+const DOCTOR_PASS = process.env['SIGESMED_RENDER_DOCTOR_PASSWORD'] || process.env['SIGESMED_DEV_DOCTOR_PASSWORD'] || 'doc123';
 
 interface NetworkFailure {
   status: number;
@@ -17,7 +17,7 @@ function attachGuards(page: Page, expectedAllowedStatuses: number[] = []) {
 
   page.on('console', msg => {
     if (msg.type() === 'error') {
-      consoleErrors.push(msg.text());
+      consoleErrors.push(`${msg.location().url || '(sin URL)'}: ${msg.text()}`);
     }
   });
   page.on('pageerror', err => {
@@ -29,7 +29,7 @@ function attachGuards(page: Page, expectedAllowedStatuses: number[] = []) {
       requestedApiUrls.push(`${res.request().method()} ${url}`);
       const status = res.status();
       if (status >= 400 && !expectedAllowedStatuses.includes(status)) {
-        apiFailures.push({ status, url });
+        apiFailures.push({ status, url: new URL(url).pathname });
       }
     }
   });
@@ -67,7 +67,7 @@ async function loginViaUi(page: Page, identificador: string, clave: string, expe
   await page.waitForURL(expectedUrlPattern);
 }
 
-async function bookAppointmentWithDoctor(page: Page, skipSlots = 0, initMpPreference = false): Promise<string> {
+async function bookAppointmentWithDoctor(page: Page, skipSlots = 0): Promise<string> {
   await page.goto('/paciente/disponibilidad');
   await page.locator('.booking-specialty', { hasText: 'Pediatría general' }).click();
   await page.locator('button.booking-continue').click();
@@ -88,34 +88,6 @@ async function bookAppointmentWithDoctor(page: Page, skipSlots = 0, initMpPrefer
       await slots.nth(skipSlots).click();
       await page.locator('button.booking-summary__action', { hasText: 'Confirmar cita' }).click();
       await page.waitForURL(/\/citas\/\d+\/pago/);
-      if (initMpPreference) {
-        let capturedPref: { configurado?: boolean; preferenceId?: string; sandboxInitPoint?: string; initPoint?: string } | null = null;
-        await page.route('**/api/v1/pagos/mercadopago/preferencia', async route => {
-          const response = await route.fetch();
-          capturedPref = await response.json();
-          await route.fulfill({ response });
-        });
-        await page.route('https://*.mercadopago.com*/**', r =>
-          r.fulfill({ status: 200, contentType: 'text/html', body: '<html><body>MP Sandbox</body></html>' })
-        );
-        const prefPromise = page.waitForResponse(r => r.url().includes('/pagos/mercadopago/preferencia'));
-        await page.locator('button.sg-btn-gold', { hasText: 'Mercado Pago Sandbox' }).click();
-        const prefRes = await prefPromise;
-        expect(prefRes.status()).toBe(200);
-        if (capturedPref?.configurado && (capturedPref.sandboxInitPoint || capturedPref.initPoint)) {
-          expect(capturedPref.preferenceId).toBeTruthy();
-          expect(capturedPref.sandboxInitPoint || capturedPref.initPoint).toContain('mercadopago.com');
-          await page.waitForURL(/mercadopago\.com/);
-          await page.goto('/paciente/citas');
-          await page.unroute('**/api/v1/pagos/mercadopago/preferencia');
-          await page.unroute('https://*.mercadopago.com*/**');
-          await page.waitForURL(/\/paciente\/citas/);
-          return pickedDate;
-        }
-        await page.unroute('**/api/v1/pagos/mercadopago/preferencia');
-        await page.unroute('https://*.mercadopago.com*/**');
-        await expect(page.locator('.alert-info')).toBeVisible();
-      }
       await page.locator('a.payment-back').click();
       await page.waitForURL(/\/paciente\/citas/);
       return pickedDate;
@@ -133,6 +105,11 @@ function isoDatePlusDays(offsetDays: number): string {
 
 test('Flujo completo multi-rol Sprint 4 en navegador real sin errores de consola ni 4xx/5xx', async ({ page }, testInfo) => {
   const guards = attachGuards(page);
+  await page.route('**/api/v1/integraciones/dni/**', route => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({ nombres: 'Datos', apellidoPaterno: 'de prueba', apellidoMaterno: 'SIGESMED' })
+  }));
   const idx = testInfo.project.name === 'chrome-desktop' ? 1 : testInfo.project.name === 'chrome-mobile' ? 2 : 3;
   const uniqueSuffix = String(Date.now()).slice(-5);
   const patientDni = `7${idx}${uniqueSuffix}0`.slice(0, 8);
@@ -205,13 +182,42 @@ test('Flujo completo multi-rol Sprint 4 en navegador real sin errores de consola
   await expect(page.locator('.alert-success, [role="status"]').first()).toBeVisible();
 
   // Reserve Appointment 2 (for Receptionist Payment + MP Transaccion + Doctor Clinical Consultation)
-  await bookAppointmentWithDoctor(page, 0, true);
+  await bookAppointmentWithDoctor(page, 0);
   const aptRow = page.locator('table.sg-table tbody tr').first();
   await aptRow.waitFor({ state: 'visible' });
   const aptCitaText = (await aptRow.textContent()) || '';
   const aptIdMatch = aptCitaText.match(/Cita #(\d+)/);
   expect(aptIdMatch).not.toBeNull();
   const citaId = aptIdMatch![1];
+
+  // Plin registra una transacción pendiente en el backend, sin contactar un proveedor de pago.
+  await page.goto(`/citas/${citaId}/pago`);
+  await expect(page.locator('#payment-title')).toHaveText('Completa tu pago');
+  await page.locator('button.payment-method', { hasText: 'Plin' }).click();
+  let walletPostCount = 0;
+  page.on('request', request => {
+    if (request.method() === 'POST' && new URL(request.url()).pathname.endsWith('/api/v1/pagos/wallet/PLIN')) {
+      walletPostCount++;
+    }
+  });
+  const walletResponsePromise = page.waitForResponse(response =>
+    response.request().method() === 'POST' && new URL(response.url()).pathname.endsWith('/api/v1/pagos/wallet/PLIN'));
+  await page.locator('button.payment-submit', { hasText: 'Registrar pago con Plin' }).dblclick();
+  const walletResponse = await walletResponsePromise;
+  expect(walletResponse.status()).toBe(200);
+  const walletResult = await walletResponse.json();
+  expect(walletResult.estado).toBe('PENDIENTE_VERIFICACION');
+  expect(walletResult.citaId).toBe(Number(citaId));
+  await expect(page.locator('.payment-result')).toBeVisible();
+  await expect(page.locator('.payment-result h3')).toHaveText('Tu cita sigue reservada');
+  expect(walletPostCount).toBe(1);
+  const paymentCopy = await page.locator('.payment-page').evaluate(root => {
+    const attrs = [...root.querySelectorAll<HTMLElement>('*')]
+      .flatMap(element => [...element.attributes].map(attribute => attribute.value)).join(' ');
+    return `${root.textContent ?? ''} ${attrs}`;
+  });
+  expect(paymentCopy).not.toMatch(/simulad|simulaci[oó]n|demo|demostraci[oó]n|sandbox|fictici|prueba/i);
+  await page.goto('/paciente/citas');
 
   // Familiares + XSS Escaping check + Delete
   await clickSidebarLink(page, 'Mi familia');
@@ -247,11 +253,6 @@ test('Flujo completo multi-rol Sprint 4 en navegador real sin errores de consola
 
   const recRow = page.locator('table.sg-table tbody tr', { hasText: patientDni }).first();
   await recRow.waitFor({ state: 'visible' });
-  await recRow.locator('button.sg-action-dark', { hasText: 'Registrar pago' }).click();
-  await page.locator('#payment-method').selectOption('EFECTIVO');
-  await page.locator('#payment-amount').fill('40');
-  await page.locator('#reception-payment-form button[type="submit"]').click();
-  await expect(page.locator('#payment-receipt')).toContainText('CONFIRMADA');
 
   // Ticket PDF from Receptionist & Attendance/History view (note: closing future slots before scheduled hour is blocked with 409 by rule)
   const recTicketPromise = page.waitForResponse(r => r.url().includes('/ticket.pdf'));
@@ -266,7 +267,18 @@ test('Flujo completo multi-rol Sprint 4 en navegador real sin errores de consola
   // Check Transacciones in Recepcionista portal
   await clickSidebarLink(page, 'Pagos');
   await expect(page).toHaveURL(/\/recepcionista\/pagos/);
-  await expect(page.locator('table.sg-table')).toContainText(patientDni);
+  const pendingWalletRow = page.locator('table.sg-table tbody tr', { hasText: patientDni }).first();
+  await expect(pendingWalletRow).toContainText('PENDIENTE_VERIFICACION');
+  const cajaResponsePromise = page.waitForResponse(response =>
+    response.request().method() === 'PATCH' && /\/api\/v1\/recepcionista\/transacciones\/\d+\/confirmar$/.test(new URL(response.url()).pathname));
+  await pendingWalletRow.locator('button', { hasText: 'Confirmar en caja' }).click();
+  const cajaResponse = await cajaResponsePromise;
+  if (!cajaResponse.ok()) {
+    const errorBody = await cajaResponse.json().catch(() => ({} as Record<string, unknown>));
+    console.log(`WALLET_CAJA_ERROR status=${cajaResponse.status()} message=${String(errorBody['message'] ?? errorBody['mensaje'] ?? '').replace(/\d{8,}/g, '[NUMERO]').slice(0, 180)}`);
+  }
+  await expect(pendingWalletRow).toContainText('APROBADO');
+  await expect(page.getByText('Pago verificado. La cita quedó confirmada.')).toBeVisible();
 
   // 3. ADMINISTRADOR: Médicos -> Horarios -> Recepcionistas -> Farmacia (create+stock) -> Reportes + Excel -> Pagos -> Integraciones
   await logoutViaUi(page);
@@ -371,6 +383,6 @@ test('Flujo completo multi-rol Sprint 4 en navegador real sin errores de consola
   expect(recPdfRes.headers()['content-type']).toContain('application/pdf');
 
   expect(guards.pageErrors, `Errores de página: ${guards.pageErrors.join(' | ')}`).toEqual([]);
-  expect(guards.consoleErrors, `Errores de consola: ${guards.consoleErrors.join(' | ')}`).toEqual([]);
+  expect(guards.consoleErrors, `Errores de consola: ${guards.consoleErrors.join(' | ')}; API: ${JSON.stringify(guards.apiFailures)}`).toEqual([]);
   expect(guards.apiFailures, `Respuestas HTTP >=400: ${JSON.stringify(guards.apiFailures)}`).toEqual([]);
 });

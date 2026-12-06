@@ -7,7 +7,7 @@ Sistema web para la gestión integral de citas médicas del **Policlínico Infan
 ## 🎯 Alcance Actual
 
 - **4 portales por rol:**
-  - **Paciente:** registro con autocompletado RENIEC, inicio de sesión, consulta de disponibilidad por especialidad/médico/servicio complementario, reserva, reprogramación, cancelación, pago con Mercado Pago Sandbox / simulación, descarga de ticket PDF + QR, calendario (`.ics` / Google Calendar), recetas médicas PDF + QR, grupo familiar, mapa de sede y asistente virtual (Gemini + FAQ).
+  - **Paciente:** registro con autocompletado RENIEC, inicio de sesión, consulta de disponibilidad por especialidad/médico/servicio complementario, reserva, reprogramación, cancelación, pago con tarjeta mediante Mercado Pago y registro de Yape/Plin pendiente de validación en caja, descarga de ticket PDF + QR, calendario (`.ics` / Google Calendar), recetas médicas PDF + QR, grupo familiar, mapa de sede y asistente virtual (Gemini + FAQ).
   - **Doctor:** agenda del día, ficha de atención clínica (`GET`/`PUT /doctor/consultas/{citaId}`), emisión de recetas médicas estándar con RxNorm NIH (`POST /doctor/recetas` + PDF/QR), horarios con feriados nacionales (Nager.Date), historial de pacientes, marcación de atención (`ATENDIDA` / `NO_ASISTIO`) y perfil médico.
   - **Recepcionista:** búsqueda de citas por paciente/DNI/médico, consulta RENIEC, reprogramación, confirmación de asistencia/pago presencial, seguimiento de transacciones de pago, ticket PDF + QR, cancelación, historial total y perfil.
   - **Administrador:** panel general, gestión de médicos, especialidades, horarios recurrentes/bloqueos con feriados, recepcionistas, farmacia e inventario de medicamentos (RxNorm), transacciones de pago (`/administrador/pagos`), reportes por rango de fechas y exportación Excel (`.xlsx`), consola de integraciones y perfil.
@@ -24,7 +24,7 @@ Sistema web para la gestión integral de citas médicas del **Policlínico Infan
 | **Spring Security + Spring Data JPA** | Autenticación, autorización por roles, CSRF (`SameSite=Lax`, `Secure` en `prod`), rate-limit IP y política de contraseñas |
 | **PostgreSQL 17 (Supabase)** | Base de datos relacional principal (demo y entrega) |
 | **PostgreSQL local (`5433`)** | Base de respaldo, pruebas de integración (`-Pintegration`) y carga local |
-| **Flyway (`V1` a `V7`)** | Versionamiento automático del esquema e índices de rendimiento en `backend/src/main/resources/db/migration` |
+| **Flyway (`V1` a `V8`)** | Versionamiento automático del esquema e índices de rendimiento en `backend/src/main/resources/db/migration` |
 | **JUnit 5 + Mockito + Karma/Jasmine + Playwright + axe-core** | Pruebas unitarias, de integración (concurrencia), JaCoCo, carga, resiliencia, WCAG 2A/2AA y E2E multi-rol |
 
 ---
@@ -64,7 +64,7 @@ Si no tienes PostgreSQL local instalado, levanta la base con Docker:
 docker compose up -d
 ```
 
-> **Variables de entorno (opcionales):** por defecto el backend usa el perfil `dev` y se conecta a `jdbc:postgresql://localhost:5432/sigesmed` (`postgres` / `postgres`). Si prefieres usar **Supabase** o activar integraciones externas (RENIEC, Mercado Pago Sandbox, Gemini), copia `.env.example` a `.env` en la raíz del proyecto y completa tus credenciales (`.env` está en `.gitignore` y nunca se sube a Git).
+> **Variables de entorno (opcionales):** por defecto el backend usa el perfil `dev` y se conecta a `jdbc:postgresql://localhost:5432/sigesmed` (`postgres` / `postgres`). Si prefieres usar **Supabase** o activar integraciones externas (RENIEC, pagos con tarjeta de Mercado Pago, Gemini), copia `.env.example` a `.env` en la raíz del proyecto y completa tus credenciales (`.env` está en `.gitignore` y nunca se sube a Git).
 
 ### 3. Variables de entorno soportadas
 
@@ -83,11 +83,13 @@ docker compose up -d
 | `SIGESMED_DEV_RECEPCIONISTA_PASSWORD` | Clave inicial de cuenta demo `RECEPCIONISTA` (perfil `dev`) | `""` |
 | `SIGESMED_RENIEC_PROVIDER` | Proveedor RENIEC (`apisperu` o `endpoint.pe`) | `apisperu` |
 | `SIGESMED_RENIEC_TOKEN` | Token API para consulta de DNI | `""` |
-| `SIGESMED_MP_ACCESS_TOKEN` | Access Token de Mercado Pago Sandbox | `""` |
+| `SIGESMED_MP_ACCESS_TOKEN` | Access Token de Mercado Pago; usa credenciales de prueba en Render | `""` |
+| `SIGESMED_MP_PUBLIC_KEY` | Public Key de la misma aplicación; habilita los campos seguros de tarjeta | `""` |
 | `SIGESMED_MP_WEBHOOK_SECRET` | Secreto HMAC-SHA256 para validar webhooks de MP (rechaza eventos con `ts` fuera de ±300 s) | `""` |
 | `SIGESMED_MP_PERMITIR_WEBHOOK_SIN_FIRMA` | **Solo desarrollo local:** acepta webhooks sin firma si no hay secreto | `false` |
-| `SIGESMED_MP_RETURN_URL` | URL base fija del backend para `back_urls` de Checkout Pro | `${sigesmed.frontend-origin}` |
-| `SIGESMED_MP_ALLOWED_RETURN_HOSTS` | Lista blanca de hosts permitidos en `SIGESMED_MP_RETURN_URL` | `localhost,127.0.0.1` |
+| `SIGESMED_MP_NOTIFICATION_URL` | URL pública del webhook de Mercado Pago | `""` |
+| `SIGESMED_TARIFA_CONSULTA` | Tarifa que calcula el servidor para una cita médica | `40.00` |
+| `SIGESMED_TARIFA_SERVICIO_COMPLEMENTARIO` | Tarifa que calcula el servidor para un servicio complementario | `35.00` |
 | `SIGESMED_GEMINI_API_KEY` | Clave de Google Gemini / Vertex AI para el asistente | `""` |
 | `SIGESMED_TEST_DB_URL` | Base de datos aislada para `-Pintegration` | *(requerido en `-Pintegration`)* |
 
@@ -96,7 +98,7 @@ docker compose up -d
 cd backend
 mvn spring-boot:run
 ```
-Flyway ejecutará automáticamente las migraciones (`V1` a `V7`) al iniciar. Para producción usar `--spring.profiles.active=prod` (habilita `HSTS` y cookies `Secure`).
+Flyway ejecutará automáticamente las migraciones (`V1` a `V8`) al iniciar. Para producción usar `--spring.profiles.active=prod` (habilita `HSTS` y cookies `Secure`).
 
 ### 5. Levantar Frontend (puerto `4200`)
 ```powershell
@@ -133,7 +135,7 @@ Luego abre `http://localhost:4200` en tu navegador.
   npx --prefix frontend playwright test --config=frontend/playwright.config.ts
   ```
 - **Nota JaCoCo y resumen Sprint 4:** el reporte JaCoCo excluye únicamente `DevDataInitializer` (siembra exclusiva de desarrollo); últimas métricas verificadas en `fix/sprint4-total`: **323 pruebas backend (`88,99 %` ramas / `94,56 %` líneas)**, **31 pruebas frontend (`70,85 %` líneas)** y **Playwright `10 passed / 2 skipped` (`0` fallos)**.
-- **Verificación de pago real Mercado Pago Sandbox (`ngrok` + webhook):** Ver script auxiliar [scripts/verify-mercadopago-real.ps1](scripts/verify-mercadopago-real.ps1) y guía manual paso a paso en [docs/VERIFICACION_SPRINT4.md](docs/VERIFICACION_SPRINT4.md).
+- **Webhook local de Mercado Pago:** ejecuta [scripts/verify-webhook-local.ps1](scripts/verify-webhook-local.ps1) con el backend y un esquema de prueba aislado; la guía y los límites del pago con tarjeta están en [docs/VERIFICACION_SPRINT4.md](docs/VERIFICACION_SPRINT4.md).
 - **Webhook firmado local:** con el backend apuntando a un esquema QA aislado y el secreto de webhook definido solo en esa ejecución, ejecuta:
   ```powershell
   .\scripts\verify-webhook-local.ps1 -Mode all-with-secret -PgSchema sigesmed_qa_prueba -PgDatabase sigesmed_test -PgPort 5433 -CitaId 1

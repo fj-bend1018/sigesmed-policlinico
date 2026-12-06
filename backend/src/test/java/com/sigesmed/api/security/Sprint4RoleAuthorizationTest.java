@@ -18,6 +18,7 @@ import com.sigesmed.api.repository.MedicamentoRepository;
 import com.sigesmed.api.repository.PacienteRepository;
 import com.sigesmed.api.repository.PagoTransaccionRepository;
 import com.sigesmed.api.repository.RecetaRepository;
+import com.sigesmed.api.service.PagoWalletCajaService;
 import com.sigesmed.api.service.integracion.AsistenteService;
 import com.sigesmed.api.service.integracion.DniRateLimiter;
 import com.sigesmed.api.service.integracion.DocumentoExportService;
@@ -52,6 +53,7 @@ class Sprint4RoleAuthorizationTest {
     @MockitoBean private PacienteRepository pacienteRepo;
     @MockitoBean private FamiliarPacienteRepository famRepo;
     @MockitoBean private PagoTransaccionRepository txRepo;
+    @MockitoBean private PagoWalletCajaService walletCajaService;
     @MockitoBean private ProveedorDni proveedorDni;
     @MockitoBean private FeriadosService feriadosService;
     @MockitoBean private RxNormService rxNormService;
@@ -89,6 +91,6 @@ class Sprint4RoleAuthorizationTest {
         mvc.perform(get("/api/v1/administrador/medicamentos")).andExpect(status().isForbidden());
         mvc.perform(get("/api/v1/administrador/integraciones/estado")).andExpect(status().isForbidden());
         mvc.perform(get("/api/v1/recepcionista/transacciones")).andExpect(status().isForbidden());
-        mvc.perform(post("/api/v1/pagos/mercadopago/preferencia")).andExpect(status().isForbidden());
+        mvc.perform(post("/api/v1/pagos/mercadopago/tarjeta")).andExpect(status().isForbidden());
     }
 }

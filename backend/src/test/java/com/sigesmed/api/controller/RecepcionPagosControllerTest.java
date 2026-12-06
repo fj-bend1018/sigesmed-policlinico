@@ -26,6 +26,7 @@ import com.sigesmed.api.domain.enums.EstadoCita;
 import com.sigesmed.api.domain.enums.RolUsuario;
 import com.sigesmed.api.exception.GlobalExceptionHandler;
 import com.sigesmed.api.repository.PagoTransaccionRepository;
+import com.sigesmed.api.service.PagoWalletCajaService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -41,6 +42,7 @@ class RecepcionPagosControllerTest {
 
     @Autowired private MockMvc mvc;
     @MockitoBean private PagoTransaccionRepository txRepo;
+    @MockitoBean private PagoWalletCajaService walletCajaService;
 
     private PagoTransaccion sampleTx(Long txId) {
         Usuario u = new Usuario("70000001", "h", RolUsuario.PACIENTE);
@@ -51,7 +53,7 @@ class RecepcionPagosControllerTest {
         Cita c = new Cita(p, h, esp, EstadoCita.CONFIRMADA, OffsetDateTime.now());
         ReflectionTestUtils.setField(c, "id", 15L);
 
-        PagoTransaccion tx = new PagoTransaccion(c, "MERCADOPAGO_SANDBOX", "MP-999111", "PREF-1",
+        PagoTransaccion tx = new PagoTransaccion(c, "MERCADOPAGO_TARJETA", "MP-999111",
                 "APROBADO", new BigDecimal("40.00"), "Estado MP: approved");
         ReflectionTestUtils.setField(tx, "id", txId);
         return tx;
@@ -109,7 +111,7 @@ class RecepcionPagosControllerTest {
     @WithMockUser(roles = "RECEPCIONISTA")
     void detalleTransaccion_conCamposOpcionalesNulos_devuelveCadenasVacias() throws Exception {
         Cita c = sampleTx(1L).getCita();
-        PagoTransaccion sinOpcionales = new PagoTransaccion(c, "EFECTIVO", null, null, "PENDIENTE", BigDecimal.TEN, null);
+        PagoTransaccion sinOpcionales = new PagoTransaccion(c, "EFECTIVO", null, "PENDIENTE", BigDecimal.TEN, null);
         ReflectionTestUtils.setField(sinOpcionales, "id", 2L);
         when(txRepo.findById(2L)).thenReturn(Optional.of(sinOpcionales));
 

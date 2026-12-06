@@ -1,6 +1,5 @@
 package com.sigesmed.api.controller;
 
-import java.math.BigDecimal;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -8,6 +7,8 @@ import java.util.Map;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.sigesmed.api.domain.entity.Cita;
 import com.sigesmed.api.domain.entity.Receta;
+import com.sigesmed.api.dto.pago.PagoTarjetaRequest;
+import com.sigesmed.api.dto.pago.PagoWalletRequest;
 import com.sigesmed.api.repository.CitaRepository;
 import com.sigesmed.api.repository.RecetaRepository;
 import com.sigesmed.api.security.UsuarioPrincipal;
@@ -34,6 +35,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
+import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/api/v1")
@@ -151,19 +153,25 @@ public class IntegracionesController {
                 .body(pdf);
     }
 
-    public record PreferenciaRequest(Long citaId, BigDecimal monto) { }
-
-    @PostMapping("/pagos/mercadopago/preferencia")
-    public MercadoPagoService.PreferenciaResult crearPreferencia(@RequestBody PreferenciaRequest req,
+    @GetMapping("/pagos/mercadopago/configuracion")
+    public MercadoPagoService.PaymentConfiguration configuracionPago(@RequestParam Long citaId,
             @AuthenticationPrincipal UsuarioPrincipal user) {
-        if (req == null || req.citaId() == null || req.citaId() <= 0) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Debe indicar una cita válida.");
-        }
-        if (req.monto() != null && (req.monto().compareTo(BigDecimal.ZERO) <= 0
-                || req.monto().compareTo(new BigDecimal("99999.99")) > 0)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Monto fuera de rango.");
-        }
-        return mercadoPagoService.crearPreferenciaParaUsuario(req.citaId(), req.monto(), user.getId());
+        return mercadoPagoService.configuracionPago(citaId, user.getId());
+    }
+
+    @PostMapping("/pagos/mercadopago/tarjeta")
+    public MercadoPagoService.PaymentResult pagarConTarjeta(@Valid @RequestBody PagoTarjetaRequest request,
+            @RequestHeader("X-Idempotency-Key") String idempotencyKey,
+            @AuthenticationPrincipal UsuarioPrincipal user) {
+        return mercadoPagoService.procesarPagoTarjeta(request, user.getId(), idempotencyKey);
+    }
+
+    @PostMapping("/pagos/wallet/{metodo}")
+    public MercadoPagoService.PaymentResult registrarPagoWallet(@PathVariable String metodo,
+            @Valid @RequestBody PagoWalletRequest request,
+            @RequestHeader("X-Idempotency-Key") String idempotencyKey,
+            @AuthenticationPrincipal UsuarioPrincipal user) {
+        return mercadoPagoService.registrarPagoWallet(request, metodo, user.getId(), idempotencyKey);
     }
 
     @GetMapping("/pagos/mercadopago/verificar")
@@ -190,16 +198,17 @@ public class IntegracionesController {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("ok", false, "error", "Firma inválida"));
         }
         if (dataId != null && !dataId.isBlank()) {
-            mercadoPagoService.verificarYRegistrarPago(dataId);
+            MercadoPagoService.VerificacionResult result = mercadoPagoService.verificarYRegistrarPago(dataId);
+            return ResponseEntity.ok(Map.of("ok", true, "estado", result.estado()));
         }
-        return ResponseEntity.ok(Map.of("ok", true));
+        return ResponseEntity.ok(Map.of("ok", true, "estado", "IGNORADO"));
     }
 
     @GetMapping("/administrador/integraciones/estado")
     public List<Map<String, Object>> estadoIntegraciones() {
         List<Map<String, Object>> list = new java.util.ArrayList<>();
         list.add(item("RENIEC", "Identidad", proveedorDni.isConfigurado(), "Consulta DNI en recepción, médico y administración."));
-        list.add(item("Mercado Pago Sandbox", "Pagos", mercadoPagoService.isConfigurado(), "Checkout Pro, webhook x-signature y conciliación."));
+        list.add(item("Mercado Pago", "Pagos", mercadoPagoService.isConfigurado(), "Tarjeta tokenizada, webhook con firma y conciliación."));
         list.add(item("Google Calendar + .ics", "Calendario", true, "Exportación directa .ics y plantilla Google Calendar."));
         list.add(item("Google Maps", "Ubicación", true, "Mapa interactivo oficial de la sede San Gregorio, Ate (-12.02867, -76.90480)."));
         list.add(item("Ticket PDF + QR", "Documentos", true, "Generación OpenPDF + ZXing QR para citas y recetas."));

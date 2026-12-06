@@ -3,14 +3,11 @@ package com.sigesmed.api.migration;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.Statement;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -20,38 +17,28 @@ import org.junit.jupiter.api.Test;
 
 class FlywayMigrationV6Test {
 
-    private Map<String, String> readEnvFallback() {
-        Map<String, String> values = new HashMap<>();
-        for (Path candidate : new Path[] { Path.of(".env"), Path.of("../.env") }) {
-            if (Files.isRegularFile(candidate)) {
-                try {
-                    for (String line : Files.readAllLines(candidate)) {
-                        String trimmed = line.trim();
-                        if (trimmed.isEmpty() || trimmed.startsWith("#") || !trimmed.contains("=")) {
-                            continue;
-                        }
-                        int idx = trimmed.indexOf('=');
-                        values.putIfAbsent(trimmed.substring(0, idx).trim(), trimmed.substring(idx + 1).trim());
-                    }
-                } catch (Exception ignored) { }
-            }
-        }
-        return values;
-    }
+    private record DbSettings(String url, String username, String password) { }
 
-    private String resolveSetting(String key, Map<String, String> envFile, String defaultVal) {
-        String env = System.getenv(key);
-        if (env != null && !env.isBlank()) return env.trim();
-        String fileVal = envFile.get(key);
-        return fileVal != null && !fileVal.isBlank() ? fileVal : defaultVal;
+    private DbSettings localDbSettings() {
+        String url = System.getenv("SIGESMED_TEST_DB_URL");
+        if (url == null || url.isBlank()) url = "jdbc:postgresql://localhost:5433/sigesmed_test";
+        if (!url.matches("^jdbc:postgresql://(localhost|127\\.0\\.0\\.1):5433/sigesmed_test(?:\\?.*)?$")) {
+            throw new IllegalStateException("FlywayMigrationV6Test solo admite 127.0.0.1:5433/sigesmed_test.");
+        }
+        String username = System.getenv("SIGESMED_TEST_DB_USERNAME");
+        String password = System.getenv("SIGESMED_TEST_DB_PASSWORD");
+        if (username == null || username.isBlank() || password == null || password.isBlank()) {
+            throw new IllegalStateException("Define SIGESMED_TEST_DB_USERNAME y SIGESMED_TEST_DB_PASSWORD para las pruebas locales.");
+        }
+        return new DbSettings(url.trim(), username.trim(), password);
     }
 
     @Test
     void flywayAplicaV1AV6_crea20TablasY5MedicamentosSemilla() throws Exception {
-        Map<String, String> envFile = readEnvFallback();
-        String url = resolveSetting("SIGESMED_DB_URL", envFile, "jdbc:postgresql://localhost:5432/sigesmed");
-        String username = resolveSetting("SIGESMED_DB_USERNAME", envFile, "postgres");
-        String password = resolveSetting("SIGESMED_DB_PASSWORD", envFile, "postgres");
+        DbSettings db = localDbSettings();
+        String url = db.url();
+        String username = db.username();
+        String password = db.password();
         String schema = "sigesmed_v6_verify_" + System.currentTimeMillis();
 
         try (Connection adminConn = DriverManager.getConnection(url, username, password)) {
@@ -67,7 +54,7 @@ class FlywayMigrationV6Test {
                     .load()
                     .migrate();
 
-            assertEquals(7, result.migrationsExecuted, "Deben ejecutarse exactamente las 7 migraciones V1..V7");
+            assertEquals(8, result.migrationsExecuted, "Deben ejecutarse exactamente las 8 migraciones V1..V8");
 
             String tableCountSql = """
                     SELECT COUNT(*)
@@ -138,10 +125,10 @@ class FlywayMigrationV6Test {
 
     @Test
     void flywayAplicaV6SobreBaseConDatosPreviosV1aV5_preservaDatosYAgregaModulos() throws Exception {
-        Map<String, String> envFile = readEnvFallback();
-        String url = resolveSetting("SIGESMED_DB_URL", envFile, "jdbc:postgresql://localhost:5432/sigesmed");
-        String username = resolveSetting("SIGESMED_DB_USERNAME", envFile, "postgres");
-        String password = resolveSetting("SIGESMED_DB_PASSWORD", envFile, "postgres");
+        DbSettings db = localDbSettings();
+        String url = db.url();
+        String username = db.username();
+        String password = db.password();
         String schema = "sigesmed_v5_to_v6_" + System.currentTimeMillis();
 
         try (Connection adminConn = DriverManager.getConnection(url, username, password)) {
@@ -187,7 +174,7 @@ class FlywayMigrationV6Test {
                     .locations("classpath:db/migration")
                     .load()
                     .migrate();
-            assertEquals(2, upgradeResult.migrationsExecuted, "Al migrar sobre V5 existente deben ejecutarse V6 y V7");
+            assertEquals(3, upgradeResult.migrationsExecuted, "Al migrar sobre V5 existente deben ejecutarse V6, V7 y V8");
 
             try (Statement st = adminConn.createStatement()) {
                 st.execute("SET search_path TO " + schema);

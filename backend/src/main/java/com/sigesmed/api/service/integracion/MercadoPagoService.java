@@ -5,14 +5,12 @@ import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.Clock;
-import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.stream.Collectors;
+import java.util.UUID;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 
@@ -22,6 +20,8 @@ import com.sigesmed.api.domain.entity.Pago;
 import com.sigesmed.api.domain.entity.PagoTransaccion;
 import com.sigesmed.api.domain.enums.EstadoCita;
 import com.sigesmed.api.domain.enums.EstadoPago;
+import com.sigesmed.api.dto.pago.PagoTarjetaRequest;
+import com.sigesmed.api.dto.pago.PagoWalletRequest;
 import com.sigesmed.api.repository.CitaRepository;
 import com.sigesmed.api.repository.PagoRepository;
 import com.sigesmed.api.repository.PagoTransaccionRepository;
@@ -33,50 +33,55 @@ import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.server.ResponseStatusException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 @Service
 public class MercadoPagoService {
-    public record PreferenciaResult(boolean configurado, String preferenceId, String initPoint, String sandboxInitPoint, String mensaje) { }
+    private static final Logger log = LoggerFactory.getLogger(MercadoPagoService.class);
+    private static final Set<String> WEBHOOK_HOSTS = Set.of(
+            "sigesmed-policlinico.onrender.com", "localhost", "127.0.0.1");
     public record VerificacionResult(String estado, String paymentId, Long citaId, String detalle) { }
+    public record PaymentConfiguration(boolean tarjetaDisponible, String publicKey, BigDecimal monto) { }
+    public record PaymentResult(String estado, String paymentId, Long citaId, BigDecimal monto, String mensaje) { }
 
     private static final long MAX_WEBHOOK_SKEW_SECONDS = 300L;
 
     private final String accessToken;
     private final String webhookSecret;
     private final boolean permitirWebhookSinFirma;
-    private final String frontendOrigin;
-    private final String returnUrl;
     private final String notificationUrl;
-    private final Set<String> allowedReturnHosts;
+    private final String publicKey;
+    private final BigDecimal tarifaConsulta;
+    private final BigDecimal tarifaServicio;
     private final Clock clock;
     private final CitaRepository citaRepository;
     private final PagoRepository pagoRepository;
     private final PagoTransaccionRepository transaccionRepository;
     private final RestClient restClient;
-    private final Map<Long, PreferenciaResult> preferenciaCache = new ConcurrentHashMap<>();
 
     public MercadoPagoService(
             String accessToken,
             String webhookSecret,
-            String frontendOrigin,
             CitaRepository citaRepository,
             PagoRepository pagoRepository,
             PagoTransaccionRepository transaccionRepository) {
-        this(accessToken, webhookSecret, false, frontendOrigin, frontendOrigin, "localhost,127.0.0.1",
-                Clock.systemUTC(), citaRepository, pagoRepository, transaccionRepository);
+        this(accessToken, webhookSecret, false, "", "", new BigDecimal("40.00"),
+                new BigDecimal("35.00"), Clock.systemUTC(), citaRepository, pagoRepository, transaccionRepository);
     }
 
     public MercadoPagoService(
             String accessToken,
             String webhookSecret,
             boolean permitirWebhookSinFirma,
-            String frontendOrigin,
             CitaRepository citaRepository,
             PagoRepository pagoRepository,
             PagoTransaccionRepository transaccionRepository) {
-        this(accessToken, webhookSecret, permitirWebhookSinFirma, frontendOrigin, frontendOrigin, "localhost,127.0.0.1",
-                Clock.systemUTC(), citaRepository, pagoRepository, transaccionRepository);
+        this(accessToken, webhookSecret, permitirWebhookSinFirma, "", "", new BigDecimal("40.00"),
+                new BigDecimal("35.00"), Clock.systemUTC(), citaRepository, pagoRepository, transaccionRepository);
     }
 
     @Autowired
@@ -84,15 +89,14 @@ public class MercadoPagoService {
             @Value("${sigesmed.mercadopago.access-token:}") String accessToken,
             @Value("${sigesmed.mercadopago.webhook-secret:}") String webhookSecret,
             @Value("${sigesmed.mp.permitir-webhook-sin-firma:false}") boolean permitirWebhookSinFirma,
-            @Value("${sigesmed.frontend-origin:http://localhost:4200}") String frontendOrigin,
-            @Value("${sigesmed.mp.return-url:${sigesmed.frontend-origin:http://localhost:4200}}") String returnUrl,
-            @Value("${sigesmed.mp.allowed-return-hosts:localhost,127.0.0.1}") String allowedReturnHostsRaw,
             @Value("${sigesmed.mp.notification-url:}") String notificationUrl,
+            @Value("${sigesmed.mercadopago.public-key:}") String publicKey,
+            @Value("${sigesmed.pagos.tarifa-consulta:40.00}") BigDecimal tarifaConsulta,
+            @Value("${sigesmed.pagos.tarifa-servicio-complementario:35.00}") BigDecimal tarifaServicio,
             CitaRepository citaRepository,
             PagoRepository pagoRepository,
             PagoTransaccionRepository transaccionRepository) {
-        this(accessToken, webhookSecret, permitirWebhookSinFirma, frontendOrigin, returnUrl, allowedReturnHostsRaw,
-                notificationUrl,
+        this(accessToken, webhookSecret, permitirWebhookSinFirma, notificationUrl, publicKey, tarifaConsulta, tarifaServicio,
                 Clock.systemUTC(), citaRepository, pagoRepository, transaccionRepository);
     }
 
@@ -100,25 +104,10 @@ public class MercadoPagoService {
             String accessToken,
             String webhookSecret,
             boolean permitirWebhookSinFirma,
-            String frontendOrigin,
-            String returnUrl,
-            String allowedReturnHostsRaw,
-            Clock clock,
-            CitaRepository citaRepository,
-            PagoRepository pagoRepository,
-            PagoTransaccionRepository transaccionRepository) {
-        this(accessToken, webhookSecret, permitirWebhookSinFirma, frontendOrigin, returnUrl, allowedReturnHostsRaw,
-                "", clock, citaRepository, pagoRepository, transaccionRepository);
-    }
-
-    public MercadoPagoService(
-            String accessToken,
-            String webhookSecret,
-            boolean permitirWebhookSinFirma,
-            String frontendOrigin,
-            String returnUrl,
-            String allowedReturnHostsRaw,
             String notificationUrl,
+            String publicKey,
+            BigDecimal tarifaConsulta,
+            BigDecimal tarifaServicio,
             Clock clock,
             CitaRepository citaRepository,
             PagoRepository pagoRepository,
@@ -126,11 +115,10 @@ public class MercadoPagoService {
         this.accessToken = accessToken == null ? "" : accessToken.trim();
         this.webhookSecret = webhookSecret == null ? "" : webhookSecret.trim();
         this.permitirWebhookSinFirma = permitirWebhookSinFirma;
-        this.frontendOrigin = frontendOrigin == null ? "" : frontendOrigin.trim();
-        String effectiveReturn = (returnUrl == null || returnUrl.isBlank()) ? this.frontendOrigin : returnUrl.trim();
-        this.returnUrl = stripTrailingSlash(effectiveReturn);
         this.notificationUrl = notificationUrl == null ? "" : notificationUrl.trim();
-        this.allowedReturnHosts = parseAllowedHosts(allowedReturnHostsRaw);
+        this.publicKey = publicKey == null ? "" : publicKey.trim();
+        this.tarifaConsulta = tarifaConsulta == null ? new BigDecimal("40.00") : tarifaConsulta;
+        this.tarifaServicio = tarifaServicio == null ? new BigDecimal("35.00") : tarifaServicio;
         this.clock = clock == null ? Clock.systemUTC() : clock;
         this.citaRepository = citaRepository;
         this.pagoRepository = pagoRepository;
@@ -145,110 +133,243 @@ public class MercadoPagoService {
         return !accessToken.isBlank();
     }
 
-    @Transactional
-    public PreferenciaResult crearPreferenciaParaUsuario(Long citaId, BigDecimal monto, Long usuarioId) {
-        Cita cita = citaRepository.findByIdForUpdate(citaId)
-                .or(() -> citaRepository.findById(citaId))
+    @Transactional(readOnly = true)
+    public PaymentConfiguration configuracionPago(Long citaId, Long usuarioId) {
+        Cita cita = citaRepository.findById(citaId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cita no encontrada."));
-        if (usuarioId == null || !cita.getPaciente().getUsuario().getId().equals(usuarioId)) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Solo el titular puede iniciar el pago.");
-        }
-        return crearPreferenciaConCita(cita, monto);
+        validarTitular(cita, usuarioId);
+        boolean enabled = tarjetaHabilitada();
+        return new PaymentConfiguration(enabled, enabled ? publicKey : "", montoDe(cita));
     }
 
     @Transactional
-    public PreferenciaResult crearPreferencia(Long citaId, BigDecimal monto) {
-        Cita cita = citaRepository.findByIdForUpdate(citaId)
-                .or(() -> citaRepository.findById(citaId))
-                .orElseThrow(() -> new IllegalArgumentException("Cita no encontrada."));
-        return crearPreferenciaConCita(cita, monto);
-    }
+    public PaymentResult procesarPagoTarjeta(PagoTarjetaRequest request, Long usuarioId, String idempotencyKey) {
+        if (request == null || request.citaId() == null || request.citaId() <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Debe indicar una cita válida.");
+        }
+        String key = validarIdempotencyKey(idempotencyKey);
+        if (request.token() == null || request.token().isBlank() || request.token().length() > 120
+                || request.paymentMethodId() == null || !request.paymentMethodId().matches("[A-Za-z0-9_-]{2,50}")
+                || request.cuotas() < 1 || request.cuotas() > 12) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Revisa los datos del medio de pago.");
+        }
+        if (!tarjetaHabilitada()) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                    "El medio de pago no está habilitado en este momento.");
+        }
 
-    private PreferenciaResult crearPreferenciaConCita(Cita cita, BigDecimal monto) {
+        Cita cita = citaRepository.findByIdForUpdate(request.citaId())
+                .or(() -> citaRepository.findById(request.citaId()))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cita no encontrada."));
+        validarTitular(cita, usuarioId);
+        BigDecimal importe = montoDe(cita);
+
+        PagoTransaccion existente = transaccionRepository.findByIdempotencyKey(key).orElse(null);
+        if (existente != null) {
+            validarMismaSolicitud(existente, cita, usuarioId);
+            if (!"MERCADOPAGO_TARJETA".equals(existente.getProveedor())) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                        "La clave ya fue usada para otro medio de pago.");
+            }
+            if (existente.getExternalId() != null && !existente.getExternalId().isBlank()) {
+                return new PaymentResult(existente.getEstado(), existente.getExternalId(), cita.getId(),
+                        existente.getMonto(), mensajeEstadoTarjeta(existente.getEstado()));
+            }
+            if ("RECHAZADO".equals(existente.getEstado())) {
+                return new PaymentResult("RECHAZADO", null, cita.getId(), existente.getMonto(),
+                        mensajeEstadoTarjeta("RECHAZADO"));
+            }
+        } else {
+            validarCitaPendiente(cita);
+            if (tienePagoPendiente(cita.getId())) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                        "Ya hay un pago pendiente para esta cita.");
+            }
+            existente = transaccionRepository.saveAndFlush(new PagoTransaccion(cita, "MERCADOPAGO_TARJETA",
+                    null, "PENDIENTE", importe, "Solicitud de pago en proceso.", key));
+        }
+
         if (cita.getPago() != null || cita.getEstado() == EstadoCita.CONFIRMADA) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "La cita ya cuenta con un pago confirmado.");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "La cita ya tiene un pago confirmado.");
         }
-        List<PagoTransaccion> previas = transaccionRepository.findByCita_IdOrderByCreadoEnDesc(cita.getId());
-        if (previas.stream().anyMatch(tx -> "APROBADO".equalsIgnoreCase(tx.getEstado()))) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "La cita ya registra una transacción aprobada.");
-        }
-        var pendientePrev = previas.stream()
-                .filter(tx -> "PENDIENTE".equalsIgnoreCase(tx.getEstado()))
-                .findFirst();
-
-        BigDecimal importe = monto != null && monto.compareTo(BigDecimal.ZERO) > 0
-                ? monto : new BigDecimal("40.00");
-        String titulo = cita.getServicioComplementario() != null
-                ? cita.getServicioComplementario().getNombre()
-                : (cita.getEspecialidad() != null ? "Consulta " + cita.getEspecialidad().getNombre() : "Cita médica SIGESMED");
-
-        if (!isConfigurado()) {
-            if (pendientePrev.isEmpty()) {
-                transaccionRepository.save(new PagoTransaccion(cita, "MERCADOPAGO_SANDBOX", null, null,
-                        "PENDIENTE", importe, "Mercado Pago Sandbox pendiente de SIGESMED_MP_ACCESS_TOKEN en .env"));
-            }
-            return new PreferenciaResult(false, "", "", "",
-                    "Mercado Pago no configurado (define SIGESMED_MP_ACCESS_TOKEN en .env para generar checkout real).");
-        }
-
-        if (pendientePrev.isPresent()
-                && pendientePrev.get().getPreferenceId() != null
-                && !pendientePrev.get().getPreferenceId().isBlank()) {
-            String existingPrefId = pendientePrev.get().getPreferenceId();
-            PreferenciaResult cached = preferenciaCache.get(cita.getId());
-            if (cached != null && existingPrefId.equals(cached.preferenceId())) {
-                return cached;
-            }
-            return new PreferenciaResult(true, existingPrefId, "", "", "Preferencia pendiente ya registrada.");
-        }
-
-        String validatedReturnBase = validarReturnUrlBase(returnUrl, allowedReturnHosts);
+        Map<String, Object> payer = new LinkedHashMap<>();
+        payer.put("email", cita.getPaciente().getCorreo());
+        payer.put("first_name", cita.getPaciente().getNombre());
+        payer.put("last_name", cita.getPaciente().getApellidoPaterno());
+        payer.put("identification", Map.of("type", "DNI", "number", cita.getPaciente().getDni()));
         Map<String, Object> body = new LinkedHashMap<>();
-        body.put("items", List.of(Map.of(
-                "title", titulo + " · Cita #" + cita.getId(),
-                "quantity", 1,
-                "currency_id", "PEN",
-                "unit_price", importe
-        )));
+        body.put("token", request.token());
+        body.put("transaction_amount", importe);
+        body.put("description", "Cita SIGESMED #" + cita.getId());
+        body.put("installments", request.cuotas());
+        body.put("payment_method_id", request.paymentMethodId());
         body.put("external_reference", String.valueOf(cita.getId()));
-        body.put("back_urls", Map.of(
-                "success", validatedReturnBase + "/citas/" + cita.getId() + "/pago?mp=success",
-                "pending", validatedReturnBase + "/citas/" + cita.getId() + "/pago?mp=pending",
-                "failure", validatedReturnBase + "/citas/" + cita.getId() + "/pago?mp=failure"
-        ));
-        if (validatedReturnBase.toLowerCase(Locale.ROOT).startsWith("https://")) {
-            body.put("auto_return", "approved");
-        }
-        if (!notificationUrl.isBlank()) {
-            body.put("notification_url", validarNotificationUrl(notificationUrl));
-        }
+        body.put("notification_url", validarNotificationUrl(notificationUrl));
+        body.put("payer", payer);
+
+        JsonNode response;
         try {
-            JsonNode res = restClient.post()
-                    .uri("https://api.mercadopago.com/checkout/preferences")
+            response = restClient.post()
+                    .uri("https://api.mercadopago.com/v1/payments")
                     .header("Authorization", "Bearer " + accessToken)
+                    .header("X-Idempotency-Key", key)
                     .contentType(MediaType.APPLICATION_JSON)
                     .body(body)
                     .retrieve()
                     .body(JsonNode.class);
-            String prefId = res != null ? res.path("id").asText("") : "";
-            String initPoint = res != null ? res.path("init_point").asText("") : "";
-            String sandboxPoint = res != null ? res.path("sandbox_init_point").asText("") : "";
-            transaccionRepository.save(new PagoTransaccion(cita, "MERCADOPAGO_SANDBOX", null, prefId,
-                    "PENDIENTE", importe, "Preferencia creada en Mercado Pago Sandbox"));
-            PreferenciaResult result = new PreferenciaResult(true, prefId, initPoint, sandboxPoint, "Preferencia creada.");
-            if (!prefId.isBlank()) {
-                if (preferenciaCache.size() > 1000) {
-                    preferenciaCache.clear();
-                }
-                preferenciaCache.put(cita.getId(), result);
-            }
-            return result;
-        } catch (Exception ex) {
-            transaccionRepository.save(new PagoTransaccion(cita, "MERCADOPAGO_SANDBOX", null, null,
-                    "PENDIENTE", importe, "Mercado Pago no respondió al generar preferencia; puedes usar simulación local."));
-            return new PreferenciaResult(false, "", "", "",
-                    "No se pudo conectar con Mercado Pago en este momento. Puedes usar los métodos demostrativos abajo.");
+        } catch (HttpClientErrorException ex) {
+            existente.setEstado("RECHAZADO");
+            existente.setDetalle("El proveedor rechazó la solicitud de pago.");
+            transaccionRepository.save(existente);
+            return new PaymentResult("RECHAZADO", null, cita.getId(), importe,
+                    "No se pudo procesar el pago. Revisa los datos e inténtalo nuevamente.");
+        } catch (ResourceAccessException ex) {
+            existente.setDetalle("No se recibió respuesta del proveedor; la solicitud conserva su clave de idempotencia.");
+            transaccionRepository.save(existente);
+            return new PaymentResult("PENDIENTE", null, cita.getId(), importe,
+                    "El pago sigue en proceso. Vuelve a consultar el estado antes de intentarlo nuevamente.");
         }
+        if (response == null || response.path("id").asText("").isBlank()) {
+            existente.setDetalle("La respuesta del proveedor no incluyó un identificador de pago.");
+            transaccionRepository.save(existente);
+            return new PaymentResult("PENDIENTE", null, cita.getId(), importe,
+                    "El pago sigue en proceso. Vuelve a consultar el estado antes de intentarlo nuevamente.");
+        }
+        String paymentId = response.path("id").asText();
+        String externalReference = response.path("external_reference").asText("");
+        BigDecimal returnedAmount = response.path("transaction_amount").decimalValue();
+        if (!String.valueOf(cita.getId()).equals(externalReference) || returnedAmount.compareTo(importe) != 0) {
+            existente.setExternalId(paymentId);
+            existente.setEstado("OBSERVADO");
+            existente.setDetalle("La respuesta del proveedor no coincide con la cita o el importe registrados.");
+            transaccionRepository.save(existente);
+            return new PaymentResult("OBSERVADO", paymentId, cita.getId(), importe,
+                    "No pudimos validar la respuesta del pago. Contacta con recepción.");
+        }
+        String providerStatus = response.path("status").asText("pending");
+        String state = "approved".equalsIgnoreCase(providerStatus) ? "PENDIENTE_WEBHOOK"
+                : (("rejected".equalsIgnoreCase(providerStatus) || "cancelled".equalsIgnoreCase(providerStatus))
+                        ? "RECHAZADO" : "PENDIENTE");
+        existente.setExternalId(paymentId);
+        existente.setEstado(state);
+        existente.setDetalle("Estado informado por Mercado Pago: " + providerStatus + ".");
+        transaccionRepository.save(existente);
+        return new PaymentResult(state, paymentId, cita.getId(), importe, mensajeEstadoTarjeta(state));
+    }
+
+    @Transactional
+    public PaymentResult registrarPagoWallet(PagoWalletRequest request, String metodo, Long usuarioId,
+            String idempotencyKey) {
+        if (request == null || request.citaId() == null || request.citaId() <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Debe indicar una cita válida.");
+        }
+        String method = metodo == null ? "" : metodo.trim().toUpperCase(Locale.ROOT);
+        if (!Set.of("YAPE", "PLIN").contains(method)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El medio de pago no es válido.");
+        }
+        if ("YAPE".equals(method) && (!request.celularValido() || !request.codigoOperacionValido())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Ingresa un celular de 9 dígitos y un código de operación de 6 dígitos.");
+        }
+        String key = validarIdempotencyKey(idempotencyKey);
+        Cita cita = citaRepository.findByIdForUpdate(request.citaId())
+                .or(() -> citaRepository.findById(request.citaId()))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cita no encontrada."));
+        validarTitular(cita, usuarioId);
+        validarCitaPendiente(cita);
+        PagoTransaccion existente = transaccionRepository.findByIdempotencyKey(key).orElse(null);
+        if (existente != null) {
+            validarMismaSolicitud(existente, cita, usuarioId);
+            if (!method.equals(existente.getProveedor())) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "La clave ya fue usada para otro medio de pago.");
+            }
+            return new PaymentResult(existente.getEstado(), null, cita.getId(), existente.getMonto(),
+                    mensajeEstadoWallet(existente.getEstado()));
+        }
+        if (tienePagoPendiente(cita.getId())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Esta cita ya tiene un pago pendiente de verificación.");
+        }
+        BigDecimal importe = montoDe(cita);
+        String detail = "YAPE".equals(method) && request.celularValido()
+                ? "Pendiente de verificación en caja; celular terminado en " + request.celular().substring(5) + "."
+                : "Pendiente de verificación en caja.";
+        transaccionRepository.saveAndFlush(new PagoTransaccion(cita, method, null,
+                "PENDIENTE_VERIFICACION", importe, detail, key));
+        return new PaymentResult("PENDIENTE_VERIFICACION", null, cita.getId(), importe,
+                mensajeEstadoWallet("PENDIENTE_VERIFICACION"));
+    }
+
+    private BigDecimal montoDe(Cita cita) {
+        BigDecimal monto = cita.getServicioComplementario() != null ? tarifaServicio : tarifaConsulta;
+        if (monto.signum() <= 0 || monto.scale() > 2) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                    "La tarifa de esta atención no está disponible.");
+        }
+        return monto;
+    }
+
+    private boolean tarjetaHabilitada() {
+        if (!isConfigurado() || publicKey.isBlank() || notificationUrl.isBlank()) return false;
+        try {
+            validarNotificationUrl(notificationUrl);
+            return true;
+        } catch (IllegalArgumentException ex) {
+            return false;
+        }
+    }
+
+    private boolean tienePagoPendiente(Long citaId) {
+        return transaccionRepository.findByCita_IdOrderByCreadoEnDesc(citaId).stream()
+                .anyMatch(tx -> Set.of("PENDIENTE", "PENDIENTE_WEBHOOK", "PENDIENTE_VERIFICACION", "OBSERVADO")
+                        .contains(tx.getEstado()));
+    }
+
+    private void validarTitular(Cita cita, Long usuarioId) {
+        if (usuarioId == null || cita.getPaciente().getUsuario() == null
+                || !usuarioId.equals(cita.getPaciente().getUsuario().getId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Solo el titular puede gestionar este pago.");
+        }
+    }
+
+    private void validarCitaPendiente(Cita cita) {
+        if (cita.getPago() != null || cita.getEstado() != EstadoCita.RESERVADA) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "La cita ya no está disponible para registrar un pago.");
+        }
+    }
+
+    private void validarMismaSolicitud(PagoTransaccion existente, Cita cita, Long usuarioId) {
+        if (!existente.getCita().getId().equals(cita.getId())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "La clave de pago ya fue utilizada.");
+        }
+        validarTitular(existente.getCita(), usuarioId);
+    }
+
+    private static String validarIdempotencyKey(String value) {
+        if (value == null || value.length() != 36) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La solicitud de pago no es válida.");
+        }
+        try {
+            return UUID.fromString(value).toString();
+        } catch (IllegalArgumentException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La solicitud de pago no es válida.");
+        }
+    }
+
+    private static String mensajeEstadoTarjeta(String estado) {
+        return switch (estado) {
+            case "RECHAZADO" -> "No se pudo procesar el pago. Revisa los datos o utiliza otro medio.";
+            case "APROBADO" -> "Pago aprobado. La cita ya está confirmada.";
+            case "PENDIENTE_WEBHOOK", "PENDIENTE" -> "Pago enviado. La cita se confirmará cuando recibamos la notificación del proveedor.";
+            default -> "El estado del pago requiere revisión de recepción.";
+        };
+    }
+
+    private static String mensajeEstadoWallet(String estado) {
+        return "PENDIENTE_VERIFICACION".equals(estado)
+                ? "Pago registrado. Recepción verificará tu pago y confirmará tu cita."
+                : "El pago está en revisión de recepción.";
     }
 
     public boolean validarFirmaWebhook(String xSignature, String xRequestId, String dataId) {
@@ -290,30 +411,6 @@ public class MercadoPagoService {
         }
     }
 
-    public static String validarReturnUrlBase(String candidateUrl, Set<String> allowedHosts) {
-        if (candidateUrl == null || candidateUrl.isBlank()) {
-            throw new IllegalArgumentException("URL de retorno de Mercado Pago no configurada.");
-        }
-        URI uri;
-        try {
-            uri = URI.create(candidateUrl.trim());
-        } catch (IllegalArgumentException ex) {
-            throw new IllegalArgumentException("URL de retorno de Mercado Pago inválida.");
-        }
-        String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase(Locale.ROOT);
-        if ((!"http".equals(scheme) && !"https".equals(scheme))
-                || uri.getUserInfo() != null
-                || uri.getRawFragment() != null
-                || uri.getHost() == null) {
-            throw new IllegalArgumentException("URL de retorno de Mercado Pago no permitida.");
-        }
-        String host = uri.getHost().toLowerCase(Locale.ROOT);
-        if (allowedHosts == null || !allowedHosts.contains(host)) {
-            throw new IllegalArgumentException("Host de retorno de Mercado Pago no autorizado: " + host);
-        }
-        return stripTrailingSlash(uri.toString());
-    }
-
     public static String validarNotificationUrl(String candidateUrl) {
         if (candidateUrl == null || candidateUrl.isBlank()) {
             throw new IllegalArgumentException("URL de notificación de Mercado Pago no configurada.");
@@ -326,6 +423,7 @@ public class MercadoPagoService {
         }
         if (!"https".equalsIgnoreCase(uri.getScheme())
                 || uri.getHost() == null
+                || !WEBHOOK_HOSTS.contains(uri.getHost().toLowerCase(Locale.ROOT))
                 || uri.getUserInfo() != null
                 || uri.getRawFragment() != null
                 || uri.getRawQuery() != null
@@ -335,92 +433,19 @@ public class MercadoPagoService {
         return uri.toString();
     }
 
-    private static Set<String> parseAllowedHosts(String raw) {
-        if (raw == null || raw.isBlank()) {
-            return Set.of();
-        }
-        return Arrays.stream(raw.split(","))
-                .map(String::trim)
-                .filter(s -> !s.isBlank())
-                .map(s -> s.toLowerCase(Locale.ROOT))
-                .collect(Collectors.toUnmodifiableSet());
-    }
-
-    private static String stripTrailingSlash(String value) {
-        if (value == null) return "";
-        return value.endsWith("/") ? value.substring(0, value.length() - 1) : value;
-    }
-
-    @Transactional
     public VerificacionResult verificarYRegistrarPagoParaUsuario(String paymentId, Long usuarioId, String role) {
         if (paymentId == null || paymentId.isBlank() || paymentId.length() > 120) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "paymentId inválido.");
         }
         String cleanId = paymentId.trim();
-        boolean esPaciente = "PACIENTE".equals(role);
-        if (!isConfigurado()) {
-            return new VerificacionResult("PENDIENTE", cleanId, null, "Integración no configurada o paymentId vacío.");
+        PagoTransaccion existing = transaccionRepository.findByExternalId(cleanId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                        "Aún no hay una notificación del pago para esta cita."));
+        if ("PACIENTE".equals(role)
+                && (usuarioId == null || !existing.getCita().getPaciente().getUsuario().getId().equals(usuarioId))) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "No puedes consultar pagos de otra cuenta.");
         }
-        var existingOpt = transaccionRepository.findByExternalId(cleanId);
-        if (existingOpt.isPresent()) {
-            PagoTransaccion existing = existingOpt.get();
-            if (esPaciente && (usuarioId == null || !existing.getCita().getPaciente().getUsuario().getId().equals(usuarioId))) {
-                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "No puedes verificar pagos de otra cuenta.");
-            }
-            return new VerificacionResult(existing.getEstado(), cleanId, existing.getCita().getId(), existing.getDetalle());
-        }
-        JsonNode pay = restClient.get()
-                .uri("https://api.mercadopago.com/v1/payments/{id}", cleanId)
-                .header("Authorization", "Bearer " + accessToken)
-                .retrieve()
-                .body(JsonNode.class);
-        if (pay == null) {
-            return new VerificacionResult("PENDIENTE", cleanId, null, "Sin respuesta del proveedor.");
-        }
-        String status = pay.path("status").asText("pending");
-        String extRef = pay.path("external_reference").asText("");
-        BigDecimal amount = pay.path("transaction_amount").decimalValue();
-        Long citaId = extRef.matches("^[0-9]+$") ? Long.parseLong(extRef) : null;
-        String mapped = "approved".equalsIgnoreCase(status) ? "APROBADO"
-                : ("rejected".equalsIgnoreCase(status) || "cancelled".equalsIgnoreCase(status) ? "RECHAZADO" : "PENDIENTE");
-
-        if (citaId == null) {
-            if (esPaciente) {
-                throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Cita asociada al pago no encontrada.");
-            }
-            return new VerificacionResult(mapped, cleanId, null, "Estado proveedor: " + status);
-        }
-
-        Cita cita = citaRepository.findByIdForUpdate(citaId)
-                .or(() -> citaRepository.findById(citaId))
-                .orElse(null);
-        if (cita == null) {
-            if (esPaciente) {
-                throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Cita no encontrada.");
-            }
-            return new VerificacionResult(mapped, cleanId, citaId, "Estado proveedor: " + status);
-        }
-        if (esPaciente && (usuarioId == null || !cita.getPaciente().getUsuario().getId().equals(usuarioId))) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "No puedes verificar pagos de otra cuenta.");
-        }
-
-        try {
-            PagoTransaccion tx = new PagoTransaccion(cita, "MERCADOPAGO_SANDBOX", cleanId, null,
-                    mapped, amount, "Estado MP: " + status);
-            transaccionRepository.save(tx);
-        } catch (org.springframework.dao.DataIntegrityViolationException ex) {
-            return transaccionRepository.findByExternalId(cleanId)
-                    .map(e -> new VerificacionResult(e.getEstado(), cleanId, e.getCita().getId(), e.getDetalle()))
-                    .orElse(new VerificacionResult(mapped, cleanId, citaId, "Estado proveedor: " + status));
-        }
-
-        if ("APROBADO".equals(mapped) && cita.getPago() == null) {
-            Pago pago = pagoRepository.save(new Pago("MERCADOPAGO", amount, EstadoPago.PAGADO,
-                    cita.getPaciente().getUsuario()));
-            cita.confirmarConPago(pago);
-            citaRepository.save(cita);
-        }
-        return new VerificacionResult(mapped, cleanId, citaId, "Estado proveedor: " + status);
+        return new VerificacionResult(existing.getEstado(), cleanId, existing.getCita().getId(), existing.getDetalle());
     }
 
     @Transactional
@@ -428,6 +453,93 @@ public class MercadoPagoService {
         if (!isConfigurado() || paymentId == null || paymentId.isBlank()) {
             return new VerificacionResult("PENDIENTE", paymentId, null, "Integración no configurada o paymentId vacío.");
         }
-        return verificarYRegistrarPagoParaUsuario(paymentId, null, "SYSTEM");
+        String cleanId = paymentId.trim();
+        if (cleanId.length() > 120) {
+            return new VerificacionResult("IGNORADO", "", null, "Identificador de pago fuera de rango.");
+        }
+        PagoTransaccion known = transaccionRepository.findByExternalId(cleanId).orElse(null);
+        if (known != null && !"MERCADOPAGO_TARJETA".equals(known.getProveedor())) {
+            log.info("Se ignoró una notificación asociada a un medio de pago sin proveedor Mercado Pago.");
+            return new VerificacionResult("IGNORADO", cleanId, known.getCita().getId(),
+                    "La notificación no corresponde a un pago con tarjeta de Mercado Pago.");
+        }
+        if (known != null && "APROBADO".equals(known.getEstado())) {
+            return new VerificacionResult("APROBADO", cleanId, known.getCita().getId(), known.getDetalle());
+        }
+        final JsonNode pay;
+        try {
+            pay = restClient.get()
+                    .uri("https://api.mercadopago.com/v1/payments/{id}", cleanId)
+                    .header("Authorization", "Bearer " + accessToken)
+                    .retrieve()
+                    .body(JsonNode.class);
+        } catch (HttpClientErrorException.NotFound ex) {
+            log.info("Mercado Pago devolvió 404 al consultar el pago; notificación ignorada.");
+            return new VerificacionResult("NO_ENCONTRADO", cleanId, null,
+                    "El proveedor no encontró el pago; no se registraron cambios.");
+        } catch (ResourceAccessException ex) {
+            return new VerificacionResult("PENDIENTE", cleanId, known == null ? null : known.getCita().getId(),
+                    "No se pudo consultar el pago; Mercado Pago puede volver a notificarlo.");
+        }
+        if (pay == null) {
+            return new VerificacionResult("PENDIENTE", cleanId, null, "El proveedor no devolvió información del pago.");
+        }
+        String extRef = pay.path("external_reference").asText("");
+        if (!extRef.matches("^[0-9]{1,18}$")) {
+            return new VerificacionResult("IGNORADO", cleanId, null,
+                    "El pago no referencia una cita SIGESMED.");
+        }
+        Long citaId = Long.valueOf(extRef);
+        Cita cita = citaRepository.findByIdForUpdate(citaId).or(() -> citaRepository.findById(citaId)).orElse(null);
+        if (cita == null) {
+            return new VerificacionResult("NO_ENCONTRADO", cleanId, citaId, "La cita asociada no existe.");
+        }
+        PagoTransaccion tx = transaccionRepository.findByExternalId(cleanId)
+                .orElseGet(() -> transaccionRepository.findByCita_IdOrderByCreadoEnDesc(citaId).stream()
+                        .filter(row -> "MERCADOPAGO_TARJETA".equals(row.getProveedor())
+                                && (row.getExternalId() == null || row.getExternalId().isBlank()))
+                        .findFirst().orElse(null));
+        if (tx == null || !tx.getCita().getId().equals(citaId)
+                || !"MERCADOPAGO_TARJETA".equals(tx.getProveedor())) {
+            log.warn("Se recibió una notificación de pago sin una solicitud SIGESMED asociada.");
+            return new VerificacionResult("IGNORADO", cleanId, citaId,
+                    "No existe una solicitud de pago SIGESMED asociada.");
+        }
+        if ("APROBADO".equals(tx.getEstado()) && cleanId.equals(tx.getExternalId())) {
+            return new VerificacionResult("APROBADO", cleanId, citaId, tx.getDetalle());
+        }
+        String currency = pay.path("currency_id").asText("PEN");
+        BigDecimal amount = pay.path("transaction_amount").decimalValue();
+        if (!"PEN".equalsIgnoreCase(currency) || amount.compareTo(tx.getMonto()) != 0) {
+            tx.setExternalId(cleanId);
+            tx.setEstado("OBSERVADO");
+            tx.setDetalle("El importe o la moneda notificados no coinciden con el registro.");
+            transaccionRepository.save(tx);
+            return new VerificacionResult("OBSERVADO", cleanId, citaId,
+                    "El importe o la moneda notificados no coinciden con el registro.");
+        }
+        String providerStatus = pay.path("status").asText("pending");
+        String mapped = "approved".equalsIgnoreCase(providerStatus) ? "APROBADO"
+                : (("rejected".equalsIgnoreCase(providerStatus) || "cancelled".equalsIgnoreCase(providerStatus))
+                        ? "RECHAZADO" : "PENDIENTE");
+        if ("APROBADO".equals(mapped)) {
+            if (cita.getPago() != null || cita.getEstado() != EstadoCita.RESERVADA) {
+                tx.setEstado("OBSERVADO");
+                tx.setDetalle("La cita ya tiene otro pago o cambió de estado; se requiere revisión de recepción.");
+                transaccionRepository.save(tx);
+                return new VerificacionResult("OBSERVADO", cleanId, citaId, tx.getDetalle());
+            }
+            if (cita.getPago() == null) {
+                Pago pago = pagoRepository.save(new Pago("MERCADOPAGO", tx.getMonto(), EstadoPago.PAGADO,
+                        cita.getPaciente().getUsuario()));
+                cita.confirmarConPago(pago);
+                citaRepository.save(cita);
+            }
+        }
+        tx.setExternalId(cleanId);
+        tx.setEstado(mapped);
+        tx.setDetalle("Estado del pago confirmado por webhook: " + providerStatus + ".");
+        transaccionRepository.save(tx);
+        return new VerificacionResult(mapped, cleanId, citaId, tx.getDetalle());
     }
 }

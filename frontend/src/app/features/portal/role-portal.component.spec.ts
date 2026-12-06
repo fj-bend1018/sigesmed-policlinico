@@ -121,6 +121,7 @@ describe('RolePortalComponent (CN-BUS-003)', () => {
             listarTransacciones: txRecepSpy,
             listarTransaccionesAdmin: txAdminSpy,
             verificarPagoMp: verifMpSpy,
+            confirmarPagoWallet: () => of({ id: 1 }),
             descargarTicketPdf: () => of(new Blob(['%PDF'])),
             consultarDni: () => of({ nombres: 'Rosa', apellidoPaterno: 'Diaz', apellidoMaterno: 'Paz' }),
             resumenReportesAdmin: resumenRepSpy,

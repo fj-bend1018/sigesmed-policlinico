@@ -6,7 +6,7 @@ Esta rama prepara una demo pública con cuentas, médicos, horarios y catálogos
 
 El plan gratuito de Render es para pruebas y demostraciones, no para aplicaciones clínicas en producción. Sus web services se suspenden tras 15 minutos sin tráfico, tardan alrededor de un minuto en volver a iniciar, pueden reiniciarse y tienen sistema de archivos efímero. Por ello la aplicación usa una base PostgreSQL externa y un esquema dedicado. Consulta [las limitaciones del plan gratuito de Render](https://render.com/docs/free).
 
-El servicio aún requiere configuración manual en el Dashboard de Render. No se han creado servicios ni se ha activado ningún dominio público desde el repositorio.
+La demo está publicada en Render: frontend `https://sigesmed-policlinico-web.onrender.com` y backend `https://sigesmed-policlinico.onrender.com`. Este documento conserva los pasos de configuración/recreación; las variables sensibles se administran directamente en Render y no se leen ni se modifican desde el repositorio.
 
 ## Rama y archivos de esta preparación
 
@@ -48,11 +48,10 @@ Agrégalas en **Environment** del web service. No guardes sus valores en archivo
 | `SIGESMED_RENDER_RECEPCIONISTA_PASSWORD` | Contraseña nueva para la cuenta demo de recepción; mínimo 16 caracteres. |
 | `SIGESMED_RENDER_DOCTOR_PASSWORD` | Contraseña nueva para la cuenta demo de doctor; mínimo 16 caracteres. |
 | `SIGESMED_FRONTEND_ORIGIN` | URL HTTPS exacta del Static Site, sin barra final. |
-| `SIGESMED_MP_ACCESS_TOKEN` | Access Token de **Mercado Pago Sandbox**, solo si vas a probar Checkout Pro. |
+| `SIGESMED_MP_ACCESS_TOKEN` | Access Token de Mercado Pago. Para validaciones en Render, usa las credenciales de prueba del proveedor. |
+| `SIGESMED_MP_PUBLIC_KEY` | Public Key de la misma aplicación de Mercado Pago; habilita los campos seguros de tarjeta. |
 | `SIGESMED_MP_WEBHOOK_SECRET` | Clave de firma configurada en Mercado Pago para ese webhook. No uses aquí el secreto local de pruebas: no es la clave de Mercado Pago. |
 | `SIGESMED_MP_PERMITIR_WEBHOOK_SIN_FIRMA` | `false` (también es el valor forzado por `prod`). |
-| `SIGESMED_MP_RETURN_URL` | La misma URL HTTPS del Static Site, sin barra final. El backend agrega la ruta de retorno de pago. |
-| `SIGESMED_MP_ALLOWED_RETURN_HOSTS` | Solo el hostname del Static Site, sin `https://` ni ruta. |
 | `SIGESMED_MP_NOTIFICATION_URL` | `https://<backend>.onrender.com/api/v1/pagos/mercadopago/webhook` |
 | `SIGESMED_RENIEC_TOKEN` | Opcional; token del proveedor RENIEC si se habilita la consulta real. |
 | `SIGESMED_GEMINI_API_KEY` | Opcional; clave para el asistente Gemini. |
@@ -86,38 +85,41 @@ Después del primer deploy, en **Redirects/Rewrites**, crea estas reglas en este
 
 La primera regla mantiene las llamadas API y las cookies de sesión/CSRF en el mismo origen público del navegador. La segunda sirve las rutas del SPA al refrescar una vista. Render admite destinos de rewrite que son URLs públicas completas y aplica las reglas en orden; consulta [Static Site Redirects and Rewrites](https://render.com/docs/redirects-rewrites).
 
-Cuando Render asigne los dominios, vuelve al Environment del backend y actualiza `SIGESMED_FRONTEND_ORIGIN`, `SIGESMED_MP_RETURN_URL`, `SIGESMED_MP_ALLOWED_RETURN_HOSTS` y `SIGESMED_MP_NOTIFICATION_URL` con los dominios definitivos. Guarda y vuelve a desplegar.
+Cuando Render asigne los dominios, actualiza `SIGESMED_FRONTEND_ORIGIN` y `SIGESMED_MP_NOTIFICATION_URL` con los dominios definitivos. Guarda y vuelve a desplegar.
 
-## 3. Mercado Pago Sandbox
+## 3. Pagos con tarjeta y billeteras móviles
 
-Para probar el pago remoto se requiere un Access Token Sandbox y configurar en Mercado Pago la URL pública del webhook. El secreto de firma que guardes como `SIGESMED_MP_WEBHOOK_SECRET` debe ser exactamente el que Mercado Pago muestra para la aplicación; el valor local usado por las pruebas no sirve como secreto real del webhook.
+Para procesar pagos con tarjeta se requiere un Access Token, una Public Key de la misma aplicación y configurar en Mercado Pago la URL pública del webhook. El secreto de firma que guardes como `SIGESMED_MP_WEBHOOK_SECRET` debe ser exactamente el que Mercado Pago muestra para la aplicación; el valor local usado por las pruebas no sirve como secreto real del webhook.
 
-La URL pública de notificación debe usar HTTPS y terminar exactamente en `/api/v1/pagos/mercadopago/webhook`. Las URLs de retorno salen de `SIGESMED_MP_RETURN_URL` y quedan restringidas al host indicado por `SIGESMED_MP_ALLOWED_RETURN_HOSTS`. No actives pagos reales ni uses tarjetas reales en pruebas.
+La URL pública de notificación debe usar HTTPS y terminar exactamente en `/api/v1/pagos/mercadopago/webhook`. La cita no se confirma hasta que SIGESMED reciba y valide la notificación firmada. Usa solo credenciales y medios de pago de prueba; nunca ingreses datos de tarjetas reales.
 
-Si todavía no tienes las credenciales Sandbox, puedes dejar esas variables sin configurar. El resto del sistema debe arrancar, pero el pago con Mercado Pago, el webhook público y su retorno no quedarán verificados.
+Yape y Plin no tienen proveedor conectado en este alcance. SIGESMED registra esos pagos como pendientes de verificación y recepción debe validarlos en caja antes de confirmar la cita.
+
+Si dejas vacías las credenciales, el resto del sistema puede iniciar, pero los campos de tarjeta permanecerán deshabilitados y el webhook no estará verificado.
 
 ## 4. Comprobaciones posteriores al deploy
 
 1. Espera a que el web service termine su deploy y responde `200` en `/api/v1/health`. El primer request tras reposo puede esperar el cold start.
-2. Confirma en los logs que Flyway aplicó V1–V7 al esquema dedicado. No publiques ni compartas logs que contengan configuración.
+2. Confirma en los logs que Flyway aplicó V1–V8 al esquema dedicado. No publiques ni compartas logs que contengan configuración.
 3. Abre el dominio Static Site y verifica login, paciente, doctor, recepción, administrador, navegación Angular y llamadas `/api/v1` a través de la regla Rewrite.
-4. Prueba el flujo de reserva y pago únicamente con cuentas, horarios y medios Sandbox sintéticos.
+4. Prueba el flujo de reserva y pago únicamente con cuentas, horarios y medios de pago de prueba del proveedor.
 5. Revisa firma válida e inválida del webhook, replay/idempotencia y retorno de Mercado Pago. No cambies reglas de firma para hacer pasar una prueba.
 6. Ejecuta la revisión de accesibilidad con lector de pantalla y ZAP pasivo solo sobre los dominios de SIGESMED; no escanees Mercado Pago ni Supabase.
 7. Registra los resultados reales en la sección 15 de `docs/VERIFICACION_SPRINT4.md`; no declares aprobado ningún punto no ejecutado.
 
-## Preflight local de esta rama
+## Verificación registrada para esta rama
 
-Resultados obtenidos antes de pedir la configuración manual de Render:
+Resultados al 6 de diciembre de 2026. Consulta [la sección 15 de VERIFICACION_SPRINT4.md](VERIFICACION_SPRINT4.md#15-pagos-integrados-y-verificación-en-render-2026-12-06) para el contexto y los límites completos.
 
 | Comprobación | Resultado |
 |---|---|
-| `mvn verify -f backend/pom.xml` | 324/324; 0 fallos/errores; JaCoCo líneas 95.37%, ramas 89.09%. |
-| `mvn test -Pintegration` | 2/2 en esquema temporal de `sigesmed_test`; esquema eliminado. |
-| Karma | 31/31 en ChromeHeadless. |
-| Build Angular producción | Correcto; el bundle usa `/api/v1` y no contiene el puerto local `8081`. |
-| Webhook local | 8/8: seis casos con secreto y dos fail-closed sin secreto. |
-| Playwright local | No aprobado: los casos de resiliencia y accesibilidad en Chrome desktop agotaron el timeout de 180 s; la suite se detuvo antes del flujo multirol Sprint 4. Hace falta revisar ese bloqueo antes de declarar E2E verde. |
-| Construcción Docker local | No completada: Docker Desktop no permitió conexión al motor Linux (`dockerDesktopLinuxEngine`). Render construye remotamente el Dockerfile, pero la imagen todavía no ha sido validada localmente. |
+| `mvn verify -f backend/pom.xml` con JDK 21 | 341/341; 0 fallos, 0 errores; JaCoCo líneas 95.57%, ramas 89.04%. |
+| `mvn test -Pintegration -f backend/pom.xml` | 2/2 en esquema temporal de `sigesmed_test`; esquema eliminado. URL, credenciales y esquema se asignaron solo al proceso de Maven. |
+| Karma | 32/32 con ChromeHeadless fuera del aislamiento. |
+| Build Angular producción | Correcto. Advertencias no bloqueantes de Sass `@import` y bundle inicial 363 bytes por encima del límite configurado. |
+| Playwright local | 10 aprobadas, 2 omitidas, 0 fallidas en Chrome escritorio, Chrome móvil y Firefox. |
+| Health Render / catálogo | Health HTTP 200 (`UP`); especialidades HTTP 200 (6). |
+| ZAP / lector de pantalla | No ejecutados: ZAP, Guidepup y NVDA no están instalados; Docker no tiene daemon disponible. |
+| Tarjeta en Render | Pendiente de validar `SIGESMED_MP_PUBLIC_KEY` y el formulario seguro después del deploy. No se ingresaron tarjetas ni se hizo un cobro. |
 
-Estos resultados son de entorno local; no prueban Render, llamadas reales de Mercado Pago, RENIEC/Gemini, carga pública, NVDA ni ZAP. La ejecución remota queda pendiente de crear los dos servicios y completar sus variables en el Dashboard.
+Las billeteras Yape y Plin no tienen proveedor conectado; sus registros quedan pendientes para validación en caja. Las pruebas remotas de roles/carga deben volver a ejecutarse tras el deploy de esta rama. Solo se usaron datos de prueba; no se cargaron datos clínicos reales.

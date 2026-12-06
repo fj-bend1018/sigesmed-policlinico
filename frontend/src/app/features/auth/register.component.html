@@ -116,7 +116,7 @@
             <small id="password-register-error" class="invalid-feedback d-block" *ngIf="form.controls.clave.touched && form.controls.clave.invalid">Debe tener 8 a 18 caracteres con al menos una letra y un número.</small>
           </div>
           <div style="grid-column: 1 / -1;">
-            <span class="form-label d-block">Género (personaliza tu avatar) *</span>
+            <span class="form-label d-block">Género *</span>
             <div class="sg-gender-group" role="group" aria-label="Género">
               <button type="button" class="sg-gender-opt" [class.is-active]="form.controls.genero.value === 'male'"
                       [attr.aria-pressed]="form.controls.genero.value === 'male'" (click)="selectGender('male')">Masculino</button>
@@ -125,7 +125,7 @@
               <button type="button" class="sg-gender-opt" [class.is-active]="form.controls.genero.value === 'neutral'"
                       [attr.aria-pressed]="form.controls.genero.value === 'neutral'" (click)="selectGender('neutral')">Prefiero no especificar</button>
             </div>
-            <small class="invalid-feedback d-block" *ngIf="form.controls.genero.touched && form.controls.genero.invalid">Selecciona tu género para personalizar tu perfil.</small>
+            <small class="invalid-feedback d-block" *ngIf="form.controls.genero.touched && form.controls.genero.invalid">Selecciona una opción para continuar.</small>
           </div>
         </div>
 

@@ -28,7 +28,7 @@ export default defineConfig({
   retries: 0,
   reporter: [['list']],
   use: {
-    baseURL: 'http://localhost:4200',
+    baseURL: process.env['SIGESMED_E2E_BASE_URL'] || 'http://localhost:4200',
     headless: true,
     acceptDownloads: true,
     trace: 'off'

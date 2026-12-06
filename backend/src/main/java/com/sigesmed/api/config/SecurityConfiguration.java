@@ -79,7 +79,8 @@ public class SecurityConfiguration {
                         .requestMatchers("/api/v1/asistente/**").hasAnyRole("PACIENTE", "RECEPCIONISTA", "ADMINISTRADOR", "DOCTOR")
                         .requestMatchers("/api/v1/citas/*/ticket.pdf").hasAnyRole("PACIENTE", "RECEPCIONISTA", "ADMINISTRADOR")
                         .requestMatchers("/api/v1/recetas/*/pdf").hasAnyRole("PACIENTE", "DOCTOR", "ADMINISTRADOR")
-                        .requestMatchers("/api/v1/pagos/mercadopago/preferencia").hasRole("PACIENTE")
+                        .requestMatchers("/api/v1/pagos/mercadopago/configuracion",
+                                "/api/v1/pagos/mercadopago/tarjeta", "/api/v1/pagos/wallet/**").hasRole("PACIENTE")
                         .requestMatchers("/api/v1/pagos/mercadopago/verificar").hasAnyRole("PACIENTE", "RECEPCIONISTA", "ADMINISTRADOR")
                         .requestMatchers("/api/v1/cuenta/**").hasAnyRole("PACIENTE", "RECEPCIONISTA", "ADMINISTRADOR", "DOCTOR")
                         .requestMatchers("/api/v1/pacientes/**", "/api/v1/citas/**").hasRole("PACIENTE")
@@ -122,7 +123,7 @@ public class SecurityConfiguration {
         CorsConfiguration configuration = new CorsConfiguration();
         configuration.setAllowedOrigins(java.util.List.of(frontendOrigin));
         configuration.setAllowedMethods(java.util.List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
-        configuration.setAllowedHeaders(java.util.List.of("Content-Type", "X-XSRF-TOKEN"));
+        configuration.setAllowedHeaders(java.util.List.of("Content-Type", "X-XSRF-TOKEN", "X-Idempotency-Key"));
         configuration.setAllowCredentials(true);
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/api/**", configuration);

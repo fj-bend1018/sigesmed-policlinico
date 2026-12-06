@@ -69,6 +69,7 @@ import com.sigesmed.api.service.CitaManagementService;
 import com.sigesmed.api.service.CitaService;
 import com.sigesmed.api.service.CuentaService;
 import com.sigesmed.api.service.DisponibilidadService;
+import com.sigesmed.api.service.PagoWalletCajaService;
 import com.sigesmed.api.service.auth.AuthService;
 import com.sigesmed.api.service.integracion.AsistenteService;
 import com.sigesmed.api.service.integracion.DniRateLimiter;
@@ -134,6 +135,7 @@ class AuthorizationMatrixTest {
     @MockitoBean private RecepcionistaRepository recepcionistaRepo;
     @MockitoBean private FamiliarPacienteRepository famRepo;
     @MockitoBean private PagoTransaccionRepository txRepo;
+    @MockitoBean private PagoWalletCajaService walletCajaService;
     @MockitoBean private ProveedorDni proveedorDni;
     @MockitoBean private FeriadosService feriadosService;
     @MockitoBean private RxNormService rxNormService;
@@ -187,7 +189,7 @@ class AuthorizationMatrixTest {
         FamiliarPaciente famA = new FamiliarPaciente(pacA, "71112222", "Mateo", "Torres", "Hijo", null);
         ReflectionTestUtils.setField(famA, "id", 700L);
 
-        PagoTransaccion tx = new PagoTransaccion(citaA, "MERCADOPAGO_SANDBOX", "MP-1", "PREF-1", "APROBADO", new BigDecimal("40.00"), "ok");
+        PagoTransaccion tx = new PagoTransaccion(citaA, "MERCADOPAGO_TARJETA", "MP-1", "APROBADO", new BigDecimal("40.00"), "ok");
         ReflectionTestUtils.setField(tx, "id", 800L);
 
         when(pacienteRepo.findByUsuario_Id(10L)).thenReturn(Optional.of(pacA));
@@ -206,8 +208,6 @@ class AuthorizationMatrixTest {
         when(exportService.generarReporteCitasExcel(any())).thenReturn("PK".getBytes());
         when(proveedorDni.consultar(anyString())).thenReturn(new ProveedorDni.DniLookupResult("72050729", "Fabrizio", "Durand", "Bendezu", "Fabrizio Durand Bendezu", "apisperu", true, "ok", "MASCULINO"));
         when(asistenteService.consultar(anyString())).thenReturn(new AsistenteService.AsistenteResponse("ok", "FAQ", false));
-        when(mercadoPagoService.crearPreferenciaParaUsuario(anyLong(), any(), anyLong()))
-                .thenReturn(new MercadoPagoService.PreferenciaResult(false, "", "", "", "mock"));
         when(mercadoPagoService.verificarYRegistrarPagoParaUsuario("PAY-AJENO", 11L, "PACIENTE"))
                 .thenThrow(new ResponseStatusException(HttpStatus.FORBIDDEN));
         when(mercadoPagoService.verificarYRegistrarPagoParaUsuario("PAY-1", 10L, "PACIENTE"))
@@ -239,7 +239,7 @@ class AuthorizationMatrixTest {
                 Arguments.of("/api/v1/citas/mias", HttpMethod.GET, null, 401, 200, 403, 403, 403),
                 Arguments.of("/api/v1/pacientes/familiares", HttpMethod.GET, null, 401, 200, 403, 403, 403),
                 Arguments.of("/api/v1/pacientes/recetas", HttpMethod.GET, null, 401, 200, 403, 403, 403),
-                Arguments.of("/api/v1/pagos/mercadopago/preferencia", HttpMethod.POST, "{\"citaId\":500,\"monto\":40}", 401, 200, 403, 403, 403),
+                Arguments.of("/api/v1/pagos/mercadopago/configuracion?citaId=500", HttpMethod.GET, null, 401, 200, 403, 403, 403),
                 Arguments.of("/api/v1/pagos/mercadopago/verificar?paymentId=PAY-1", HttpMethod.GET, null, 401, 200, 200, 200, 403),
                 Arguments.of("/api/v1/citas/500/ticket.pdf", HttpMethod.GET, null, 401, 200, 200, 200, 403),
                 Arguments.of("/api/v1/recetas/600/pdf", HttpMethod.GET, null, 401, 200, 403, 200, 200),
@@ -343,7 +343,7 @@ class AuthorizationMatrixTest {
                 .andExpect(status().isForbidden());
         mvc.perform(delete("/api/v1/pacientes/familiares/700").with(user(pac)))
                 .andExpect(status().isForbidden());
-        mvc.perform(post("/api/v1/pagos/mercadopago/preferencia").with(user(pac)).contentType(MediaType.APPLICATION_JSON).content("{}"))
+        mvc.perform(post("/api/v1/pagos/mercadopago/tarjeta").with(user(pac)).contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isForbidden());
         mvc.perform(put("/api/v1/doctor/consultas/500").with(user(doc)).contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isForbidden());

@@ -121,17 +121,17 @@ describe('IntegracionesApiService (Sprint 4)', () => {
     const reqTxAdmin = httpMock.expectOne(`${baseUrl}/administrador/transacciones`);
     expect(reqTxAdmin.request.method).toBe('GET');
     expect(reqTxAdmin.request.withCredentials).toBeTrue();
-    reqTxAdmin.flush([{ id: 1, citaId: 10, paciente: 'Ana Torres', dni: '70000001', proveedor: 'MERCADOPAGO_SANDBOX', externalId: 'MP-1', estado: 'APROBADO', monto: 40, detalle: 'OK', fecha: '2026-12-10' }]);
+    reqTxAdmin.flush([{ id: 1, citaId: 10, paciente: 'Ana Torres', dni: '70000001', proveedor: 'MERCADOPAGO_TARJETA', externalId: 'MP-1', estado: 'APROBADO', monto: 40, detalle: 'OK', fecha: '2026-12-10' }]);
 
     service.detalleTransaccionAdmin(1).subscribe(res => expect(res.id).toBe(1));
     const reqTxDet = httpMock.expectOne(`${baseUrl}/administrador/transacciones/1`);
     expect(reqTxDet.request.method).toBe('GET');
-    reqTxDet.flush({ id: 1, citaId: 10, paciente: 'Ana Torres', dni: '70000001', proveedor: 'MERCADOPAGO_SANDBOX', externalId: 'MP-1', estado: 'APROBADO', monto: 40, detalle: 'OK', fecha: '2026-12-10' });
+    reqTxDet.flush({ id: 1, citaId: 10, paciente: 'Ana Torres', dni: '70000001', proveedor: 'MERCADOPAGO_TARJETA', externalId: 'MP-1', estado: 'APROBADO', monto: 40, detalle: 'OK', fecha: '2026-12-10' });
 
     service.listarTransacciones().subscribe(res => expect(res.length).toBe(1));
     const reqTxRec = httpMock.expectOne(`${baseUrl}/recepcionista/transacciones`);
     expect(reqTxRec.request.method).toBe('GET');
-    reqTxRec.flush([{ id: 1, citaId: 10, paciente: 'Ana Torres', dni: '70000001', proveedor: 'MERCADOPAGO_SANDBOX', externalId: 'MP-1', estado: 'APROBADO', monto: 40, detalle: 'OK', fecha: '2026-12-10' }]);
+    reqTxRec.flush([{ id: 1, citaId: 10, paciente: 'Ana Torres', dni: '70000001', proveedor: 'MERCADOPAGO_TARJETA', externalId: 'MP-1', estado: 'APROBADO', monto: 40, detalle: 'OK', fecha: '2026-12-10' }]);
 
     service.consultarDni('72050729').subscribe(res => expect(res.nombres).toBe('Fabrizio'));
     httpMock.expectOne(`${baseUrl}/integraciones/dni/72050729`).flush({
@@ -147,15 +147,38 @@ describe('IntegracionesApiService (Sprint 4)', () => {
     service.descargarTicketPdf(42).subscribe(b => expect(b.size).toBeGreaterThan(0));
     httpMock.expectOne(`${baseUrl}/citas/42/ticket.pdf`).flush(new Blob(['%PDF']));
 
-    service.crearPreferenciaMp(42).subscribe(r => expect(r.preferenceId).toBe('PREF-1'));
-    const prefReq = httpMock.expectOne(`${baseUrl}/pagos/mercadopago/preferencia`);
-    expect(prefReq.request.body).toEqual({ citaId: 42, monto: 40 });
-    prefReq.flush({ configurado: true, preferenceId: 'PREF-1', initPoint: '', sandboxInitPoint: 'https://mp', mensaje: 'ok' });
+    service.configuracionPago(42).subscribe(r => expect(r.monto).toBe(40));
+    const configReq = httpMock.expectOne(`${baseUrl}/pagos/mercadopago/configuracion?citaId=42`);
+    expect(configReq.request.method).toBe('GET');
+    configReq.flush({ tarjetaDisponible: true, publicKey: 'public-key', monto: 40 });
+
+    const cardPayload = { citaId: 42, token: 'card-token', paymentMethodId: 'visa', cuotas: 1 };
+    service.pagarConTarjeta(cardPayload, '00000000-0000-4000-8000-000000000042').subscribe(r => expect(r.estado).toBe('PENDIENTE_WEBHOOK'));
+    const cardReq = httpMock.expectOne(`${baseUrl}/pagos/mercadopago/tarjeta`);
+    expect(cardReq.request.method).toBe('POST');
+    expect(cardReq.request.headers.get('X-Idempotency-Key')).toBe('00000000-0000-4000-8000-000000000042');
+    expect(cardReq.request.body).toEqual(cardPayload);
+    expect(cardReq.request.body.cardNumber).toBeUndefined();
+    expect(cardReq.request.body.expirationDate).toBeUndefined();
+    expect(cardReq.request.body.securityCode).toBeUndefined();
+    cardReq.flush({ estado: 'PENDIENTE_WEBHOOK', paymentId: 'PAY-42', citaId: 42, monto: 40, mensaje: 'pending' });
+
+    service.registrarPagoWallet('YAPE', { citaId: 42, celular: '987654321', codigoOperacion: '123456' }, '00000000-0000-4000-8000-000000000043')
+      .subscribe(r => expect(r.estado).toBe('PENDIENTE_VERIFICACION'));
+    const walletReq = httpMock.expectOne(`${baseUrl}/pagos/wallet/YAPE`);
+    expect(walletReq.request.method).toBe('POST');
+    expect(walletReq.request.headers.get('X-Idempotency-Key')).toBe('00000000-0000-4000-8000-000000000043');
+    walletReq.flush({ estado: 'PENDIENTE_VERIFICACION', paymentId: null, citaId: 42, monto: 40, mensaje: 'Pago registrado.' });
 
     service.verificarPagoMp('PAY-9').subscribe(r => expect(r.estado).toBe('APROBADO'));
     httpMock.expectOne(`${baseUrl}/pagos/mercadopago/verificar?paymentId=PAY-9`).flush({
       estado: 'APROBADO', paymentId: 'PAY-9', citaId: 42, detalle: 'approved'
     });
+
+    service.confirmarPagoWallet(7).subscribe(r => expect(r.estado).toBe('APROBADO'));
+    const cajaReq = httpMock.expectOne(`${baseUrl}/recepcionista/transacciones/7/confirmar`);
+    expect(cajaReq.request.method).toBe('PATCH');
+    cajaReq.flush({ id: 7, estado: 'APROBADO' });
 
     service.verFichaConsulta(42).subscribe(f => expect(f.dni).toBe('70000001'));
     httpMock.expectOne(`${baseUrl}/doctor/consultas/42`).flush({

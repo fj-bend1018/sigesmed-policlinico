@@ -7,6 +7,9 @@
     { "name": "sigesmed.reniec.token", "type": "java.lang.String", "defaultValue": "" },
     { "name": "sigesmed.mercadopago.access-token", "type": "java.lang.String", "defaultValue": "" },
     { "name": "sigesmed.mercadopago.webhook-secret", "type": "java.lang.String", "defaultValue": "" },
+    { "name": "sigesmed.mercadopago.public-key", "type": "java.lang.String", "defaultValue": "" },
+    { "name": "sigesmed.pagos.tarifa-consulta", "type": "java.math.BigDecimal", "defaultValue": "40.00" },
+    { "name": "sigesmed.pagos.tarifa-servicio-complementario", "type": "java.math.BigDecimal", "defaultValue": "35.00" },
     { "name": "sigesmed.mp.permitir-webhook-sin-firma", "type": "java.lang.Boolean", "defaultValue": false, "description": "Solo desarrollo local: permite recibir webhooks sin firma HMAC cuando no hay secreto configurado." },
     { "name": "sigesmed.mp.notification-url", "type": "java.lang.String", "defaultValue": "", "description": "URL HTTPS pública del endpoint de notificaciones de SIGESMED." },
     { "name": "sigesmed.gemini.api-key", "type": "java.lang.String", "defaultValue": "" }

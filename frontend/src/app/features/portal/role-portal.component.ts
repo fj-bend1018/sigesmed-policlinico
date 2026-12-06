@@ -106,6 +106,7 @@ export class RolePortalComponent implements OnInit {
   reniecDniQuery = '';
   reniecResultado: DniLookupResult | null = null;
   transacciones: TransaccionPago[] = [];
+  paymentConfirmandoId: number | null = null;
   feriadosPeru: FeriadoPeru[] = [];
   medicamentos: MedicamentoItem[] = [];
   recetasRecientes: Array<{ id: number; paciente: string; doctor: string; estado: string; fecha: string }> = [];
@@ -278,6 +279,35 @@ export class RolePortalComponent implements OnInit {
       next: res => {
         this.successMessage = `Mercado Pago (${res.paymentId}): ${res.estado}`;
         this.loadPayments();
+      }
+    });
+  }
+
+  esPagoWalletPendiente(tx: TransaccionPago): boolean {
+    return ['YAPE', 'PLIN'].includes(tx.proveedor.toUpperCase()) && tx.estado === 'PENDIENTE_VERIFICACION';
+  }
+
+  paymentProviderLabel(provider: string): string {
+    if (provider === 'MERCADOPAGO_SANDBOX' || provider === 'MERCADOPAGO_TARJETA') return 'Mercado Pago · Tarjeta';
+    if (provider === 'YAPE') return 'Yape';
+    if (provider === 'PLIN') return 'Plin';
+    return provider.replaceAll('_', ' ');
+  }
+
+  confirmarPagoWallet(tx: TransaccionPago): void {
+    if (!this.integracionesApi || this.paymentConfirmandoId !== null || !this.esPagoWalletPendiente(tx)) return;
+    this.paymentConfirmandoId = tx.id;
+    this.errorMessage = '';
+    this.successMessage = '';
+    this.integracionesApi.confirmarPagoWallet(tx.id).subscribe({
+      next: () => {
+        this.paymentConfirmandoId = null;
+        this.successMessage = 'Pago verificado. La cita quedó confirmada.';
+        this.loadPayments();
+      },
+      error: error => {
+        this.paymentConfirmandoId = null;
+        this.showFailure(error, 'No se pudo confirmar el pago. Actualiza la lista e inténtalo nuevamente.');
       }
     });
   }
@@ -783,7 +813,7 @@ export class RolePortalComponent implements OnInit {
       integrations: 'Estado técnico de los servicios externos conectados en SIGESMED.',
       settings: 'Identidad institucional, canales de contacto y ubicación de la sede.',
       appointments: 'Consulta la agenda, verifica DNI con RENIEC y descarga tickets PDF.',
-      payments: 'Seguimiento de pagos Mercado Pago Sandbox y comprobantes de cita.',
+      payments: 'Seguimiento de pagos con tarjeta, billeteras móviles y comprobantes de cita.',
       edit: 'Selecciona un horario para reprogramar la cita.',
       history: 'Consulta el registro de citas atendidas e inasistencias.', profile: 'Información de la cuenta de acceso.',
       doctors: 'Administra el registro de médicos y sus especialidades.',

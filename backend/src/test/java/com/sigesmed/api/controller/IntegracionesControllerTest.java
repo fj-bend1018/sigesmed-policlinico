@@ -12,6 +12,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -36,6 +37,8 @@ import com.sigesmed.api.domain.entity.RecetaItem;
 import com.sigesmed.api.domain.entity.Usuario;
 import com.sigesmed.api.domain.enums.EstadoCita;
 import com.sigesmed.api.domain.enums.RolUsuario;
+import com.sigesmed.api.dto.pago.PagoTarjetaRequest;
+import com.sigesmed.api.dto.pago.PagoWalletRequest;
 import com.sigesmed.api.exception.GlobalExceptionHandler;
 import com.sigesmed.api.repository.CitaRepository;
 import com.sigesmed.api.repository.RecetaRepository;
@@ -163,9 +166,16 @@ class IntegracionesControllerTest {
     }
 
     @Test
-    void mercadoPagoPreferencia_verificarYWebhook() throws Exception {
-        when(mercadoPagoService.crearPreferenciaParaUsuario(20L, new BigDecimal("40.00"), 100L))
-                .thenReturn(new MercadoPagoService.PreferenciaResult(true, "PREF-1", "https://mp/init", "https://mp/sbx", "Preferencia creada."));
+    void mercadoPagoPagoToken_wallet_verificacionYWebhook() throws Exception {
+        String idempotencyKey = "00000000-0000-4000-8000-000000000020";
+        when(mercadoPagoService.configuracionPago(20L, 100L))
+                .thenReturn(new MercadoPagoService.PaymentConfiguration(true, "public-key", new BigDecimal("40.00")));
+        when(mercadoPagoService.procesarPagoTarjeta(any(PagoTarjetaRequest.class), eq(100L), eq(idempotencyKey)))
+                .thenReturn(new MercadoPagoService.PaymentResult("PENDIENTE_WEBHOOK", "PAY-1", 20L,
+                        new BigDecimal("40.00"), "Pago enviado."));
+        when(mercadoPagoService.registrarPagoWallet(any(PagoWalletRequest.class), eq("YAPE"), eq(100L), eq(idempotencyKey)))
+                .thenReturn(new MercadoPagoService.PaymentResult("PENDIENTE_VERIFICACION", null, 20L,
+                        new BigDecimal("40.00"), "Pago registrado."));
         when(mercadoPagoService.verificarYRegistrarPagoParaUsuario("PAY-1", 300L, "RECEPCIONISTA"))
                 .thenReturn(new MercadoPagoService.VerificacionResult("APROBADO", "PAY-1", 20L, "Estado proveedor: approved"));
         when(mercadoPagoService.verificarYRegistrarPagoParaUsuario("PAY-AJENO", 101L, "PACIENTE"))
@@ -174,21 +184,41 @@ class IntegracionesControllerTest {
                 .thenReturn(new MercadoPagoService.VerificacionResult("APROBADO", "PAY-1", 20L, "Estado proveedor: approved"));
         when(mercadoPagoService.validarFirmaWebhook("ts=1,v1=valid", "req-1", "PAY-1")).thenReturn(true);
         when(mercadoPagoService.validarFirmaWebhook("ts=1,v1=bad", "req-1", "PAY-2")).thenReturn(false);
+        when(mercadoPagoService.validarFirmaWebhook("ts=1,v1=valid", "req-404", "PAY-404")).thenReturn(true);
+        when(mercadoPagoService.verificarYRegistrarPago("PAY-404"))
+                .thenReturn(new MercadoPagoService.VerificacionResult("NO_ENCONTRADO", "PAY-404", null, "not found"));
 
-        mvc.perform(post("/api/v1/pagos/mercadopago/preferencia")
+        mvc.perform(get("/api/v1/pagos/mercadopago/configuracion").param("citaId", "20")
+                        .with(user(principal(100L, "70000001", RolUsuario.PACIENTE))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.tarjetaDisponible").value(true))
+                .andExpect(jsonPath("$.publicKey").value("public-key"));
+
+        mvc.perform(post("/api/v1/pagos/mercadopago/tarjeta")
                         .with(user(principal(100L, "70000001", RolUsuario.PACIENTE)))
                         .with(csrf())
+                        .header("X-Idempotency-Key", idempotencyKey)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"citaId\":20,\"monto\":40.00}"))
+                        .content("{\"citaId\":20,\"token\":\"card-token\",\"paymentMethodId\":\"visa\",\"cuotas\":1}"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.preferenceId").value("PREF-1"));
+                .andExpect(jsonPath("$.estado").value("PENDIENTE_WEBHOOK"));
 
-        mvc.perform(post("/api/v1/pagos/mercadopago/preferencia")
+        mvc.perform(post("/api/v1/pagos/mercadopago/tarjeta")
                         .with(user(principal(200L, "62948173", RolUsuario.DOCTOR)))
                         .with(csrf())
+                        .header("X-Idempotency-Key", idempotencyKey)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"citaId\":20,\"monto\":40.00}"))
+                        .content("{\"citaId\":20,\"token\":\"card-token\",\"paymentMethodId\":\"visa\",\"cuotas\":1}"))
                 .andExpect(status().isForbidden());
+
+        mvc.perform(post("/api/v1/pagos/wallet/YAPE")
+                        .with(user(principal(100L, "70000001", RolUsuario.PACIENTE))).with(csrf())
+                        .header("X-Idempotency-Key", idempotencyKey)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"citaId\":20,\"celular\":\"987654321\",\"codigoOperacion\":\"123456\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.estado").value("PENDIENTE_VERIFICACION"));
+        verify(mercadoPagoService).registrarPagoWallet(any(PagoWalletRequest.class), eq("YAPE"), eq(100L), eq(idempotencyKey));
 
         mvc.perform(get("/api/v1/pagos/mercadopago/verificar")
                         .param("paymentId", "PAY-1")
@@ -215,6 +245,13 @@ class IntegracionesControllerTest {
                         .param("data.id", "PAY-2"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.ok").value(false));
+
+        mvc.perform(post("/api/v1/pagos/mercadopago/webhook")
+                        .header("x-signature", "ts=1,v1=valid")
+                        .header("x-request-id", "req-404")
+                        .param("data.id", "PAY-404"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.estado").value("NO_ENCONTRADO"));
 
         verify(mercadoPagoService, never()).verificarYRegistrarPago("PAY-2");
     }
@@ -327,21 +364,24 @@ class IntegracionesControllerTest {
                         .content("{\"pregunta\":\"" + "p".repeat(2001) + "\"}"))
                 .andExpect(status().isBadRequest());
 
-        // Crear preferencia validaciones (citaId <= 0, monto <= 0, monto > 99999.99)
-        mvc.perform(post("/api/v1/pagos/mercadopago/preferencia")
+        // El importe se calcula en servidor; el endpoint valida la cita, el token y las cuotas.
+        mvc.perform(post("/api/v1/pagos/mercadopago/tarjeta")
                         .with(user(principal(100L, "70000001", RolUsuario.PACIENTE))).with(csrf())
+                        .header("X-Idempotency-Key", "00000000-0000-4000-8000-000000000010")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"citaId\":0}"))
+                        .content("{\"citaId\":0,\"token\":\"\",\"paymentMethodId\":\"\",\"cuotas\":0}"))
                 .andExpect(status().isBadRequest());
-        mvc.perform(post("/api/v1/pagos/mercadopago/preferencia")
+        mvc.perform(post("/api/v1/pagos/mercadopago/tarjeta")
                         .with(user(principal(100L, "70000001", RolUsuario.PACIENTE))).with(csrf())
+                        .header("X-Idempotency-Key", "00000000-0000-4000-8000-000000000011")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"citaId\":10,\"monto\":0}"))
+                        .content("{\"citaId\":10,\"token\":\"\",\"paymentMethodId\":\"visa\",\"cuotas\":1}"))
                 .andExpect(status().isBadRequest());
-        mvc.perform(post("/api/v1/pagos/mercadopago/preferencia")
+        mvc.perform(post("/api/v1/pagos/mercadopago/tarjeta")
                         .with(user(principal(100L, "70000001", RolUsuario.PACIENTE))).with(csrf())
+                        .header("X-Idempotency-Key", "00000000-0000-4000-8000-000000000012")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"citaId\":10,\"monto\":100000.00}"))
+                        .content("{\"citaId\":10,\"token\":\"x\",\"paymentMethodId\":\"visa\",\"cuotas\":13}"))
                 .andExpect(status().isBadRequest());
 
         // Verificar pago con paymentId vacío -> 400
@@ -371,6 +411,8 @@ class IntegracionesControllerTest {
 
         // Webhook usando ?data.id= query param con body vacío y cuerpo con data.id vacío
         when(mercadoPagoService.validarFirmaWebhook("ts=1,v1=ok", "req-qp", "PAY-QP")).thenReturn(true);
+        when(mercadoPagoService.verificarYRegistrarPago("PAY-QP")).thenReturn(
+                new MercadoPagoService.VerificacionResult("IGNORADO", "PAY-QP", null, "Sin transacción asociada."));
         mvc.perform(post("/api/v1/pagos/mercadopago/webhook")
                         .param("data.id", "PAY-QP")
                         .header("x-signature", "ts=1,v1=ok")
@@ -426,14 +468,6 @@ class IntegracionesControllerTest {
                 mercadoPagoService, new DocumentoExportService(), citaRepository, recetaRepository);
         direct.consultarAsistente(null);
         direct.consultarAsistente(new IntegracionesController.AsistenteRequest("ok"));
-        org.junit.jupiter.api.Assertions.assertThrows(org.springframework.web.server.ResponseStatusException.class,
-                () -> direct.crearPreferencia(null, principal(100L, "70000001", RolUsuario.PACIENTE)));
-        org.junit.jupiter.api.Assertions.assertThrows(org.springframework.web.server.ResponseStatusException.class,
-                () -> direct.crearPreferencia(new IntegracionesController.PreferenciaRequest(null, BigDecimal.TEN),
-                        principal(100L, "70000001", RolUsuario.PACIENTE)));
-        org.junit.jupiter.api.Assertions.assertThrows(org.springframework.web.server.ResponseStatusException.class,
-                () -> direct.crearPreferencia(new IntegracionesController.PreferenciaRequest(10L, new BigDecimal("-1")),
-                        principal(100L, "70000001", RolUsuario.PACIENTE)));
         org.junit.jupiter.api.Assertions.assertThrows(org.springframework.web.server.ResponseStatusException.class,
                 () -> direct.verificarPago(null, null));
         when(mercadoPagoService.validarFirmaWebhook("sig", "req", null)).thenReturn(true);

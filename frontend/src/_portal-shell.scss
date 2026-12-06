@@ -1925,9 +1925,23 @@ body:has(.sg-auth-split) main.page-shell--full > .alert {
 }
 
 .sg-gender-opt.is-active {
-  background: var(--sg-emerald-800);
-  border-color: var(--sg-gold);
-  color: #ffffff;
+  background: #0A4D2E !important;
+  border: 2px solid #D4AF37;
+  color: #ffffff !important;
+  box-shadow: 0 0 0 3px rgba(10, 77, 46, 0.14), 0 5px 12px rgba(4, 33, 19, 0.17);
+}
+
+.sg-gender-opt.is-active::after {
+  margin-left: .4rem;
+  color: #F1D36E;
+  font-size: .82rem;
+  font-weight: 900;
+  content: "✓";
+}
+
+.sg-gender-opt:focus-visible {
+  outline: 3px solid #D4AF37;
+  outline-offset: 2px;
 }
 
 /* Grids: Split + Aside, Prep, Integration */

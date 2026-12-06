@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
@@ -70,6 +70,20 @@ export interface TransaccionPago {
   fecha: string;
 }
 
+export interface PaymentConfiguration {
+  tarjetaDisponible: boolean;
+  publicKey: string;
+  monto: number;
+}
+
+export interface PaymentResult {
+  estado: string;
+  paymentId: string | null;
+  citaId: number;
+  monto: number;
+  mensaje: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class IntegracionesApiService {
   private readonly baseUrl = environment.apiBaseUrl;
@@ -104,12 +118,23 @@ export class IntegracionesApiService {
     return this.http.get(`${this.baseUrl}/recetas/${recetaId}/pdf`, { responseType: 'blob', withCredentials: true });
   }
 
-  crearPreferenciaMp(citaId: number, monto = 40): Observable<{
-    configurado: boolean; preferenceId: string; initPoint: string; sandboxInitPoint: string; mensaje: string;
-  }> {
-    return this.http.post<{
-      configurado: boolean; preferenceId: string; initPoint: string; sandboxInitPoint: string; mensaje: string;
-    }>(`${this.baseUrl}/pagos/mercadopago/preferencia`, { citaId, monto }, { withCredentials: true });
+  configuracionPago(citaId: number): Observable<PaymentConfiguration> {
+    return this.http.get<PaymentConfiguration>(
+      `${this.baseUrl}/pagos/mercadopago/configuracion?citaId=${encodeURIComponent(citaId)}`,
+      { withCredentials: true }
+    );
+  }
+
+  pagarConTarjeta(payload: { citaId: number; token: string; paymentMethodId: string; cuotas: number }, idempotencyKey: string): Observable<PaymentResult> {
+    return this.http.post<PaymentResult>(`${this.baseUrl}/pagos/mercadopago/tarjeta`, payload, {
+      headers: new HttpHeaders({ 'X-Idempotency-Key': idempotencyKey }), withCredentials: true
+    });
+  }
+
+  registrarPagoWallet(metodo: 'YAPE' | 'PLIN', payload: { citaId: number; celular?: string; codigoOperacion?: string }, idempotencyKey: string): Observable<PaymentResult> {
+    return this.http.post<PaymentResult>(`${this.baseUrl}/pagos/wallet/${metodo}`, payload, {
+      headers: new HttpHeaders({ 'X-Idempotency-Key': idempotencyKey }), withCredentials: true
+    });
   }
 
   verificarPagoMp(paymentId: string): Observable<{ estado: string; paymentId: string; citaId: number | null; detalle: string }> {
@@ -163,6 +188,10 @@ export class IntegracionesApiService {
   // Recepción
   listarTransacciones(): Observable<TransaccionPago[]> {
     return this.http.get<TransaccionPago[]>(`${this.baseUrl}/recepcionista/transacciones`, { withCredentials: true });
+  }
+
+  confirmarPagoWallet(transaccionId: number): Observable<TransaccionPago> {
+    return this.http.patch<TransaccionPago>(`${this.baseUrl}/recepcionista/transacciones/${transaccionId}/confirmar`, {}, { withCredentials: true });
   }
 
   // Administrador

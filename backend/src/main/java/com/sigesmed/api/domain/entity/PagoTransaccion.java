@@ -21,7 +21,7 @@ public class PagoTransaccion {
     private Cita cita;
     @Column(nullable = false, length = 40) private String proveedor;
     @Column(name = "external_id", unique = true, length = 120) private String externalId;
-    @Column(name = "preference_id", length = 120) private String preferenceId;
+    @Column(name = "idempotency_key", unique = true, length = 100) private String idempotencyKey;
     @Column(nullable = false, length = 40) private String estado;
     @Column(nullable = false, precision = 10, scale = 2) private BigDecimal monto;
     @Column(length = 300) private String detalle;
@@ -30,15 +30,20 @@ public class PagoTransaccion {
 
     protected PagoTransaccion() { }
 
-    public PagoTransaccion(Cita cita, String proveedor, String externalId, String preferenceId,
+    public PagoTransaccion(Cita cita, String proveedor, String externalId,
             String estado, BigDecimal monto, String detalle) {
+        this(cita, proveedor, externalId, estado, monto, detalle, null);
+    }
+
+    public PagoTransaccion(Cita cita, String proveedor, String externalId,
+            String estado, BigDecimal monto, String detalle, String idempotencyKey) {
         this.cita = cita;
         this.proveedor = proveedor;
         this.externalId = externalId;
-        this.preferenceId = preferenceId;
         this.estado = estado;
         this.monto = monto;
         this.detalle = detalle;
+        this.idempotencyKey = idempotencyKey;
     }
 
     public Long getId() { return id; }
@@ -46,8 +51,7 @@ public class PagoTransaccion {
     public String getProveedor() { return proveedor; }
     public String getExternalId() { return externalId; }
     public void setExternalId(String externalId) { this.externalId = externalId; }
-    public String getPreferenceId() { return preferenceId; }
-    public void setPreferenceId(String preferenceId) { this.preferenceId = preferenceId; }
+    public String getIdempotencyKey() { return idempotencyKey; }
     public String getEstado() { return estado; }
     public void setEstado(String estado) { this.estado = estado; this.actualizadoEn = OffsetDateTime.now(); }
     public BigDecimal getMonto() { return monto; }

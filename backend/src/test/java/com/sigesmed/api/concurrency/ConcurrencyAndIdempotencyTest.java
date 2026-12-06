@@ -2,6 +2,7 @@ package com.sigesmed.api.concurrency;
 
 import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -99,52 +100,38 @@ class ConcurrencyAndIdempotencyTest {
     }
 
     @Test
-    void crearPreferencia_dobleClicReutilizaPreferenciaSinDuplicarTransaccion() {
+    void pagoWallet_dobleEnvioConMismaClaveReutilizaLaTransaccion() {
         CitaRepository mpCitaRepo = mock(CitaRepository.class);
         PagoRepository mpPagoRepo = mock(PagoRepository.class);
         PagoTransaccionRepository mpTxRepo = mock(PagoTransaccionRepository.class);
-        MercadoPagoService service = new MercadoPagoService("TOK", "", "http://localhost:4200",
-                mpCitaRepo, mpPagoRepo, mpTxRepo);
-
-        RestClient.Builder builder = RestClient.builder();
-        MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
-        ReflectionTestUtils.setField(service, "restClient", builder.build());
-
+        MercadoPagoService service = new MercadoPagoService("TOK", "", mpCitaRepo, mpPagoRepo, mpTxRepo);
         Cita cita = buildCita(44L, 77L);
         when(mpCitaRepo.findByIdForUpdate(44L)).thenReturn(Optional.of(cita));
-
-        List<PagoTransaccion> savedTxs = new ArrayList<>();
-        when(mpTxRepo.findByCita_IdOrderByCreadoEnDesc(44L)).thenAnswer(inv -> List.copyOf(savedTxs));
-        when(mpTxRepo.save(any(PagoTransaccion.class))).thenAnswer(inv -> {
+        String key = "00000000-0000-4000-8000-000000000044";
+        AtomicReference<PagoTransaccion> savedTx = new AtomicReference<>();
+        when(mpTxRepo.findByIdempotencyKey(key)).thenAnswer(inv -> Optional.ofNullable(savedTx.get()));
+        when(mpTxRepo.findByCita_IdOrderByCreadoEnDesc(44L)).thenReturn(List.of());
+        when(mpTxRepo.saveAndFlush(any(PagoTransaccion.class))).thenAnswer(inv -> {
             PagoTransaccion tx = inv.getArgument(0);
-            savedTxs.add(tx);
+            savedTx.set(tx);
             return tx;
         });
+        var request = new com.sigesmed.api.dto.pago.PagoWalletRequest(44L, null, null);
+        var first = service.registrarPagoWallet(request, "PLIN", 77L, key);
+        var second = service.registrarPagoWallet(request, "PLIN", 77L, key);
 
-        server.expect(requestTo("https://api.mercadopago.com/checkout/preferences"))
-                .andExpect(method(HttpMethod.POST))
-                .andRespond(withSuccess("""
-                        {"id":"PREF-DBL-1","init_point":"https://mp/init","sandbox_init_point":"https://mp/sbx"}
-                        """, MediaType.APPLICATION_JSON));
-
-        MercadoPagoService.PreferenciaResult primero = service.crearPreferenciaParaUsuario(44L, new BigDecimal("40.00"), 77L);
-        MercadoPagoService.PreferenciaResult segundo = service.crearPreferenciaParaUsuario(44L, new BigDecimal("40.00"), 77L);
-
-        assertEquals("PREF-DBL-1", primero.preferenceId());
-        assertEquals("PREF-DBL-1", segundo.preferenceId());
-        assertEquals("https://mp/sbx", segundo.sandboxInitPoint());
-        assertEquals(1, savedTxs.size(), "El doble clic no debe crear una segunda PagoTransaccion");
-        verify(mpTxRepo, times(1)).save(any());
-        server.verify();
+        assertEquals("PENDIENTE_VERIFICACION", first.estado());
+        assertEquals("PENDIENTE_VERIFICACION", second.estado());
+        assertNotNull(savedTx.get());
+        verify(mpTxRepo, times(1)).saveAndFlush(any());
     }
 
     @Test
-    void crearPreferencia_citaYaConfirmada_devuelve409() {
+    void pagoWallet_citaYaConfirmadaDevuelve409() {
         CitaRepository mpCitaRepo = mock(CitaRepository.class);
         PagoRepository mpPagoRepo = mock(PagoRepository.class);
         PagoTransaccionRepository mpTxRepo = mock(PagoTransaccionRepository.class);
-        MercadoPagoService service = new MercadoPagoService("TOK", "", "http://localhost:4200",
-                mpCitaRepo, mpPagoRepo, mpTxRepo);
+        MercadoPagoService service = new MercadoPagoService("TOK", "", mpCitaRepo, mpPagoRepo, mpTxRepo);
 
         Cita cita = buildCita(45L, 77L);
         cita.confirmarConPago(new Pago("MERCADOPAGO", new BigDecimal("40.00"),
@@ -152,9 +139,10 @@ class ConcurrencyAndIdempotencyTest {
         when(mpCitaRepo.findByIdForUpdate(45L)).thenReturn(Optional.of(cita));
 
         ResponseStatusException ex = assertThrows(ResponseStatusException.class,
-                () -> service.crearPreferenciaParaUsuario(45L, new BigDecimal("40.00"), 77L));
+                () -> service.registrarPagoWallet(new com.sigesmed.api.dto.pago.PagoWalletRequest(45L, null, null),
+                        "PLIN", 77L, "00000000-0000-4000-8000-000000000045"));
         assertEquals(HttpStatus.CONFLICT, ex.getStatusCode());
-        verify(mpTxRepo, never()).save(any());
+        verify(mpTxRepo, never()).saveAndFlush(any());
     }
 
     @Test
@@ -162,8 +150,7 @@ class ConcurrencyAndIdempotencyTest {
         CitaRepository mpCitaRepo = mock(CitaRepository.class);
         PagoRepository mpPagoRepo = mock(PagoRepository.class);
         PagoTransaccionRepository mpTxRepo = mock(PagoTransaccionRepository.class);
-        MercadoPagoService service = new MercadoPagoService("TOK", "sec", "http://localhost:4200",
-                mpCitaRepo, mpPagoRepo, mpTxRepo);
+        MercadoPagoService service = new MercadoPagoService("TOK", "sec", mpCitaRepo, mpPagoRepo, mpTxRepo);
 
         RestClient.Builder builder = RestClient.builder();
         MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
@@ -173,9 +160,16 @@ class ConcurrencyAndIdempotencyTest {
         when(mpCitaRepo.findByIdForUpdate(60L)).thenReturn(Optional.of(cita));
         when(mpCitaRepo.findById(60L)).thenReturn(Optional.of(cita));
 
-        AtomicReference<PagoTransaccion> committedTx = new AtomicReference<>();
+        PagoTransaccion pendingTx = new PagoTransaccion(cita, "MERCADOPAGO_TARJETA", null,
+                "PENDIENTE_WEBHOOK", new BigDecimal("40.00"), "sent", "00000000-0000-4000-8000-000000000060");
+        pendingTx.setExternalId("PAY-DUP-1");
+        AtomicReference<PagoTransaccion> committedTx = new AtomicReference<>(pendingTx);
         AtomicInteger pagoCounter = new AtomicInteger(0);
-        when(mpTxRepo.findByExternalId("PAY-DUP-1")).thenAnswer(inv -> Optional.ofNullable(committedTx.get()));
+        when(mpTxRepo.findByExternalId("PAY-DUP-1")).thenAnswer(inv -> {
+            PagoTransaccion tx = committedTx.get();
+            return tx.getExternalId() == null ? Optional.empty() : Optional.of(tx);
+        });
+        when(mpTxRepo.findByCita_IdOrderByCreadoEnDesc(60L)).thenReturn(List.of(pendingTx));
         when(mpTxRepo.save(any(PagoTransaccion.class))).thenAnswer(inv -> {
             PagoTransaccion tx = inv.getArgument(0);
             committedTx.set(tx);
@@ -191,13 +185,13 @@ class ConcurrencyAndIdempotencyTest {
                         {"status":"approved","external_reference":"60","transaction_amount":40.00}
                         """, MediaType.APPLICATION_JSON));
 
-        MercadoPagoService.VerificacionResult primero = service.verificarYRegistrarPagoParaUsuario("PAY-DUP-1", 88L, "PACIENTE");
+        MercadoPagoService.VerificacionResult webhook = service.verificarYRegistrarPago("PAY-DUP-1");
+        MercadoPagoService.VerificacionResult verify = service.verificarYRegistrarPagoParaUsuario("PAY-DUP-1", 88L, "PACIENTE");
         MercadoPagoService.VerificacionResult webhookRep = service.verificarYRegistrarPago("PAY-DUP-1");
-        MercadoPagoService.VerificacionResult verifyRep = service.verificarYRegistrarPagoParaUsuario("PAY-DUP-1", 88L, "PACIENTE");
 
-        assertEquals("APROBADO", primero.estado());
+        assertEquals("APROBADO", webhook.estado());
         assertEquals("APROBADO", webhookRep.estado());
-        assertEquals("APROBADO", verifyRep.estado());
+        assertEquals("APROBADO", verify.estado());
         assertEquals(1, pagoCounter.get(), "Múltiples webhooks/verificaciones no deben duplicar Pago");
         verify(mpTxRepo, times(1)).save(any());
         assertEquals(EstadoCita.CONFIRMADA, cita.getEstado());
@@ -209,21 +203,25 @@ class ConcurrencyAndIdempotencyTest {
         CitaRepository mpCitaRepo = mock(CitaRepository.class);
         PagoRepository mpPagoRepo = mock(PagoRepository.class);
         PagoTransaccionRepository mpTxRepo = mock(PagoTransaccionRepository.class);
-        MercadoPagoService service = new MercadoPagoService("TOK", "sec", "http://localhost:4200",
-                mpCitaRepo, mpPagoRepo, mpTxRepo);
+        MercadoPagoService service = new MercadoPagoService("TOK", "sec", mpCitaRepo, mpPagoRepo, mpTxRepo);
 
         RestClient.Builder builder = RestClient.builder();
         MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
         ReflectionTestUtils.setField(service, "restClient", builder.build());
 
         Cita cita = buildCita(61L, 88L);
-        PagoTransaccion yaConfirmadaPorOtroHilo = new PagoTransaccion(cita, "MERCADOPAGO_SANDBOX", "PAY-COL-2", null,
+        cita.confirmarConPago(new Pago("MERCADOPAGO", new BigDecimal("40.00"),
+                com.sigesmed.api.domain.enums.EstadoPago.PAGADO, cita.getPaciente().getUsuario()));
+        PagoTransaccion yaConfirmadaPorOtroHilo = new PagoTransaccion(cita, "MERCADOPAGO_TARJETA", "PAY-COL-2",
                 "APROBADO", new BigDecimal("40.00"), "Estado MP: approved");
 
         when(mpCitaRepo.findByIdForUpdate(61L)).thenReturn(Optional.of(cita));
         when(mpTxRepo.findByExternalId("PAY-COL-2"))
                 .thenReturn(Optional.empty())
                 .thenReturn(Optional.of(yaConfirmadaPorOtroHilo));
+        when(mpTxRepo.findByCita_IdOrderByCreadoEnDesc(61L)).thenReturn(List.of(
+                new PagoTransaccion(cita, "MERCADOPAGO_TARJETA", null,
+                        "PENDIENTE_WEBHOOK", new BigDecimal("40.00"), "sent", "00000000-0000-4000-8000-000000000061")));
         when(mpTxRepo.save(any(PagoTransaccion.class)))
                 .thenThrow(new DataIntegrityViolationException("ux_pago_transaccion_external_id"));
 
@@ -232,7 +230,7 @@ class ConcurrencyAndIdempotencyTest {
                         {"status":"approved","external_reference":"61","transaction_amount":40.00}
                         """, MediaType.APPLICATION_JSON));
 
-        MercadoPagoService.VerificacionResult res = service.verificarYRegistrarPagoParaUsuario("PAY-COL-2", 88L, "PACIENTE");
+        MercadoPagoService.VerificacionResult res = service.verificarYRegistrarPago("PAY-COL-2");
 
         assertEquals("APROBADO", res.estado());
         assertEquals(61L, res.citaId());

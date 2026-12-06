@@ -1051,7 +1051,7 @@
               </div>
               <div class="sg-kpi">
                 <span class="sg-kpi__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m9 12 2 2 4-4"/></svg></span>
-                <div><span class="sg-kpi__label">Verificación Sandbox</span><strong class="sg-kpi__value sg-kpi__value--sm">API v1</strong><small class="sg-kpi__hint">Consulta de estado MP</small></div>
+                <div><span class="sg-kpi__label">Pagos en línea</span><strong class="sg-kpi__value sg-kpi__value--sm">Activos</strong><small class="sg-kpi__hint">Consulta de estado</small></div>
               </div>
             </div>
 
@@ -1064,12 +1064,13 @@
                     <tr *ngFor="let tx of transacciones">
                       <td><strong>{{ tx.paciente }}</strong><small class="d-block text-secondary">DNI {{ tx.dni }}</small></td>
                       <td>#{{ tx.citaId }} · {{ tx.fecha | date:'d MMM y HH:mm' }}</td>
-                      <td><strong>{{ tx.proveedor }}</strong><small class="d-block text-secondary">{{ tx.externalId || tx.detalle }}</small></td>
+                      <td><strong>{{ paymentProviderLabel(tx.proveedor) }}</strong><small class="d-block text-secondary">{{ tx.externalId || tx.detalle }}</small></td>
                       <td><strong>S/ {{ tx.monto | number:'1.2-2' }}</strong></td>
                       <td><span class="sg-pill">{{ tx.estado }}</span></td>
                       <td>
                         <div class="sg-table-actions">
-                          <button *ngIf="tx.externalId" class="sg-action-soft" type="button" (click)="verificarTransaccionMp(tx.externalId)">Verificar MP</button>
+                          <button *ngIf="tx.externalId && tx.proveedor.startsWith('MERCADOPAGO')" class="sg-action-soft" type="button" (click)="verificarTransaccionMp(tx.externalId)">Ver estado</button>
+                          <button *ngIf="esPagoWalletPendiente(tx)" class="sg-action-soft" type="button" [disabled]="paymentConfirmandoId !== null" (click)="confirmarPagoWallet(tx)">{{ paymentConfirmandoId === tx.id ? 'Verificando…' : 'Confirmar en caja' }}</button>
                           <button class="sg-action-dark" type="button" (click)="descargarTicketPdf(tx.citaId)">Ticket PDF</button>
                         </div>
                       </td>
@@ -1249,7 +1250,7 @@
 
             <div class="sg-section-head"><h2>Reglas para activación</h2></div>
             <div class="sg-prep-grid">
-              <article class="sg-prep-card"><h3>Credenciales y entorno</h3><p>Separar desarrollo, Sandbox y producción sin mostrar claves en pantalla.</p></article>
+              <article class="sg-prep-card"><h3>Credenciales y entorno</h3><p>Mantener claves aisladas por ambiente y fuera de la pantalla.</p></article>
               <article class="sg-prep-card"><h3>Estados verificables</h3><p>Confirmar pagos, consultas y documentos directamente desde el backend.</p></article>
               <article class="sg-prep-card"><h3>Trazabilidad</h3><p>Registrar responsable, fecha y respuesta de cada operación.</p></article>
             </div>

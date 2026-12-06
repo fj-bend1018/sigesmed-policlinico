@@ -59,6 +59,7 @@ import com.sigesmed.api.service.CitaManagementService;
 import com.sigesmed.api.service.CitaService;
 import com.sigesmed.api.service.CuentaService;
 import com.sigesmed.api.service.DisponibilidadService;
+import com.sigesmed.api.service.PagoWalletCajaService;
 import com.sigesmed.api.service.auth.AuthService;
 import com.sigesmed.api.service.integracion.AsistenteService;
 import com.sigesmed.api.service.integracion.DniRateLimiter;
@@ -122,6 +123,7 @@ class InputValidationFuzzTest {
     @MockitoBean private RxNormService rxNormService;
     @MockitoBean private AsistenteService asistenteService;
     @MockitoBean private MercadoPagoService mercadoPagoService;
+    @MockitoBean private PagoWalletCajaService pagoWalletCajaService;
     @MockitoBean private DocumentoExportService exportService;
 
     private UsuarioPrincipal pac;
@@ -223,9 +225,9 @@ class InputValidationFuzzTest {
         assertNever500(get("/api/v1/administrador/reportes/citas.xlsx").param("desde", "invalid").with(user(adm)));
 
         // Pagos, Integraciones, Disponibilidad & Core IDs fuzz
-        assertNever500(post("/api/v1/pagos/mercadopago/preferencia").with(user(pac)).with(csrf()).contentType(MediaType.APPLICATION_JSON).content("{}"));
-        assertNever500(post("/api/v1/pagos/mercadopago/preferencia").with(user(pac)).with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"citaId\":-1,\"monto\":-10}"));
+        assertNever500(post("/api/v1/pagos/mercadopago/tarjeta").with(user(pac)).with(csrf()).contentType(MediaType.APPLICATION_JSON).content("{}"));
+        assertNever500(post("/api/v1/pagos/mercadopago/tarjeta").with(user(pac)).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"citaId\":-1,\"token\":\"\",\"paymentMethodId\":\"\",\"cuotas\":-10}"));
         assertNever500(get("/api/v1/pagos/mercadopago/verificar").param("paymentId", "").with(user(pac)));
         assertNever500(get("/api/v1/pagos/mercadopago/verificar").param("paymentId", long10k).with(user(pac)));
         assertNever500(post("/api/v1/asistente/consultar").with(user(pac)).with(csrf()).contentType(MediaType.APPLICATION_JSON)

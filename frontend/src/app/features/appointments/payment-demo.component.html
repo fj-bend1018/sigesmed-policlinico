@@ -16,23 +16,15 @@
   <ng-container *ngIf="!loading && !loadError && appointment as item">
     <header class="payment-heading">
       <a class="payment-back" routerLink="/paciente/citas">← Mis citas</a>
-      <div class="payment-demo-banner" role="note">
-        <span class="payment-demo-banner__badge">MERCADO PAGO SANDBOX</span>
-        <p>Entorno de pruebas del Policlínico Infantil Nuestra Señora del Sagrado Corazón. Puedes iniciar Checkout Pro Sandbox o continuar en modo demostrativo.</p>
-        <button type="button" class="sg-btn-gold ms-auto" [disabled]="mpLoading" (click)="iniciarCheckoutMercadoPago()">
-          {{ mpLoading ? 'Conectando…' : 'Ir a Mercado Pago Sandbox →' }}
-        </button>
-      </div>
-      <div *ngIf="mpStatusMessage" class="alert alert-info mb-3" role="status">{{ mpStatusMessage }}</div>
       <div class="payment-hero-banner">
         <div>
-          <p class="eyebrow">Pasarela de pagos · SIGESMED PAY</p>
-          <h1 id="payment-title">Realizar pago</h1>
-          <p>Selecciona un método para completar el pago de tu cita médica.</p>
+          <p class="eyebrow">Reserva de atención · SIGESMED</p>
+          <h1 id="payment-title">Completa tu pago</h1>
+          <p>Elige un medio de pago y revisa los datos de tu cita.</p>
         </div>
         <div class="payment-hero-banner__ref">
           <span>CITA REGISTRADA</span>
-          <strong>#{{ item.id }} · RESERVADA</strong>
+          <strong>#{{ item.id }} · {{ item.estado }}</strong>
         </div>
       </div>
     </header>
@@ -45,15 +37,15 @@
     </ol>
 
     <div class="payment-layout">
-      <section class="payment-panel surface-card" [class.is-complete]="simulationComplete" aria-labelledby="payment-method-title">
+      <section class="payment-panel surface-card" aria-labelledby="payment-method-title">
         <div class="payment-panel__heading">
           <span class="payment-panel__icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="M3 10h18M7 15h4"></path></svg>
           </span>
-          <div><h2 id="payment-method-title">Elige tu medio de pago</h2><p>La pantalla cambia según la opción que selecciones.</p></div>
+          <div><h2 id="payment-method-title">Elige tu medio de pago</h2><p>La cita se confirmará después de validar el pago.</p></div>
         </div>
 
-        <div class="payment-methods" role="group" aria-label="Medios de pago disponibles en esta demostración">
+        <div class="payment-methods" role="group" aria-label="Medios de pago disponibles">
           <button type="button" class="payment-method" [class.is-selected]="selectedMethod === 'CARD'"
                   [attr.aria-pressed]="selectedMethod === 'CARD'" (click)="selectMethod('CARD')">
             <span class="payment-method__icon payment-method__icon--card" aria-hidden="true">
@@ -70,38 +62,28 @@
           <button type="button" class="payment-method" [class.is-selected]="selectedMethod === 'PLIN'"
                   [attr.aria-pressed]="selectedMethod === 'PLIN'" (click)="selectMethod('PLIN')">
             <span class="payment-brand payment-brand--plin" aria-hidden="true">plin</span>
-            <span><strong>Plin</strong><small>Pago con QR</small></span>
+            <span><strong>Plin</strong><small>Verificación en caja</small></span>
             <span class="payment-method__check" aria-hidden="true">✓</span>
           </button>
         </div>
 
         <ng-container [ngSwitch]="selectedMethod">
           <div *ngSwitchCase="'CARD'" class="payment-form-view">
-            <!-- TARJETA 3D INTERACTIVA EN VIVO -->
             <div class="credit-card-3d" aria-hidden="true">
-              <div class="credit-card-3d__top">
-                <span class="credit-card-3d__chip"></span>
-                <span class="credit-card-3d__brand">{{ cardNetwork || 'SIGESMED PAY · DEMO' }}</span>
-              </div>
-              <div class="credit-card-3d__num">{{ cardNumber || '4557 •••• •••• 8921' }}</div>
+              <div class="credit-card-3d__top"><span class="credit-card-3d__chip"></span><span class="credit-card-3d__brand">{{ cardNetwork || 'TARJETA' }}</span></div>
+              <div class="credit-card-3d__num">•••• &nbsp;•••• &nbsp;•••• &nbsp;••••</div>
               <div class="credit-card-3d__bottom">
-                <div>
-                  <small>TITULAR FICTICIO</small>
-                  <strong>{{ cardHolder || 'FAMILIA SAGRADO CORAZÓN' }}</strong>
-                </div>
-                <div>
-                  <small>VENCE</small>
-                  <strong>{{ expiry || '08/28' }}</strong>
-                </div>
+                <div><small>TITULAR</small><strong>{{ item.paciente }}</strong></div>
+                <div><small>EMISOR</small><strong>{{ cardIssuer || '—' }}</strong></div>
               </div>
             </div>
 
             <div class="payment-security-note" role="note">
               <span aria-hidden="true">⌑</span>
-              <p>En un pago real, estos datos se ingresarían directamente en el checkout seguro del proveedor.</p>
+              <p>Los datos sensibles de tarjeta se ingresan en campos protegidos de Mercado Pago. SIGESMED recibe un token seguro para procesar el cobro.</p>
             </div>
 
-            <div class="payment-brand-row" aria-label="Marcas y bancos referenciales">
+            <div class="payment-brand-row" aria-label="Marcas de tarjeta y bancos">
               <span class="payment-brand payment-brand--visa">VISA</span>
               <span class="payment-brand payment-brand--mastercard"><i aria-hidden="true"></i><b>mastercard</b></span>
               <span class="payment-brand payment-brand--amex">AMERICAN<br>EXPRESS</span>
@@ -111,45 +93,42 @@
               <span class="payment-brand payment-brand--bbva">BBVA</span>
               <span class="payment-brand payment-brand--interbank"><i aria-hidden="true"></i>Interbank</span>
             </div>
-            <p class="payment-brand-caption">La aceptación de tarjetas de BCP, BBVA e Interbank dependerá de la marca y la pasarela elegida.</p>
+            <p class="payment-brand-caption">La disponibilidad depende de la tarjeta emitida y del método habilitado por Mercado Pago.</p>
 
-            <form class="payment-fields" (ngSubmit)="simulatePayment()" novalidate>
+            <form class="payment-fields" (ngSubmit)="submitCard()" novalidate>
               <div class="payment-field payment-field--wide">
-                <label for="demo-card-number">Número de tarjeta de prueba</label>
-                <div class="payment-input-with-brand">
-                  <input id="demo-card-number" name="cardNumber" type="text" inputmode="numeric" autocomplete="off"
-                         maxlength="19" placeholder="Solo usa datos ficticios" [ngModel]="cardNumber"
-                         (ngModelChange)="updateCardNumber($event)" aria-describedby="card-number-help">
-                  <span *ngIf="cardNetwork" class="payment-detected-brand" [attr.data-brand]="cardNetwork" aria-live="polite">{{ cardNetwork }}</span>
-                  <span *ngIf="!cardNetwork" class="payment-generic-card" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="M3 10h18"></path></svg>
-                  </span>
-                </div>
-                <small id="card-number-help">La marca se reconoce por el prefijo. El banco emisor no se verifica en esta simulación.</small>
-              </div>
-              <div class="payment-field payment-field--wide">
-                <label for="demo-card-holder">Nombre del titular</label>
-                <input id="demo-card-holder" name="cardHolder" type="text" autocomplete="off" maxlength="80"
-                       placeholder="Nombre ficticio" [(ngModel)]="cardHolder">
+                <label id="card-number-label">Número de tarjeta</label>
+                <div id="mp-card-number" class="mp-secure-field" role="group" aria-labelledby="card-number-label"></div>
               </div>
               <div class="payment-field">
-                <label for="demo-card-expiry">Vencimiento</label>
-                <input id="demo-card-expiry" name="expiry" type="text" inputmode="numeric" autocomplete="off"
-                       maxlength="5" placeholder="MM/AA" [ngModel]="expiry" (ngModelChange)="formatExpiry($event)">
+                <label id="card-expiry-label">Vencimiento</label>
+                <div id="mp-card-expiry" class="mp-secure-field" role="group" aria-labelledby="card-expiry-label"></div>
               </div>
               <div class="payment-field">
-                <label for="demo-card-cvv">Código de seguridad</label>
-                <input id="demo-card-cvv" name="cvv" type="password" inputmode="numeric" autocomplete="new-password"
-                       maxlength="3" placeholder="3 dígitos" [ngModel]="cvv"
-                       (ngModelChange)="cvv = limitDigits($event, 3)">
+                <label id="card-security-label">Código de seguridad</label>
+                <div id="mp-card-security" class="mp-secure-field" role="group" aria-labelledby="card-security-label"></div>
+              </div>
+              <div class="payment-field payment-field--wide">
+                <label for="payer-name">Nombre del titular</label>
+                <input id="payer-name" type="text" [value]="item.paciente" readonly autocomplete="name">
+              </div>
+              <div class="payment-field">
+                <label for="payer-dni">DNI</label>
+                <input id="payer-dni" type="text" [value]="item.pacienteDni || ''" readonly inputmode="numeric" autocomplete="off">
+              </div>
+              <div class="payment-field">
+                <label for="payer-email">Correo electrónico</label>
+                <input id="payer-email" type="email" [value]="item.correoPaciente || ''" readonly autocomplete="email">
               </div>
               <p class="payment-inline-alert" *ngIf="formMessage" role="alert">{{ formMessage }}</p>
-              <div class="payment-demo-notice" role="note">
-                <span aria-hidden="true">i</span>
-                <p><strong>Modo demostración.</strong> No se realizará ningún cobro. Usa únicamente datos ficticios; nunca ingreses información bancaria real.</p>
+              <p class="payment-inline-alert" *ngIf="paymentStatusMessage" role="status" aria-live="polite">{{ paymentStatusMessage }}</p>
+              <div class="payment-info-note" role="note" *ngIf="!paymentConfig?.tarjetaDisponible">
+                <span aria-hidden="true">i</span><p>El pago con tarjeta no está habilitado ahora. Contacta con recepción para continuar.</p>
               </div>
-              <button class="btn btn-primary payment-submit" type="submit" [disabled]="simulationComplete">
-                Realizar pago <span aria-hidden="true">→</span>
+              <button class="btn btn-primary payment-submit" type="submit"
+                      [disabled]="busy || !paymentConfig?.tarjetaDisponible || !cardPaymentMethodId"
+                      [attr.aria-busy]="busy">
+                {{ busy ? 'Procesando…' : 'Pagar con tarjeta' }} <span aria-hidden="true">→</span>
               </button>
             </form>
           </div>
@@ -157,63 +136,63 @@
           <div *ngSwitchCase="'YAPE'" class="payment-form-view">
             <div class="payment-wallet-intro">
               <span class="payment-brand payment-brand--yape" aria-hidden="true">yape</span>
-              <div><h3>Paga con Yape</h3><p>En una integración real, continuarías en el checkout seguro del proveedor.</p></div>
+              <div><h3>Registrar pago con Yape</h3><p>Coordina el envío con recepción. El registro queda pendiente hasta que caja valide el pago.</p></div>
             </div>
-            <form class="payment-fields payment-fields--wallet" (ngSubmit)="simulatePayment()" novalidate>
+            <form class="payment-fields payment-fields--wallet" (ngSubmit)="submitWallet()" novalidate>
               <div class="payment-field">
-                <label for="demo-yape-phone">Celular de prueba</label>
-                <input id="demo-yape-phone" name="yapePhone" type="tel" inputmode="numeric" autocomplete="off"
-                       maxlength="9" placeholder="9 dígitos ficticios" [ngModel]="yapePhone"
+                <label for="yape-phone">Número de celular</label>
+                <input id="yape-phone" name="yapePhone" type="tel" inputmode="numeric" autocomplete="tel-national"
+                       maxlength="9" placeholder="9 dígitos" [ngModel]="yapePhone"
                        (ngModelChange)="yapePhone = limitDigits($event, 9)" aria-describedby="yape-phone-help">
-                <small id="yape-phone-help">No ingreses tu número real en esta demostración.</small>
+                <small id="yape-phone-help">Ingresa el celular vinculado al envío.</small>
               </div>
               <div class="payment-field">
-                <label for="demo-yape-code">Código de prueba</label>
-                <input id="demo-yape-code" name="yapeCode" type="password" inputmode="numeric" autocomplete="new-password"
-                       maxlength="6" placeholder="6 dígitos ficticios" [ngModel]="yapeCode"
+                <label for="yape-code">Código de operación</label>
+                <input id="yape-code" name="yapeCode" type="password" inputmode="numeric" autocomplete="off"
+                       maxlength="6" placeholder="6 dígitos" [ngModel]="yapeCode"
                        (ngModelChange)="yapeCode = limitDigits($event, 6)" aria-describedby="yape-code-help">
-                <small id="yape-code-help">El checkout real puede pedir un código temporal de Yape.</small>
+                <small id="yape-code-help">El código se usa para validar el registro y no queda guardado.</small>
               </div>
-              <div class="payment-demo-notice" role="note"><span aria-hidden="true">i</span><p><strong>Modo demostración.</strong> Los datos no se envían ni se guardan.</p></div>
               <p class="payment-inline-alert" *ngIf="formMessage" role="alert">{{ formMessage }}</p>
-              <button class="btn btn-primary payment-submit" type="submit" [disabled]="simulationComplete">Realizar pago con Yape <span aria-hidden="true">→</span></button>
+              <p class="payment-inline-alert" *ngIf="paymentStatusMessage" role="status" aria-live="polite">{{ paymentStatusMessage }}</p>
+              <button class="btn btn-primary payment-submit" type="submit" [disabled]="busy || !!paymentResult" [attr.aria-busy]="busy">
+                {{ busy ? 'Registrando…' : 'Registrar pago con Yape' }} <span aria-hidden="true">→</span>
+              </button>
             </form>
           </div>
 
           <div *ngSwitchCase="'PLIN'" class="payment-form-view">
             <div class="payment-wallet-intro">
               <span class="payment-brand payment-brand--plin" aria-hidden="true">plin</span>
-              <div><h3>Paga con Plin</h3><p>En producción, la pasarela podría mostrar un QR para escanear desde tu billetera.</p></div>
+              <div><h3>Registrar pago con Plin</h3><p>Coordina el envío con recepción y luego registra el pago para que caja lo valide.</p></div>
             </div>
-            <div class="payment-qr-demo" aria-label="Código QR ilustrativo, no escaneable">
-              <div class="payment-qr-demo__pattern" aria-hidden="true"><span></span><span></span><span></span></div>
-              <strong>QR de demostración</strong>
-              <small>No escaneable · no realiza pagos</small>
+            <div class="payment-security-note" role="note">
+              <span aria-hidden="true">i</span><p>La cita permanecerá reservada hasta que recepción confirme el pago.</p>
             </div>
-            <div class="payment-demo-notice" role="note"><span aria-hidden="true">i</span><p><strong>Modo demostración.</strong> No se solicitará tu celular ni se realizará un cobro.</p></div>
             <p class="payment-inline-alert" *ngIf="formMessage" role="alert">{{ formMessage }}</p>
-            <button class="btn btn-primary payment-submit" type="button" [disabled]="simulationComplete" (click)="simulatePayment()">Realizar pago con Plin <span aria-hidden="true">→</span></button>
+            <p class="payment-inline-alert" *ngIf="paymentStatusMessage" role="status" aria-live="polite">{{ paymentStatusMessage }}</p>
+            <button class="btn btn-primary payment-submit" type="button" [disabled]="busy || !!paymentResult"
+                    [attr.aria-busy]="busy" (click)="submitWallet()">
+              {{ busy ? 'Registrando…' : 'Registrar pago con Plin' }} <span aria-hidden="true">→</span>
+            </button>
           </div>
         </ng-container>
 
-        <div class="payment-modal-backdrop" *ngIf="simulationComplete" role="dialog" aria-modal="true" aria-labelledby="payment-confirmed-title">
-          <div class="payment-modal">
-            <span class="payment-modal__icon" aria-hidden="true">✓</span>
-            <p class="eyebrow">Pago registrado</p>
-            <h3 id="payment-confirmed-title">¡Cita confirmada!</h3>
-            <p class="payment-modal__subtitle">Tu cita quedó registrada correctamente. No se realizó ningún cobro real.</p>
-            <dl class="payment-modal__summary">
-              <div><dt>Código</dt><dd>CITA #{{ item.id }}</dd></div>
-              <div><dt>Atención</dt><dd>{{ attentionName }}</dd></div>
-              <div><dt>Profesional</dt><dd>{{ providerName }}</dd></div>
-              <div><dt>Fecha y hora</dt><dd>{{ item.fecha | date:'d MMM y':'':'es' }} · {{ item.hora.slice(0, 5) }}</dd></div>
-            </dl>
-            <button class="btn btn-primary w-100" type="button" (click)="goToPatientDashboard()">
-              Ir a mi panel de citas →
-            </button>
-            <small class="payment-modal__redirect">Redirigiendo a tu panel en unos segundos…</small>
-          </div>
-        </div>
+        <section class="payment-result" *ngIf="paymentResult as result" role="status" aria-live="polite">
+          <span class="payment-result__icon" aria-hidden="true">{{ result.estado === 'APROBADO' ? '✓' : '•' }}</span>
+          <p class="eyebrow">{{ result.estado === 'APROBADO' ? 'Pago confirmado' : 'Pago registrado' }}</p>
+          <h3>{{ result.estado === 'APROBADO' ? 'Tu cita está confirmada' : 'Tu cita sigue reservada' }}</h3>
+          <p>{{ paymentStatusMessage || result.mensaje }}</p>
+          <dl class="payment-modal__summary">
+            <div><dt>Código</dt><dd>CITA #{{ item.id }}</dd></div>
+            <div><dt>Atención</dt><dd>{{ attentionName }}</dd></div>
+            <div><dt>Profesional</dt><dd>{{ providerName }}</dd></div>
+            <div><dt>Fecha y hora</dt><dd>{{ item.fecha | date:'d MMM y':'':'es' }} · {{ item.hora.slice(0, 5) }}</dd></div>
+          </dl>
+          <button *ngIf="result.paymentId && result.estado !== 'APROBADO'" class="btn btn-outline-primary" type="button"
+                  (click)="consultarEstadoPago()" [disabled]="busy">Consultar estado</button>
+          <button class="btn btn-primary" type="button" (click)="goToPatientDashboard()">Ir a Mis citas →</button>
+        </section>
       </section>
 
       <aside class="payment-summary surface-card" aria-labelledby="payment-summary-title">
@@ -221,17 +200,17 @@
           <span class="payment-summary__icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M16 3v4M8 3v4M3 10h18"></path></svg>
           </span>
-          <div><p class="eyebrow">Pase Clínico</p><h2 id="payment-summary-title">Resumen de la reserva</h2></div>
+          <div><p class="eyebrow">Tu cita</p><h2 id="payment-summary-title">Resumen de la reserva</h2></div>
         </div>
         <dl class="payment-summary__details">
           <div><dt>Atención</dt><dd>{{ attentionName }}</dd></div>
           <div><dt>Profesional</dt><dd>{{ providerName }}</dd></div>
           <div><dt>Fecha</dt><dd>{{ item.fecha | date:'d MMM y':'':'es' }}</dd></div>
           <div><dt>Hora</dt><dd>{{ item.hora.slice(0, 5) }}</dd></div>
-          <div><dt>Tarifa</dt><dd>Por confirmar</dd></div>
+          <div><dt>Total</dt><dd>{{ (paymentConfig?.monto ?? 0) | currency:'PEN':'symbol':'1.2-2' }}</dd></div>
         </dl>
-        <div class="payment-summary__status"><span aria-hidden="true">●</span><div><strong>RESERVADA</strong><small>El horario está asociado a tu cuenta.</small></div></div>
-        <p class="payment-summary__note">Recepción verifica el pago y confirma la cita.</p>
+        <div class="payment-summary__status"><span aria-hidden="true">●</span><div><strong>{{ item.estado }}</strong><small>Recepción confirma la cita cuando el pago esté validado.</small></div></div>
+        <p class="payment-summary__note">Si necesitas ayuda con el pago, comunícate con recepción.</p>
       </aside>
     </div>
   </ng-container>

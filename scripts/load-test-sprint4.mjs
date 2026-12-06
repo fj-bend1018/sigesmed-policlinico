@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { randomUUID } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 
 function readEnvFile() {
@@ -65,9 +66,9 @@ class Client {
   cookieHeader() {
     return [...this.cookies.entries()].map(([k, v]) => `${k}=${v}`).join('; ');
   }
-  async req(method, urlPath, body) {
+  async req(method, urlPath, body, extraHeaders = {}) {
     const t0 = performance.now();
-    const headers = {};
+    const headers = { ...extraHeaders };
     const cookie = this.cookieHeader();
     if (cookie) headers['Cookie'] = cookie;
     const xsrf = this.cookies.get('XSRF-TOKEN');
@@ -230,7 +231,9 @@ async function main() {
       { nombreMedicamento: 'Med B', dosis: '100mg', frecuencia: 'c/12h', duracion: '5d' },
     ],
   });
-  await patientBooked.req('POST', '/pagos/mercadopago/preferencia', { citaId: booked.data.id, monto: 40 });
+  await patientBooked.req('POST', '/pagos/wallet/PLIN', { citaId: booked.data.id }, {
+    'X-Idempotency-Key': randomUUID(),
+  });
 
   const logFile = cfg('SIGESMED_LOAD_LOG_FILE', '');
   async function measureSql(label, fn) {
