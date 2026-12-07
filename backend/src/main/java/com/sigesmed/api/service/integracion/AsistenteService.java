@@ -172,7 +172,7 @@ public class AsistenteService {
         if (lower.contains("ubic") || lower.contains("direc") || lower.contains("llegar")) {
             return "Estamos en la esquina de Av. Alfonso Ugarte con Av. La Esperanza, San Gregorio, Ate. Horario: Lun a Sáb de 8:00 a. m. a 8:00 p. m.";
         }
-        if (lower.contains("especial") || lower.contains("servicio") || lower.contains("atend")) {
+        if (lower.contains("especial") || lower.contains("serv") || lower.contains("atend")) {
             return "Especialidades: " + (especialidades.isBlank() ? "Pediatría general, Medicina familiar" : especialidades)
                     + ". Servicios complementarios: " + (servicios.isBlank() ? "Laboratorio clínico, Ecografías" : servicios) + ".";
         }
