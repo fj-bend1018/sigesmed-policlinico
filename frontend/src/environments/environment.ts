@@ -1,6 +1,6 @@
-const devBackendPort = typeof window !== 'undefined' && window.location.port === '4202' ? '8082' : '8081';
-
 export const environment = {
   production: false,
-  apiBaseUrl: `http://localhost:${devBackendPort}/api/v1`
+  // Angular's dev-server proxy forwards /api to localhost:8081 so the browser
+  // stays same-origin and the production CSP does not need local API origins.
+  apiBaseUrl: '/api/v1'
 };

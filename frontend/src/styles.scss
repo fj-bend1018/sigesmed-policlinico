@@ -1672,3 +1672,13 @@ main.page-shell:has(.public-home) {
 @import "internal-experience";
 @import "internal-views";
 @import "portal-shell";
+
+/* Mercado Pago appends secure-field iframes at runtime, outside Angular's style scope. */
+.payment-page .mp-secure-field iframe {
+  display: block !important;
+  width: 100% !important;
+  height: 44px !important;
+  min-height: 44px !important;
+  max-height: 44px !important;
+  border: 0;
+}

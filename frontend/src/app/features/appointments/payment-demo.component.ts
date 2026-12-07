@@ -22,7 +22,7 @@ interface MpPaymentMethod {
 
 interface MercadoPagoInstance {
   fields: {
-    create(name: MpFieldName, options: { placeholder: string }): MpField;
+    create(name: MpFieldName, options: { placeholder: string; style: Record<string, string> }): MpField;
     createCardToken(data: { cardholderName: string; identificationType: string; identificationNumber: string }): Promise<{ id: string }>;
   };
   getPaymentMethods(options: { bin: string }): Promise<{ results?: MpPaymentMethod[] }>;
@@ -57,6 +57,7 @@ export class PaymentDemoComponent implements OnInit, OnDestroy {
   cardIssuer = '';
   yapePhone = '';
   yapeCode = '';
+  cardholderName = '';
   private appointmentId = 0;
   private sdkPromise: Promise<void> | null = null;
   private mp: MercadoPagoInstance | null = null;
@@ -81,6 +82,7 @@ export class PaymentDemoComponent implements OnInit, OnDestroy {
     this.api.appointment(this.appointmentId).subscribe({
       next: appointment => {
         this.appointment = appointment;
+        this.cardholderName = appointment.paciente ?? '';
         this.loading = false;
         this.integrations.configuracionPago(appointment.id).subscribe({
           next: config => {
@@ -119,9 +121,18 @@ export class PaymentDemoComponent implements OnInit, OnDestroy {
       await this.loadMercadoPagoSdk();
       if (!window.MercadoPago || !this.paymentConfig?.publicKey) throw new Error('SDK no disponible');
       this.mp = new window.MercadoPago(this.paymentConfig.publicKey, { locale: 'es-PE' });
-      const numberField = this.mp.fields.create('cardNumber', { placeholder: 'Número de tarjeta' });
-      const expirationField = this.mp.fields.create('expirationDate', { placeholder: 'MM/AA' });
-      const securityField = this.mp.fields.create('securityCode', { placeholder: 'Código de seguridad' });
+      const secureFieldStyle = {
+        height: '44px',
+        width: '100%',
+        padding: '0',
+        fontFamily: 'Plus Jakarta Sans, sans-serif',
+        fontSize: '14px',
+        color: '#13251b',
+        placeholderColor: '#718076'
+      };
+      const numberField = this.mp.fields.create('cardNumber', { placeholder: 'Número de tarjeta', style: secureFieldStyle });
+      const expirationField = this.mp.fields.create('expirationDate', { placeholder: 'MM/AA', style: secureFieldStyle });
+      const securityField = this.mp.fields.create('securityCode', { placeholder: 'Código de seguridad', style: secureFieldStyle });
       numberField.mount('mp-card-number');
       expirationField.mount('mp-card-expiry');
       securityField.mount('mp-card-security');
@@ -191,7 +202,7 @@ export class PaymentDemoComponent implements OnInit, OnDestroy {
     }
     const dni = (this.appointment.pacienteDni ?? '').trim();
     const email = (this.appointment.correoPaciente ?? '').trim();
-    const cardholderName = (this.appointment.paciente ?? '').trim();
+    const cardholderName = this.cardholderName.trim();
     if (!/^\d{8}$/.test(dni) || !/^\S+@\S+\.\S+$/.test(email) || cardholderName.length < 3) {
       this.formMessage = 'Completa o actualiza los datos personales de tu cuenta antes de continuar.';
       return;

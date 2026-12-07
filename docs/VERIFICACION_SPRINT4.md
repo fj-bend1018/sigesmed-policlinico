@@ -577,3 +577,27 @@ Esta sección describe la implementación actual y reemplaza, para el flujo vige
 - Yape y Plin no tienen proveedor conectado: recepción valida el registro pendiente antes de confirmar la cita.
 - ZAP y el lector de pantalla no se ejecutaron porque las herramientas no están instaladas y Docker no dispone del daemon. Se informan como pendientes, no como aprobados.
 - No se usaron tarjetas reales ni se modificaron datos clínicos. Las pruebas locales usaron cuentas/datos sintéticos y eliminaron el esquema temporal de integración.
+
+### 15.5 Incidente de Secure Fields y corrección
+
+La verificación de la sección 15.3 **no ejercitó la carga real de los tres campos seguros**: no se ingresó tarjeta ni se inició un pago. El problema se detectó después, en una comprobación manual de Render sobre el commit `8ade420`, cuando el usuario informó que número, vencimiento y CVV no aceptaban escritura.
+
+La reproducción Playwright en Render antes de la corrección confirmó el bloqueo: `connect-src` rechazaba `https://secure-fields.mercadopago.com/` y `https://api-static.mercadopago.com/secure-fields`; el SDK terminaba con `TypeError` al leer `message`. Los tres iframes vacíos medían `156.8 px`. Esa corrida no observó un evento `script-src`: al impedir las conexiones, el SDK no llegó a inicializar los campos. Por ello, la prueba posterior al despliegue debe seguir vigilando esa directiva.
+
+Cambios preparados en `deploy/render`:
+
+- `connect-src` añade únicamente `https://secure-fields.mercadopago.com` y restringe `https://api-static.mercadopago.com` al path observado `/secure-fields`. `script-src` permanece limitado a `'self'` y `https://sdk.mercadopago.com`; no se añadió `'unsafe-inline'`, hashes no verificados ni `*`.
+- Los campos envían al SDK `height: 44px` y estilos tipográficos compatibles con la ficha. El iframe recibe una regla global, limitada a `.payment-page`, porque Mercado Pago lo inserta dinámicamente fuera del encapsulado CSS de Angular. La caja queda en 46 px para alinearse con los demás inputs.
+- El nombre del titular se puede editar por separado del nombre del paciente, de modo que se pueda probar el escenario `APRO` y usar los datos reales del pagador.
+- El servidor Angular local usa un proxy same-origin `/api` hacia `127.0.0.1:8081`; así la regresión local no necesita autorizar puertos de desarrollo en la CSP de producción.
+
+La documentación pública oficial del [SDK de Mercado Pago para Secure Fields](https://github.com/mercadopago/sdk-js/blob/main/docs/fields.md) describe `fields.create`, sus opciones de estilo (incluyendo `height`) y el montaje en iframes, pero no publica una lista normativa de hosts/directivas CSP. Por eso se añadieron solo los dos destinos demostrados por las violaciones reales, sin afirmar que sean una lista oficial exhaustiva.
+
+| Verificación | Resultado real |
+|---|---|
+| `npm run build` | **Completado**. Quedan advertencias existentes de `@import` Sass obsoleto y un exceso de presupuesto del bundle inicial de 529 bytes. |
+| Playwright local, `SIGESMED_E2E_MOCK_MP=1` | **1/1 aprobado**. SDK simulado; los tres iframes midieron `44 px`, admitieron los datos de tarjeta de prueba, y no hubo violaciones CSP ni errores de consola. No se envió pago. |
+| Playwright remoto antes del cambio | **Reprodujo el fallo**: 2 orígenes bloqueados, `TypeError`, campos sin input, iframes de `156.8 px`. La clave pública se verificó solo como clasificación booleana y no tenía prefijo de prueba; no se intentó tokenizar ni cobrar. |
+| Playwright remoto después del cambio | **Pendiente de despliegue**. El caso de regresión comprobará errores CSP/consola, excepciones, entrada en los tres iframes y altura `44–48 px`; solo rellenará la tarjeta oficial de prueba de Mastercard, vencimiento `11/30`, CVV `123`, titular `APRO`. No envía el formulario de pago. |
+
+La tarjeta es la publicada en la [documentación oficial de compras de prueba de Mercado Pago Perú](https://www.mercadopago.com.pe/developers/es/docs/checkout-pro-preferences/integration-test/test-purchases). No se usó ni se usará una tarjeta real. La configuración observada en Render no se clasificó como clave de prueba; por eso Playwright solo rellena los campos y comprueba la captura, sin solicitar token ni llamar al backend para crear un pago.

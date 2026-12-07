@@ -208,9 +208,8 @@
 .payment-field input::placeholder { color: #718076; opacity: 1; }
 .payment-field input:focus-visible { border-color: var(--pay-green); outline: 3px solid rgb(22 94 59 / 18%); outline-offset: 1px; box-shadow: none; }
 .payment-field input[readonly] { background: #f5f8f6; color: #40574a; }
-.mp-secure-field { min-height: 45px; overflow: hidden; padding: .55rem .8rem; border: 1px solid #bfcec3; border-radius: .65rem; background: #fff; transition: border-color .16s ease, box-shadow .16s ease; }
+.mp-secure-field { box-sizing: border-box; display: flex; height: 46px; min-height: 46px; align-items: center; overflow: hidden; padding: 0 .8rem; border: 1px solid #bfcec3; border-radius: .65rem; background: #fff; transition: border-color .16s ease, box-shadow .16s ease; }
 .mp-secure-field:focus-within { border-color: var(--pay-green); outline: 3px solid rgb(22 94 59 / 18%); outline-offset: 1px; }
-.mp-secure-field iframe { width: 100%; min-height: 26px; border: 0; }
 .payment-field small { color: #65766b; font-size: .72rem; line-height: 1.4; }
 .payment-input-with-brand { position: relative; }
 .payment-input-with-brand input { padding-right: 8rem; font-variant-numeric: tabular-nums; letter-spacing: .035em; }

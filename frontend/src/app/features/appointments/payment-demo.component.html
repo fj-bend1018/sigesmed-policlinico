@@ -110,7 +110,7 @@
               </div>
               <div class="payment-field payment-field--wide">
                 <label for="payer-name">Nombre del titular</label>
-                <input id="payer-name" type="text" [value]="item.paciente" readonly autocomplete="name">
+                <input id="payer-name" name="payerName" type="text" [(ngModel)]="cardholderName" autocomplete="cc-name">
               </div>
               <div class="payment-field">
                 <label for="payer-dni">DNI</label>
