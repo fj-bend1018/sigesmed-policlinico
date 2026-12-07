@@ -291,7 +291,7 @@
           <div><dt>Hora</dt><dd>{{ item.hora.slice(0, 5) }}</dd></div>
           <div><dt>Total</dt><dd>{{ (paymentConfig?.monto ?? 0) | currency:'PEN':'symbol':'1.2-2' }}</dd></div>
         </dl>
-        <div class="payment-summary__status"><span aria-hidden="true">●</span><div><strong>{{ item.estado }}</strong><small>La cita se confirma apenas se aprueba el pago.</small></div></div>
+        <div class="payment-summary__status"><span aria-hidden="true">●</span><div><strong>{{ item.estado }}</strong><small>La cita se confirma cuando el pago es aceptado.</small></div></div>
         <p class="payment-summary__note">Si necesitas ayuda con el pago, comunícate con recepción.</p>
       </aside>
     </div>

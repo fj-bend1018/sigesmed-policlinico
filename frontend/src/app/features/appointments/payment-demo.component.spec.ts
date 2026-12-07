@@ -92,6 +92,7 @@ describe('PaymentDemoComponent', () => {
     const component = fixture.componentInstance;
     component.ngOnInit();
     component.appointment = sampleAppointment;
+    component.cardholderName = 'APRO';
     component.paymentConfig = { tarjetaDisponible: true, publicKey: 'public-key-visible', monto: 40 };
     component.cardPaymentMethodId = 'visa';
     component.cardSettingsReady = true;
@@ -115,6 +116,7 @@ describe('PaymentDemoComponent', () => {
     const component = fixture.componentInstance;
     component.ngOnInit();
     component.appointment = sampleAppointment;
+    component.cardholderName = 'APRO';
     component.paymentConfig = { tarjetaDisponible: true, publicKey: 'public-key-visible', monto: 40 };
     component.cardPaymentMethodId = 'visa';
     component.cardSettingsReady = true;
@@ -127,6 +129,24 @@ describe('PaymentDemoComponent', () => {
     expect(createCardToken).not.toHaveBeenCalled();
     expect(cardPaymentSpy).not.toHaveBeenCalled();
     expect(component.formMessage).toContain('tarjeta válida');
+  });
+
+  it('pide el nombre del titular en Mercado Pago antes de crear el token', async () => {
+    const fixture = TestBed.createComponent(PaymentDemoComponent);
+    const component = fixture.componentInstance;
+    component.ngOnInit();
+    component.appointment = sampleAppointment;
+    component.paymentConfig = { tarjetaDisponible: true, publicKey: 'public-key-visible', monto: 40 };
+    component.cardPaymentMethodId = 'visa';
+    component.cardSettingsReady = true;
+    component.cardFieldValidity = { cardNumber: true, expirationDate: true, securityCode: true };
+    const createCardToken = jasmine.createSpy('createCardToken').and.resolveTo({ id: 'card-token' });
+    (component as unknown as { mp: unknown }).mp = { fields: { createCardToken } };
+
+    await component.submitCard();
+
+    expect(createCardToken).not.toHaveBeenCalled();
+    expect(component.formMessage).toContain('nombre del titular');
   });
 
   it('confirma el pago con Yape por la pasarela interna, valida los campos y limpia el código tras enviarlo', () => {

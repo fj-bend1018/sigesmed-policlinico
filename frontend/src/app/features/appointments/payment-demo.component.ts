@@ -359,8 +359,12 @@ export class PaymentDemoComponent implements OnInit, OnDestroy {
     const dni = (this.appointment.pacienteDni ?? '').trim();
     const email = (this.appointment.correoPaciente ?? '').trim();
     const cardholderName = this.cardholderName.trim();
-    if (!/^\d{8}$/.test(dni) || !/^\S+@\S+\.\S+$/.test(email) || cardholderName.length < 3) {
+    if (!/^\d{8}$/.test(dni) || !/^\S+@\S+\.\S+$/.test(email)) {
       this.formMessage = 'Completa o actualiza los datos personales de tu cuenta antes de continuar.';
+      return;
+    }
+    if (cardholderName.length < 3) {
+      this.formMessage = 'Ingresa el nombre del titular tal como figura en la tarjeta.';
       return;
     }
     if (!this.cardPaymentMethodId || !this.cardFieldsValid) {
