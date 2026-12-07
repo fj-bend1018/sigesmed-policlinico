@@ -2,9 +2,11 @@ package com.sigesmed.api.service.integracion;
 
 import java.math.BigDecimal;
 import java.net.URI;
+import java.net.http.HttpClient;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.Clock;
+import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -29,7 +31,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.http.client.SimpleClientHttpRequestFactory;
+import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.RestClient;
@@ -123,9 +125,9 @@ public class MercadoPagoService {
         this.citaRepository = citaRepository;
         this.pagoRepository = pagoRepository;
         this.transaccionRepository = transaccionRepository;
-        SimpleClientHttpRequestFactory rf = new SimpleClientHttpRequestFactory();
-        rf.setConnectTimeout(4500);
-        rf.setReadTimeout(7000);
+        JdkClientHttpRequestFactory rf = new JdkClientHttpRequestFactory(
+                HttpClient.newBuilder().connectTimeout(Duration.ofMillis(4500)).build());
+        rf.setReadTimeout(Duration.ofMillis(7000));
         this.restClient = RestClient.builder().requestFactory(rf).build();
     }
 
