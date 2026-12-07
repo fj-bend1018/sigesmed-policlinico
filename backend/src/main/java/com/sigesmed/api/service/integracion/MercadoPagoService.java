@@ -218,6 +218,8 @@ public class MercadoPagoService {
                     .retrieve()
                     .body(JsonNode.class);
         } catch (HttpClientErrorException ex) {
+            log.warn("Mercado Pago rechazó el pago de la cita {}: HTTP {} - {}", cita.getId(),
+                    ex.getStatusCode().value(), resumenErrorProveedor(ex));
             existente.setEstado("RECHAZADO");
             existente.setDetalle("El proveedor rechazó la solicitud de pago.");
             transaccionRepository.save(existente);
@@ -255,6 +257,15 @@ public class MercadoPagoService {
         existente.setDetalle("Estado informado por Mercado Pago: " + providerStatus + ".");
         transaccionRepository.save(existente);
         return new PaymentResult(state, paymentId, cita.getId(), importe, mensajeEstadoTarjeta(state));
+    }
+
+    private static String resumenErrorProveedor(HttpClientErrorException ex) {
+        String body = ex.getResponseBodyAsString();
+        if (body == null || body.isBlank()) {
+            return "sin detalle";
+        }
+        String limpio = body.replaceAll("\\d{8,}", "***").replaceAll("\\s+", " ").trim();
+        return limpio.length() > 600 ? limpio.substring(0, 600) + "..." : limpio;
     }
 
     @Transactional
