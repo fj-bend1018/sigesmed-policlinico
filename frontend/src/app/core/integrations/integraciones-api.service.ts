@@ -137,6 +137,12 @@ export class IntegracionesApiService {
     });
   }
 
+  registrarPagoInterno(metodo: 'TARJETA' | 'YAPE' | 'PLIN', payload: { citaId: number; celular?: string; codigoOperacion?: string }, idempotencyKey: string): Observable<PaymentResult> {
+    return this.http.post<PaymentResult>(`${this.baseUrl}/pagos/interno/${metodo}`, payload, {
+      headers: new HttpHeaders({ 'X-Idempotency-Key': idempotencyKey }), withCredentials: true
+    });
+  }
+
   verificarPagoMp(paymentId: string): Observable<{ estado: string; paymentId: string; citaId: number | null; detalle: string }> {
     return this.http.get<{ estado: string; paymentId: string; citaId: number | null; detalle: string }>(
       `${this.baseUrl}/pagos/mercadopago/verificar?paymentId=${encodeURIComponent(paymentId)}`,

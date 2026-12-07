@@ -174,6 +174,14 @@ public class IntegracionesController {
         return mercadoPagoService.registrarPagoWallet(request, metodo, user.getId(), idempotencyKey);
     }
 
+    @PostMapping("/pagos/interno/{metodo}")
+    public MercadoPagoService.PaymentResult registrarPagoInterno(@PathVariable String metodo,
+            @Valid @RequestBody PagoWalletRequest request,
+            @RequestHeader("X-Idempotency-Key") String idempotencyKey,
+            @AuthenticationPrincipal UsuarioPrincipal user) {
+        return mercadoPagoService.registrarPagoInterno(request, metodo, user.getId(), idempotencyKey);
+    }
+
     @GetMapping("/pagos/mercadopago/verificar")
     public MercadoPagoService.VerificacionResult verificarPago(@RequestParam String paymentId,
             @AuthenticationPrincipal UsuarioPrincipal user) {

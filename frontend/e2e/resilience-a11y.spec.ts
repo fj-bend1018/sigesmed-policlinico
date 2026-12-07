@@ -162,21 +162,21 @@ test('Resiliencia UI ante caida, 500, timeout, sesion expirada 401, corte de red
   expect(citaPostCount).toBe(1);
   await page.unroute('**/api/v1/citas');
 
-  // El registro de Plin bloquea doble envío y deja la cita reservada para validación de caja.
+  // El pago con Plin bloquea doble envío y confirma la cita por la pasarela interna.
   await page.locator('button.payment-method', { hasText: 'Plin' }).click();
   let walletPostCount = 0;
-  await page.route('**/api/v1/pagos/wallet/PLIN', async route => {
+  await page.route('**/api/v1/pagos/interno/PLIN', async route => {
     if (route.request().method() === 'POST') walletPostCount++;
     await new Promise(r => setTimeout(r, 500));
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({
-      estado: 'PENDIENTE_VERIFICACION', paymentId: null, citaId: 1, monto: 40,
-      mensaje: 'Pago registrado. Recepción verificará tu pago y confirmará tu cita.'
+      estado: 'APROBADO', paymentId: null, citaId: 1, monto: 40,
+      mensaje: 'Pago registrado. Tu cita ya está confirmada.'
     }) });
   });
-  await page.locator('button.payment-submit', { hasText: 'Registrar pago con Plin' }).dblclick();
-  await expect(page.locator('.payment-result h3')).toHaveText('Tu cita sigue reservada');
+  await page.locator('button.payment-submit', { hasText: 'Pagar con Plin' }).dblclick();
+  await expect(page.locator('.payment-result h3')).toHaveText('Tu cita está confirmada');
   expect(walletPostCount).toBe(1);
-  await page.unroute('**/api/v1/pagos/wallet/PLIN');
+  await page.unroute('**/api/v1/pagos/interno/PLIN');
 
   // 6. Doble envío bloqueado en Emitir receta del Doctor (solo 1 POST /api/v1/doctor/recetas)
   await page.goto('/paciente/citas');

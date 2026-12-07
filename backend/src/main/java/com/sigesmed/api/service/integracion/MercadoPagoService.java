@@ -50,6 +50,9 @@ public class MercadoPagoService {
     public record PaymentConfiguration(boolean tarjetaDisponible, String publicKey, BigDecimal monto) { }
     public record PaymentResult(String estado, String paymentId, Long citaId, BigDecimal monto, String mensaje) { }
 
+    /** Proveedor registrado en pago_transaccion para los medios sin proveedor externo. */
+    public static final String PROVEEDOR_INTERNO = "PASARELA_INTERNA";
+
     private static final long MAX_WEBHOOK_SKEW_SECONDS = 300L;
 
     private final String accessToken;
@@ -252,12 +255,31 @@ public class MercadoPagoService {
                     "No pudimos validar la respuesta del pago. Contacta con recepción.");
         }
         String providerStatus = response.path("status").asText("pending");
-        String state = "approved".equalsIgnoreCase(providerStatus) ? "PENDIENTE_WEBHOOK"
-                : (("rejected".equalsIgnoreCase(providerStatus) || "cancelled".equalsIgnoreCase(providerStatus))
-                        ? "RECHAZADO" : "PENDIENTE");
+        String state;
+        String detalle = "Estado informado por Mercado Pago: " + providerStatus + ".";
+        if ("approved".equalsIgnoreCase(providerStatus)) {
+            // La respuesta de POST /v1/payments llega directo de la API de Mercado Pago, autenticada con
+            // nuestro token y ya contrastada con la cita y el importe: es una fuente confiable.
+            // El webhook queda como respaldo idempotente para los pagos que cambian de estado después.
+            if (cita.getPago() == null && cita.getEstado() == EstadoCita.RESERVADA) {
+                Pago pago = pagoRepository.save(new Pago("MERCADOPAGO", importe, EstadoPago.PAGADO,
+                        cita.getPaciente().getUsuario()));
+                cita.confirmarConPago(pago);
+                citaRepository.save(cita);
+                state = "APROBADO";
+                detalle = "Pago aprobado por Mercado Pago; cita confirmada.";
+            } else {
+                state = "OBSERVADO";
+                detalle = "Pago aprobado, pero la cita cambió de estado; se requiere revisión de recepción.";
+            }
+        } else if ("rejected".equalsIgnoreCase(providerStatus) || "cancelled".equalsIgnoreCase(providerStatus)) {
+            state = "RECHAZADO";
+        } else {
+            state = "PENDIENTE";
+        }
         existente.setExternalId(paymentId);
         existente.setEstado(state);
-        existente.setDetalle("Estado informado por Mercado Pago: " + providerStatus + ".");
+        existente.setDetalle(detalle);
         transaccionRepository.save(existente);
         return new PaymentResult(state, paymentId, cita.getId(), importe, mensajeEstadoTarjeta(state));
     }
@@ -312,6 +334,57 @@ public class MercadoPagoService {
                 "PENDIENTE_VERIFICACION", importe, detail, key));
         return new PaymentResult("PENDIENTE_VERIFICACION", null, cita.getId(), importe,
                 mensajeEstadoWallet("PENDIENTE_VERIFICACION"));
+    }
+
+    /**
+     * Pasarela interna de SIGESMED para tarjeta, Yape y Plin: no existe un proveedor externo que valide
+     * estos medios, así que el sistema solo comprueba el formato y registra el pago como aprobado.
+     * No se recibe ni se guarda ningún dato de tarjeta; la transacción queda marcada como
+     * {@value #PROVEEDOR_INTERNO} para no mezclarla con los cobros reales de Mercado Pago.
+     */
+    @Transactional
+    public PaymentResult registrarPagoInterno(PagoWalletRequest request, String metodo, Long usuarioId,
+            String idempotencyKey) {
+        if (request == null || request.citaId() == null || request.citaId() <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Debe indicar una cita válida.");
+        }
+        String method = metodo == null ? "" : metodo.trim().toUpperCase(Locale.ROOT);
+        if (!Set.of("TARJETA", "YAPE", "PLIN").contains(method)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El medio de pago no es válido.");
+        }
+        boolean billetera = "YAPE".equals(method);
+        if (billetera && (!request.celularValido() || !request.codigoOperacionValido())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Ingresa un celular de 9 dígitos y un código de operación de 6 dígitos.");
+        }
+        String key = validarIdempotencyKey(idempotencyKey);
+        Cita cita = citaRepository.findByIdForUpdate(request.citaId())
+                .or(() -> citaRepository.findById(request.citaId()))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cita no encontrada."));
+        validarTitular(cita, usuarioId);
+        PagoTransaccion existente = transaccionRepository.findByIdempotencyKey(key).orElse(null);
+        if (existente != null) {
+            validarMismaSolicitud(existente, cita, usuarioId);
+            if (!PROVEEDOR_INTERNO.equals(existente.getProveedor())) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "La clave ya fue usada para otro medio de pago.");
+            }
+            return new PaymentResult(existente.getEstado(), null, cita.getId(), existente.getMonto(),
+                    mensajeEstadoInterno(existente.getEstado()));
+        }
+        validarCitaPendiente(cita);
+        if (tienePagoPendiente(cita.getId())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Esta cita ya tiene un pago pendiente.");
+        }
+        BigDecimal importe = montoDe(cita);
+        String detalle = "Pasarela interna (" + method + "); no se realizó ningún cobro real"
+                + (billetera ? "; celular terminado en " + request.celular().substring(5) + "." : ".");
+        Pago pago = pagoRepository.save(new Pago(method, importe, EstadoPago.PAGADO,
+                cita.getPaciente().getUsuario()));
+        cita.confirmarConPago(pago);
+        citaRepository.save(cita);
+        transaccionRepository.saveAndFlush(new PagoTransaccion(cita, PROVEEDOR_INTERNO, null,
+                "APROBADO", importe, detalle, key));
+        return new PaymentResult("APROBADO", null, cita.getId(), importe, mensajeEstadoInterno("APROBADO"));
     }
 
     private BigDecimal montoDe(Cita cita) {
@@ -378,6 +451,12 @@ public class MercadoPagoService {
             case "PENDIENTE_WEBHOOK", "PENDIENTE" -> "Pago enviado. La cita se confirmará cuando recibamos la notificación del proveedor.";
             default -> "El estado del pago requiere revisión de recepción.";
         };
+    }
+
+    private static String mensajeEstadoInterno(String estado) {
+        return "APROBADO".equals(estado)
+                ? "Pago registrado. Tu cita ya está confirmada."
+                : "El pago está en revisión de recepción.";
     }
 
     private static String mensajeEstadoWallet(String estado) {

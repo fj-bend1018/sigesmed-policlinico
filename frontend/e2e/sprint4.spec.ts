@@ -199,26 +199,26 @@ test('Flujo completo multi-rol Sprint 4 en navegador real sin errores de consola
   expect(aptIdMatch).not.toBeNull();
   const citaId = aptIdMatch![1];
 
-  // Plin registra una transacción pendiente en el backend, sin contactar un proveedor de pago.
+  // Plin registra el pago por la pasarela interna del backend, sin contactar un proveedor externo.
   await page.goto(`/citas/${citaId}/pago`);
   await expect(page.locator('#payment-title')).toHaveText('Completa tu pago');
   await page.locator('button.payment-method', { hasText: 'Plin' }).click();
   let walletPostCount = 0;
   page.on('request', request => {
-    if (request.method() === 'POST' && new URL(request.url()).pathname.endsWith('/api/v1/pagos/wallet/PLIN')) {
+    if (request.method() === 'POST' && new URL(request.url()).pathname.endsWith('/api/v1/pagos/interno/PLIN')) {
       walletPostCount++;
     }
   });
   const walletResponsePromise = page.waitForResponse(response =>
-    response.request().method() === 'POST' && new URL(response.url()).pathname.endsWith('/api/v1/pagos/wallet/PLIN'));
-  await page.locator('button.payment-submit', { hasText: 'Registrar pago con Plin' }).dblclick();
+    response.request().method() === 'POST' && new URL(response.url()).pathname.endsWith('/api/v1/pagos/interno/PLIN'));
+  await page.locator('button.payment-submit', { hasText: 'Pagar con Plin' }).dblclick();
   const walletResponse = await walletResponsePromise;
   expect(walletResponse.status()).toBe(200);
   const walletResult = await walletResponse.json();
-  expect(walletResult.estado).toBe('PENDIENTE_VERIFICACION');
+  expect(walletResult.estado).toBe('APROBADO');
   expect(walletResult.citaId).toBe(Number(citaId));
   await expect(page.locator('.payment-result')).toBeVisible();
-  await expect(page.locator('.payment-result h3')).toHaveText('Tu cita sigue reservada');
+  await expect(page.locator('.payment-result h3')).toHaveText('Tu cita está confirmada');
   expect(walletPostCount).toBe(1);
   const paymentCopy = await page.locator('.payment-page').evaluate(root => {
     const attrs = [...root.querySelectorAll<HTMLElement>('*')]
@@ -276,18 +276,10 @@ test('Flujo completo multi-rol Sprint 4 en navegador real sin errores de consola
   // Check Transacciones in Recepcionista portal
   await clickSidebarLink(page, 'Pagos');
   await expect(page).toHaveURL(/\/recepcionista\/pagos/);
-  const pendingWalletRow = page.locator('table.sg-table tbody tr', { hasText: patientDni }).first();
-  await expect(pendingWalletRow).toContainText('PENDIENTE_VERIFICACION');
-  const cajaResponsePromise = page.waitForResponse(response =>
-    response.request().method() === 'PATCH' && /\/api\/v1\/recepcionista\/transacciones\/\d+\/confirmar$/.test(new URL(response.url()).pathname));
-  await pendingWalletRow.locator('button', { hasText: 'Confirmar en caja' }).click();
-  const cajaResponse = await cajaResponsePromise;
-  if (!cajaResponse.ok()) {
-    const errorBody = await cajaResponse.json().catch(() => ({} as Record<string, unknown>));
-    console.log(`WALLET_CAJA_ERROR status=${cajaResponse.status()} message=${String(errorBody['message'] ?? errorBody['mensaje'] ?? '').replace(/\d{8,}/g, '[NUMERO]').slice(0, 180)}`);
-  }
-  await expect(pendingWalletRow).toContainText('APROBADO');
-  await expect(page.getByText('Pago verificado. La cita quedó confirmada.')).toBeVisible();
+  // El pago con Plin ya se aprobó por la pasarela interna: la cita llega confirmada, sin pasar por caja.
+  const walletRow = page.locator('table.sg-table tbody tr', { hasText: patientDni }).first();
+  await expect(walletRow).toContainText('APROBADO');
+  await expect(walletRow.locator('button', { hasText: 'Confirmar en caja' })).toHaveCount(0);
 
   // 3. ADMINISTRADOR: Médicos -> Horarios -> Recepcionistas -> Farmacia (create+stock) -> Reportes + Excel -> Pagos -> Integraciones
   await logoutViaUi(page);

@@ -80,7 +80,8 @@ public class SecurityConfiguration {
                         .requestMatchers("/api/v1/citas/*/ticket.pdf").hasAnyRole("PACIENTE", "RECEPCIONISTA", "ADMINISTRADOR")
                         .requestMatchers("/api/v1/recetas/*/pdf").hasAnyRole("PACIENTE", "DOCTOR", "ADMINISTRADOR")
                         .requestMatchers("/api/v1/pagos/mercadopago/configuracion",
-                                "/api/v1/pagos/mercadopago/tarjeta", "/api/v1/pagos/wallet/**").hasRole("PACIENTE")
+                                "/api/v1/pagos/mercadopago/tarjeta", "/api/v1/pagos/wallet/**",
+                                "/api/v1/pagos/interno/**").hasRole("PACIENTE")
                         .requestMatchers("/api/v1/pagos/mercadopago/verificar").hasAnyRole("PACIENTE", "RECEPCIONISTA", "ADMINISTRADOR")
                         .requestMatchers("/api/v1/cuenta/**").hasAnyRole("PACIENTE", "RECEPCIONISTA", "ADMINISTRADOR", "DOCTOR")
                         .requestMatchers("/api/v1/pacientes/**", "/api/v1/citas/**").hasRole("PACIENTE")

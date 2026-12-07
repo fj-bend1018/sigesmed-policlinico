@@ -31,9 +31,9 @@ describe('PaymentDemoComponent', () => {
     hora: '09:00:00'
   };
   const paymentConfig: PaymentConfiguration = { tarjetaDisponible: false, publicKey: '', monto: 40 };
-  const pendingResult: PaymentResult = {
-    estado: 'PENDIENTE_VERIFICACION', paymentId: null, citaId: 42, monto: 40,
-    mensaje: 'Pago registrado. Recepción verificará tu pago y confirmará tu cita.'
+  const approvedInternalResult: PaymentResult = {
+    estado: 'APROBADO', paymentId: null, citaId: 42, monto: 40,
+    mensaje: 'Pago registrado. Tu cita ya está confirmada.'
   };
 
   beforeEach(async () => {
@@ -44,7 +44,7 @@ describe('PaymentDemoComponent', () => {
       estado: 'PENDIENTE_WEBHOOK', paymentId: 'PAY-42', citaId: 42, monto: 40,
       mensaje: 'Pago enviado. La cita se confirmará cuando recibamos la notificación del proveedor.'
     }));
-    walletPaymentSpy = jasmine.createSpy('registrarPagoWallet').and.returnValue(of(pendingResult));
+    walletPaymentSpy = jasmine.createSpy('registrarPagoInterno').and.returnValue(of(approvedInternalResult));
     verifyPaymentSpy = jasmine.createSpy('verificarPagoMp').and.returnValue(of({
       estado: 'PENDIENTE', paymentId: 'PAY-42', citaId: 42, detalle: 'pending'
     }));
@@ -65,7 +65,7 @@ describe('PaymentDemoComponent', () => {
           useValue: {
             configuracionPago: configSpy,
             pagarConTarjeta: cardPaymentSpy,
-            registrarPagoWallet: walletPaymentSpy,
+            registrarPagoInterno: walletPaymentSpy,
             verificarPagoMp: verifyPaymentSpy
           }
         }
@@ -129,7 +129,7 @@ describe('PaymentDemoComponent', () => {
     expect(component.formMessage).toContain('tarjeta válida');
   });
 
-  it('registra Yape como pendiente, valida los campos y limpia el código tras enviarlo', () => {
+  it('confirma el pago con Yape por la pasarela interna, valida los campos y limpia el código tras enviarlo', () => {
     const fixture = TestBed.createComponent(PaymentDemoComponent);
     const component = fixture.componentInstance;
     component.ngOnInit();
@@ -142,9 +142,58 @@ describe('PaymentDemoComponent', () => {
     expect(walletPaymentSpy).toHaveBeenCalledWith('YAPE', {
       citaId: 42, celular: '987654321', codigoOperacion: '123456'
     }, jasmine.any(String));
-    expect(component.paymentResult?.estado).toBe('PENDIENTE_VERIFICACION');
+    expect(component.paymentResult?.estado).toBe('APROBADO');
     expect(component.yapeCode).toBe('');
-    expect(component.appointment?.estado).toBe('RESERVADA');
+  });
+
+  it('no prellena el titular en Mercado Pago pero sí en la tarjeta de crédito o débito', () => {
+    const fixture = TestBed.createComponent(PaymentDemoComponent);
+    const component = fixture.componentInstance;
+    component.ngOnInit();
+
+    expect(component.cardholderName).toBe('');
+    expect(component.freeCardName).toBe('Ana Torres');
+  });
+
+  it('valida el formato de la tarjeta libre y solo envía la cita, sin ningún dato de la tarjeta', () => {
+    const fixture = TestBed.createComponent(PaymentDemoComponent);
+    const component = fixture.componentInstance;
+    component.ngOnInit();
+    component.selectMethod('CARD_FREE');
+
+    component.freeCardNumber = '1234567890';
+    component.freeCardExpiry = '13/30';
+    component.freeCardCvv = '12';
+    component.submitFreeCard();
+    expect(walletPaymentSpy).not.toHaveBeenCalled();
+    expect(component.formMessage).toContain('Revisa los datos');
+
+    component.freeCardNumber = '1234567812345678';
+    component.freeCardExpiry = '11/89';
+    component.freeCardCvv = '123';
+    component.submitFreeCard();
+
+    expect(walletPaymentSpy).toHaveBeenCalledTimes(1);
+    expect(walletPaymentSpy.calls.mostRecent().args[0]).toBe('TARJETA');
+    expect(walletPaymentSpy.calls.mostRecent().args[1]).toEqual({ citaId: 42 });
+    expect(component.paymentResult?.estado).toBe('APROBADO');
+    expect(component.freeCardNumber).toBe('');
+    expect(component.freeCardCvv).toBe('');
+  });
+
+  it('rechaza un vencimiento ya pasado en la tarjeta libre', () => {
+    const fixture = TestBed.createComponent(PaymentDemoComponent);
+    const component = fixture.componentInstance;
+    component.ngOnInit();
+    component.selectMethod('CARD_FREE');
+    component.freeCardNumber = '1234567812345678';
+    component.freeCardExpiry = '01/20';
+    component.freeCardCvv = '123';
+
+    component.submitFreeCard();
+
+    expect(walletPaymentSpy).not.toHaveBeenCalled();
+    expect(component.freeCardErrors.expiry).toContain('MM/AA');
   });
 
   it('no envía Yape si el celular o el código no cumplen el formato', () => {
@@ -178,6 +227,9 @@ describe('PaymentDemoComponent', () => {
       }
     };
 
+    checkVisibleUi();
+    component.selectMethod('CARD_FREE');
+    fixture.detectChanges();
     checkVisibleUi();
     component.selectMethod('YAPE');
     fixture.detectChanges();

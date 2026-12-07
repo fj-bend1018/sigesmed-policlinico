@@ -50,6 +50,13 @@
                   [attr.aria-pressed]="selectedMethod === 'CARD'" (click)="selectMethod('CARD')">
             <span class="payment-method__icon payment-method__icon--card" aria-hidden="true">
               <svg viewBox="0 0 32 32" focusable="false"><rect x="4" y="7" width="24" height="18" rx="3"></rect><path d="M4 13h24M9 20h6"></path></svg>
+            </span><span><strong>Mercado Pago</strong><small>Tarjeta con Mercado Pago</small></span>
+            <span class="payment-method__check" aria-hidden="true">✓</span>
+          </button>
+          <button type="button" class="payment-method" [class.is-selected]="selectedMethod === 'CARD_FREE'"
+                  [attr.aria-pressed]="selectedMethod === 'CARD_FREE'" (click)="selectMethod('CARD_FREE')">
+            <span class="payment-method__icon payment-method__icon--card" aria-hidden="true">
+              <svg viewBox="0 0 32 32" focusable="false"><rect x="4" y="7" width="24" height="18" rx="3"></rect><path d="M4 13h24M9 20h6"></path></svg>
             </span><span><strong>Tarjeta</strong><small>Crédito o débito</small></span>
             <span class="payment-method__check" aria-hidden="true">✓</span>
           </button>
@@ -62,7 +69,7 @@
           <button type="button" class="payment-method" [class.is-selected]="selectedMethod === 'PLIN'"
                   [attr.aria-pressed]="selectedMethod === 'PLIN'" (click)="selectMethod('PLIN')">
             <span class="payment-brand payment-brand--plin" aria-hidden="true">plin</span>
-            <span><strong>Plin</strong><small>Verificación en caja</small></span>
+            <span><strong>Plin</strong><small>Pago digital</small></span>
             <span class="payment-method__check" aria-hidden="true">✓</span>
           </button>
         </div>
@@ -73,7 +80,7 @@
               <div class="credit-card-3d__top"><span class="credit-card-3d__chip"></span><span class="credit-card-3d__brand">{{ cardNetwork || 'TARJETA' }}</span></div>
               <div class="credit-card-3d__num">•••• &nbsp;•••• &nbsp;•••• &nbsp;••••</div>
               <div class="credit-card-3d__bottom">
-                <div><small>TITULAR</small><strong>{{ item.paciente }}</strong></div>
+                <div><small>TITULAR</small><strong>{{ cardholderName || '—' }}</strong></div>
                 <div><small>EMISOR</small><strong>{{ cardIssuer || '—' }}</strong></div>
               </div>
             </div>
@@ -141,10 +148,75 @@
             </form>
           </div>
 
+          <div *ngSwitchCase="'CARD_FREE'" class="payment-form-view">
+            <div class="credit-card-3d" aria-hidden="true">
+              <div class="credit-card-3d__top"><span class="credit-card-3d__chip"></span><span class="credit-card-3d__brand">{{ freeCardBrand || 'TARJETA' }}</span></div>
+              <div class="credit-card-3d__num">{{ freeCardNumberDisplay || '•••• •••• •••• ••••' }}</div>
+              <div class="credit-card-3d__bottom">
+                <div><small>TITULAR</small><strong>{{ freeCardName || '—' }}</strong></div>
+                <div><small>VENCE</small><strong>{{ freeCardExpiry || 'MM/AA' }}</strong></div>
+              </div>
+            </div>
+
+            <div class="payment-security-note" role="note">
+              <span aria-hidden="true">⌑</span>
+              <p>Los datos de tu tarjeta se validan en tu navegador y no se guardan en SIGESMED.</p>
+            </div>
+
+            <form class="payment-fields" (ngSubmit)="submitFreeCard()" novalidate>
+              <div class="payment-field payment-field--wide">
+                <label for="free-card-number">Número de tarjeta</label>
+                <input id="free-card-number" name="freeCardNumber" type="text" inputmode="numeric" autocomplete="cc-number"
+                       maxlength="19" placeholder="0000 0000 0000 0000" [value]="freeCardNumberDisplay"
+                       (input)="onFreeCardNumber($event)" (blur)="touchFreeCard('number')"
+                       [attr.aria-invalid]="freeCardErrors.number ? 'true' : null"
+                       [attr.aria-describedby]="freeCardErrors.number ? 'free-card-number-error' : null">
+                <p id="free-card-number-error" class="payment-inline-alert" *ngIf="freeCardErrors.number" role="alert">{{ freeCardErrors.number }}</p>
+              </div>
+              <div class="payment-field">
+                <label for="free-card-expiry">Vencimiento</label>
+                <input id="free-card-expiry" name="freeCardExpiry" type="text" inputmode="numeric" autocomplete="cc-exp"
+                       maxlength="5" placeholder="MM/AA" [value]="freeCardExpiry"
+                       (input)="onFreeCardExpiry($event)" (blur)="touchFreeCard('expiry')"
+                       [attr.aria-invalid]="freeCardErrors.expiry ? 'true' : null"
+                       [attr.aria-describedby]="freeCardErrors.expiry ? 'free-card-expiry-error' : null">
+                <p id="free-card-expiry-error" class="payment-inline-alert" *ngIf="freeCardErrors.expiry" role="alert">{{ freeCardErrors.expiry }}</p>
+              </div>
+              <div class="payment-field">
+                <label for="free-card-cvv">Código de seguridad</label>
+                <input id="free-card-cvv" name="freeCardCvv" type="password" inputmode="numeric" autocomplete="cc-csc"
+                       maxlength="3" placeholder="CVV" [value]="freeCardCvv"
+                       (input)="onFreeCardCvv($event)" (blur)="touchFreeCard('cvv')"
+                       [attr.aria-invalid]="freeCardErrors.cvv ? 'true' : null"
+                       [attr.aria-describedby]="freeCardErrors.cvv ? 'free-card-cvv-error' : null">
+                <p id="free-card-cvv-error" class="payment-inline-alert" *ngIf="freeCardErrors.cvv" role="alert">{{ freeCardErrors.cvv }}</p>
+              </div>
+              <div class="payment-field payment-field--wide">
+                <label for="free-card-name">Nombre del titular</label>
+                <input id="free-card-name" name="freeCardName" type="text" autocomplete="cc-name"
+                       [(ngModel)]="freeCardName" (blur)="touchFreeCard('name')"
+                       [attr.aria-invalid]="freeCardErrors.name ? 'true' : null">
+                <p class="payment-inline-alert" *ngIf="freeCardErrors.name" role="alert">{{ freeCardErrors.name }}</p>
+              </div>
+              <div class="payment-field">
+                <label for="free-card-dni">DNI</label>
+                <input id="free-card-dni" type="text" [value]="item.pacienteDni || ''" readonly inputmode="numeric" autocomplete="off">
+              </div>
+              <div class="payment-field">
+                <label for="free-card-email">Correo electrónico</label>
+                <input id="free-card-email" type="email" [value]="item.correoPaciente || ''" readonly autocomplete="email">
+              </div>
+              <p class="payment-inline-alert" *ngIf="formMessage" role="alert">{{ formMessage }}</p>
+              <button class="btn btn-primary payment-submit" type="submit" [disabled]="busy || !!paymentResult" [attr.aria-busy]="busy">
+                {{ busy ? 'Procesando…' : 'Pagar con tarjeta' }} <span aria-hidden="true">→</span>
+              </button>
+            </form>
+          </div>
+
           <div *ngSwitchCase="'YAPE'" class="payment-form-view">
             <div class="payment-wallet-intro">
               <span class="payment-brand payment-brand--yape" aria-hidden="true">yape</span>
-              <div><h3>Registrar pago con Yape</h3><p>Coordina el envío con recepción. El registro queda pendiente hasta que caja valide el pago.</p></div>
+              <div><h3>Pagar con Yape</h3><p>Ingresa tu celular y el código de operación para confirmar tu cita.</p></div>
             </div>
             <form class="payment-fields payment-fields--wallet" (ngSubmit)="submitWallet()" novalidate>
               <div class="payment-field">
@@ -163,7 +235,7 @@
               </div>
               <p class="payment-inline-alert" *ngIf="formMessage" role="alert">{{ formMessage }}</p>
               <button class="btn btn-primary payment-submit" type="submit" [disabled]="busy || !!paymentResult" [attr.aria-busy]="busy">
-                {{ busy ? 'Registrando…' : 'Registrar pago con Yape' }} <span aria-hidden="true">→</span>
+                {{ busy ? 'Procesando…' : 'Pagar con Yape' }} <span aria-hidden="true">→</span>
               </button>
             </form>
           </div>
@@ -171,15 +243,15 @@
           <div *ngSwitchCase="'PLIN'" class="payment-form-view">
             <div class="payment-wallet-intro">
               <span class="payment-brand payment-brand--plin" aria-hidden="true">plin</span>
-              <div><h3>Registrar pago con Plin</h3><p>Coordina el envío con recepción y luego registra el pago para que caja lo valide.</p></div>
+              <div><h3>Pagar con Plin</h3><p>Confirma el pago para dejar tu cita lista.</p></div>
             </div>
             <div class="payment-security-note" role="note">
-              <span aria-hidden="true">i</span><p>La cita permanecerá reservada hasta que recepción confirme el pago.</p>
+              <span aria-hidden="true">i</span><p>Tu cita queda confirmada apenas se registra el pago.</p>
             </div>
             <p class="payment-inline-alert" *ngIf="formMessage" role="alert">{{ formMessage }}</p>
             <button class="btn btn-primary payment-submit" type="button" [disabled]="busy || !!paymentResult"
                     [attr.aria-busy]="busy" (click)="submitWallet()">
-              {{ busy ? 'Registrando…' : 'Registrar pago con Plin' }} <span aria-hidden="true">→</span>
+              {{ busy ? 'Procesando…' : 'Pagar con Plin' }} <span aria-hidden="true">→</span>
             </button>
           </div>
         </ng-container>
@@ -219,7 +291,7 @@
           <div><dt>Hora</dt><dd>{{ item.hora.slice(0, 5) }}</dd></div>
           <div><dt>Total</dt><dd>{{ (paymentConfig?.monto ?? 0) | currency:'PEN':'symbol':'1.2-2' }}</dd></div>
         </dl>
-        <div class="payment-summary__status"><span aria-hidden="true">●</span><div><strong>{{ item.estado }}</strong><small>Recepción confirma la cita cuando el pago esté validado.</small></div></div>
+        <div class="payment-summary__status"><span aria-hidden="true">●</span><div><strong>{{ item.estado }}</strong><small>La cita se confirma apenas se aprueba el pago.</small></div></div>
         <p class="payment-summary__note">Si necesitas ayuda con el pago, comunícate con recepción.</p>
       </aside>
     </div>

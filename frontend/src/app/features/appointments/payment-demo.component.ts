@@ -5,7 +5,8 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Appointment, AppointmentApiService } from '../../core/appointments/appointment-api.service';
 import { IntegracionesApiService, PaymentConfiguration, PaymentResult } from '../../core/integrations/integraciones-api.service';
 
-type PaymentMethod = 'CARD' | 'YAPE' | 'PLIN';
+type PaymentMethod = 'CARD' | 'CARD_FREE' | 'YAPE' | 'PLIN';
+type FreeCardField = 'number' | 'expiry' | 'cvv' | 'name';
 type MpFieldName = 'cardNumber' | 'expirationDate' | 'securityCode';
 type SecureCardField = 'cardNumber' | 'expirationDate' | 'securityCode';
 
@@ -91,6 +92,12 @@ export class PaymentDemoComponent implements OnInit, OnDestroy {
   yapePhone = '';
   yapeCode = '';
   cardholderName = '';
+  // Tarjeta crédito/débito de la pasarela interna: estos datos nunca salen del navegador.
+  freeCardName = '';
+  freeCardNumber = '';
+  freeCardExpiry = '';
+  freeCardCvv = '';
+  private freeCardTouched: Record<FreeCardField, boolean> = { number: false, expiry: false, cvv: false, name: false };
   private appointmentId = 0;
   private sdkPromise: Promise<void> | null = null;
   private mp: MercadoPagoInstance | null = null;
@@ -117,7 +124,7 @@ export class PaymentDemoComponent implements OnInit, OnDestroy {
     this.api.appointment(this.appointmentId).subscribe({
       next: appointment => {
         this.appointment = appointment;
-        this.cardholderName = appointment.paciente ?? '';
+        this.freeCardName = appointment.paciente ?? '';
         this.loading = false;
         this.integrations.configuracionPago(appointment.id).subscribe({
           next: config => {
@@ -383,7 +390,9 @@ export class PaymentDemoComponent implements OnInit, OnDestroy {
         this.paymentResult = null;
         this.idempotencyKey = this.newIdempotencyKey();
         if (this.paymentConfig?.tarjetaDisponible) setTimeout(() => void this.mountCardFields(), 0);
-      } else if (result.paymentId && result.estado !== 'APROBADO') {
+      } else if (result.estado === 'APROBADO') {
+        this.refreshAppointment();
+      } else if (result.paymentId) {
         this.startStatusPolling();
       }
     } catch {
@@ -403,21 +412,123 @@ export class PaymentDemoComponent implements OnInit, OnDestroy {
     this.busy = true;
     this.formMessage = '';
     const method = this.selectedMethod as 'YAPE' | 'PLIN';
-    this.integrations.registrarPagoWallet(method, {
+    this.integrations.registrarPagoInterno(method, {
       citaId: this.appointment.id,
       ...(method === 'YAPE' ? { celular: this.yapePhone, codigoOperacion: this.yapeCode } : {})
     }, this.idempotencyKey).subscribe({
       next: result => {
-        this.paymentResult = result;
-        this.paymentStatusMessage = result.mensaje;
         this.yapeCode = '';
-        this.busy = false;
+        this.finishInternalPayment(result);
       },
       error: () => {
         this.formMessage = 'No se pudo registrar el pago. Revisa los datos e inténtalo nuevamente.';
         this.yapeCode = '';
         this.busy = false;
+        this.changeDetector.markForCheck();
       }
+    });
+  }
+
+  // ---- Tarjeta crédito/débito (pasarela interna) -------------------------------------------
+
+  get freeCardBrand(): string {
+    switch (this.freeCardNumber.charAt(0)) {
+      case '4': return 'VISA';
+      case '5': return 'MASTERCARD';
+      case '3': return 'AMEX';
+      default: return '';
+    }
+  }
+
+  get freeCardNumberDisplay(): string { return this.freeCardNumber.replace(/(\d{4})(?=\d)/g, '$1 '); }
+
+  get freeCardErrors(): Record<FreeCardField, string> {
+    const touched = this.freeCardTouched;
+    return {
+      number: touched.number && !this.freeCardNumberValid ? 'El número de tarjeta debe tener 16 dígitos.' : '',
+      expiry: touched.expiry && !this.freeCardExpiryValid ? 'Ingresa un vencimiento vigente en formato MM/AA.' : '',
+      cvv: touched.cvv && !this.freeCardCvvValid ? 'El código de seguridad debe tener 3 dígitos.' : '',
+      name: touched.name && !this.freeCardNameValid ? 'Ingresa el nombre del titular.' : ''
+    };
+  }
+
+  get freeCardValid(): boolean {
+    return this.freeCardNumberValid && this.freeCardExpiryValid && this.freeCardCvvValid && this.freeCardNameValid;
+  }
+
+  private get freeCardNumberValid(): boolean { return /^\d{16}$/.test(this.freeCardNumber); }
+
+  private get freeCardCvvValid(): boolean { return /^\d{3}$/.test(this.freeCardCvv); }
+
+  private get freeCardNameValid(): boolean { return this.freeCardName.trim().length >= 3; }
+
+  private get freeCardExpiryValid(): boolean {
+    const match = /^(0[1-9]|1[0-2])\/(\d{2})$/.exec(this.freeCardExpiry);
+    if (!match) return false;
+    const month = Number(match[1]);
+    const year = Number(match[2]);
+    const now = new Date();
+    const currentYear = now.getFullYear() % 100;
+    return year > currentYear || (year === currentYear && month >= now.getMonth() + 1);
+  }
+
+  onFreeCardNumber(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    this.freeCardNumber = this.limitDigits(input.value, 16);
+    input.value = this.freeCardNumberDisplay;
+  }
+
+  onFreeCardExpiry(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const digits = this.limitDigits(input.value, 4);
+    this.freeCardExpiry = digits.length > 2 ? `${digits.slice(0, 2)}/${digits.slice(2)}` : digits;
+    input.value = this.freeCardExpiry;
+  }
+
+  onFreeCardCvv(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    this.freeCardCvv = this.limitDigits(input.value, 3);
+    input.value = this.freeCardCvv;
+  }
+
+  touchFreeCard(field: FreeCardField): void { this.freeCardTouched[field] = true; }
+
+  submitFreeCard(): void {
+    if (this.busy || !this.appointment || this.paymentResult) return;
+    this.freeCardTouched = { number: true, expiry: true, cvv: true, name: true };
+    if (!this.freeCardValid) {
+      this.formMessage = 'Revisa los datos de la tarjeta para continuar.';
+      return;
+    }
+    this.busy = true;
+    this.formMessage = '';
+    // Solo viaja la cita: ni el número, ni el vencimiento, ni el código de seguridad llegan al servidor.
+    this.integrations.registrarPagoInterno('TARJETA', { citaId: this.appointment.id }, this.idempotencyKey).subscribe({
+      next: result => {
+        this.freeCardNumber = '';
+        this.freeCardExpiry = '';
+        this.freeCardCvv = '';
+        this.finishInternalPayment(result);
+      },
+      error: () => {
+        this.formMessage = 'No se pudo registrar el pago. Revisa los datos e inténtalo nuevamente.';
+        this.busy = false;
+        this.changeDetector.markForCheck();
+      }
+    });
+  }
+
+  private finishInternalPayment(result: PaymentResult): void {
+    this.paymentResult = result;
+    this.paymentStatusMessage = result.mensaje;
+    this.busy = false;
+    if (result.estado === 'APROBADO') this.refreshAppointment();
+    this.changeDetector.markForCheck();
+  }
+
+  private refreshAppointment(): void {
+    this.api.appointment(this.appointmentId).subscribe({
+      next: appointment => { this.appointment = appointment; this.changeDetector.markForCheck(); }
     });
   }
 

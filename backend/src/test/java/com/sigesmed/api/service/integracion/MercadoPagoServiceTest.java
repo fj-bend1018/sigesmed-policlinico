@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.content;
@@ -179,7 +180,7 @@ class MercadoPagoServiceTest {
     }
 
     @Test
-    void tarjetaEnvíaTokenIdempotenciaImporteServidorYNotificacion_sinConfirmarAntesDelWebhook() {
+    void tarjetaEnvíaTokenIdempotenciaImporteServidorYNotificacion_yConfirmaLaCitaSiElProveedorApruebaAlInstante() {
         MercadoPagoService service = buildService("ACCESS_MOCK", "secret");
         MockRestServiceServer server = attachMockServer(service);
         Cita appointment = buildCita(10L, 50L);
@@ -187,6 +188,7 @@ class MercadoPagoServiceTest {
         when(txRepo.findByIdempotencyKey(IDEMPOTENCY_KEY)).thenReturn(Optional.empty());
         when(txRepo.findByCita_IdOrderByCreadoEnDesc(10L)).thenReturn(List.of());
         when(txRepo.saveAndFlush(any(PagoTransaccion.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(pagoRepo.save(any(Pago.class))).thenAnswer(inv -> inv.getArgument(0));
         server.expect(requestTo("https://api.mercadopago.com/v1/payments"))
                 .andExpect(method(HttpMethod.POST))
                 .andExpect(header("Authorization", "Bearer ACCESS_MOCK"))
@@ -205,12 +207,17 @@ class MercadoPagoServiceTest {
         MercadoPagoService.PaymentResult result = service.procesarPagoTarjeta(
                 new PagoTarjetaRequest(10L, "card-token", "visa", 1), 50L, IDEMPOTENCY_KEY);
 
-        assertEquals("PENDIENTE_WEBHOOK", result.estado());
+        assertEquals("APROBADO", result.estado());
+        assertEquals("PAY-10", result.paymentId());
         assertEquals(new BigDecimal("40.00"), result.monto());
-        assertEquals(EstadoCita.RESERVADA, appointment.getEstado());
-        verify(pagoRepo, never()).save(any(Pago.class));
+        assertEquals(EstadoCita.CONFIRMADA, appointment.getEstado());
+        ArgumentCaptor<Pago> paid = ArgumentCaptor.forClass(Pago.class);
+        verify(pagoRepo).save(paid.capture());
+        assertEquals("MERCADOPAGO", paid.getValue().getMetodo());
+        verify(citaRepo).save(appointment);
         ArgumentCaptor<PagoTransaccion> saved = ArgumentCaptor.forClass(PagoTransaccion.class);
         verify(txRepo).save(saved.capture());
+        assertEquals("APROBADO", saved.getValue().getEstado());
         assertEquals("MERCADOPAGO_TARJETA", saved.getValue().getProveedor());
         assertEquals(new BigDecimal("40.00"), saved.getValue().getMonto());
         assertEquals(IDEMPOTENCY_KEY, saved.getValue().getIdempotencyKey());
@@ -347,6 +354,86 @@ class MercadoPagoServiceTest {
                 {"id":"PAY-PENDING","status":"in_process","external_reference":"10","transaction_amount":40.00}
                 """, MediaType.APPLICATION_JSON));
         assertEquals("PENDIENTE", inProcess.estado());
+    }
+
+    @Test
+    void pasarelaInternaConfirmaLaCitaConTarjeta_sinGuardarDatosDeTarjeta() {
+        MercadoPagoService service = buildService("ACCESS_MOCK", "secret");
+        Cita appointment = buildCita(10L, 50L);
+        when(citaRepo.findByIdForUpdate(10L)).thenReturn(Optional.of(appointment));
+        when(txRepo.findByIdempotencyKey(IDEMPOTENCY_KEY)).thenReturn(Optional.empty());
+        when(txRepo.findByCita_IdOrderByCreadoEnDesc(10L)).thenReturn(List.of());
+        when(txRepo.saveAndFlush(any(PagoTransaccion.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(pagoRepo.save(any(Pago.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        MercadoPagoService.PaymentResult result = service.registrarPagoInterno(
+                new PagoWalletRequest(10L, null, null), "tarjeta", 50L, IDEMPOTENCY_KEY);
+
+        assertEquals("APROBADO", result.estado());
+        assertEquals(EstadoCita.CONFIRMADA, appointment.getEstado());
+        ArgumentCaptor<PagoTransaccion> saved = ArgumentCaptor.forClass(PagoTransaccion.class);
+        verify(txRepo).saveAndFlush(saved.capture());
+        assertEquals(MercadoPagoService.PROVEEDOR_INTERNO, saved.getValue().getProveedor());
+        assertEquals("APROBADO", saved.getValue().getEstado());
+        ArgumentCaptor<Pago> paid = ArgumentCaptor.forClass(Pago.class);
+        verify(pagoRepo).save(paid.capture());
+        assertEquals("TARJETA", paid.getValue().getMetodo());
+    }
+
+    @Test
+    void pasarelaInternaExigeCelularYCodigoEnYape_yRechazaMediosDesconocidos() {
+        MercadoPagoService service = buildService("ACCESS_MOCK", "secret");
+        assertEquals(400, assertThrows(ResponseStatusException.class,
+                () -> service.registrarPagoInterno(new PagoWalletRequest(10L, null, null), "YAPE", 50L,
+                        IDEMPOTENCY_KEY)).getStatusCode().value());
+        assertEquals(400, assertThrows(ResponseStatusException.class,
+                () -> service.registrarPagoInterno(new PagoWalletRequest(10L, "987654321", "12345"), "YAPE", 50L,
+                        IDEMPOTENCY_KEY)).getStatusCode().value());
+        assertEquals(400, assertThrows(ResponseStatusException.class,
+                () -> service.registrarPagoInterno(new PagoWalletRequest(10L, null, null), "EFECTIVO", 50L,
+                        IDEMPOTENCY_KEY)).getStatusCode().value());
+        verify(pagoRepo, never()).save(any(Pago.class));
+    }
+
+    @Test
+    void pasarelaInternaConYapeGuardaSoloUltimosDigitos_yElReintentoNoDuplicaElPago() {
+        MercadoPagoService service = buildService("ACCESS_MOCK", "secret");
+        Cita appointment = buildCita(10L, 50L);
+        when(citaRepo.findByIdForUpdate(10L)).thenReturn(Optional.of(appointment));
+        when(txRepo.findByIdempotencyKey(IDEMPOTENCY_KEY)).thenReturn(Optional.empty());
+        when(txRepo.findByCita_IdOrderByCreadoEnDesc(10L)).thenReturn(List.of());
+        when(txRepo.saveAndFlush(any(PagoTransaccion.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(pagoRepo.save(any(Pago.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        service.registrarPagoInterno(new PagoWalletRequest(10L, "987654321", "123456"), "YAPE", 50L,
+                IDEMPOTENCY_KEY);
+
+        ArgumentCaptor<PagoTransaccion> saved = ArgumentCaptor.forClass(PagoTransaccion.class);
+        verify(txRepo).saveAndFlush(saved.capture());
+        assertTrue(saved.getValue().getDetalle().contains("4321"));
+        assertFalse(saved.getValue().getDetalle().contains("123456"));
+
+        when(txRepo.findByIdempotencyKey(IDEMPOTENCY_KEY)).thenReturn(Optional.of(saved.getValue()));
+        MercadoPagoService.PaymentResult replay = service.registrarPagoInterno(
+                new PagoWalletRequest(10L, "987654321", "123456"), "YAPE", 50L, IDEMPOTENCY_KEY);
+        assertEquals("APROBADO", replay.estado());
+        verify(pagoRepo, times(1)).save(any(Pago.class));
+    }
+
+    @Test
+    void pasarelaInternaRechazaCitaAjenaOYaConfirmada() {
+        MercadoPagoService service = buildService("ACCESS_MOCK", "secret");
+        Cita appointment = buildCita(10L, 50L);
+        when(citaRepo.findByIdForUpdate(10L)).thenReturn(Optional.of(appointment));
+        when(txRepo.findByIdempotencyKey(IDEMPOTENCY_KEY)).thenReturn(Optional.empty());
+        assertEquals(403, assertThrows(ResponseStatusException.class,
+                () -> service.registrarPagoInterno(new PagoWalletRequest(10L, null, null), "TARJETA", 99L,
+                        IDEMPOTENCY_KEY)).getStatusCode().value());
+        ReflectionTestUtils.setField(appointment, "estado", EstadoCita.CONFIRMADA);
+        assertEquals(409, assertThrows(ResponseStatusException.class,
+                () -> service.registrarPagoInterno(new PagoWalletRequest(10L, null, null), "TARJETA", 50L,
+                        IDEMPOTENCY_KEY)).getStatusCode().value());
+        verify(pagoRepo, never()).save(any(Pago.class));
     }
 
     @Test
