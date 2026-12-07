@@ -1,0 +1,66 @@
+<section class="assistant-panel" *ngIf="open" id="asistente-panel" role="dialog" aria-label="Asistente de ayuda"
+         (keydown.escape)="close()">
+  <header class="assistant-panel__head">
+    <span class="assistant-panel__avatar" aria-hidden="true">
+      <svg viewBox="0 0 48 48" focusable="false"><use href="#assistant-robot"/></svg>
+    </span>
+    <div class="assistant-panel__title">
+      <strong>Asistente SIGESMED</strong>
+      <small>{{ isGuest ? 'Información del policlínico' : 'Tu asistente personal' }}</small>
+    </div>
+    <button type="button" class="assistant-panel__close" (click)="close()" aria-label="Cerrar asistente">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+    </button>
+  </header>
+
+  <div class="assistant-panel__log" #log role="log" aria-live="polite" aria-relevant="additions">
+    <div *ngFor="let m of messages" class="assistant-msg" [class.assistant-msg--user]="m.sender === 'user'">
+      <p>{{ m.text }}</p>
+      <small *ngIf="m.source && m.sender === 'bot'">{{ m.source }}</small>
+    </div>
+    <div class="assistant-msg assistant-msg--typing" *ngIf="loading" aria-label="El asistente está escribiendo">
+      <span></span><span></span><span></span>
+    </div>
+  </div>
+
+  <div class="assistant-panel__guest" *ngIf="isGuest">
+    <a routerLink="/registro" class="assistant-cta assistant-cta--primary" (click)="close()">Crear cuenta</a>
+    <a routerLink="/login" class="assistant-cta" (click)="close()">Iniciar sesión</a>
+  </div>
+
+  <div class="assistant-panel__chips">
+    <button type="button" class="assistant-chip" *ngFor="let s of suggestions" (click)="ask(s.question)" [disabled]="loading">{{ s.label }}</button>
+  </div>
+
+  <form class="assistant-panel__form" (ngSubmit)="send()">
+    <label class="visually-hidden" for="asistente-input">Escribe tu pregunta</label>
+    <input id="asistente-input" name="pregunta" type="text" [(ngModel)]="input" maxlength="280" autocomplete="off"
+           placeholder="Escribe tu pregunta…">
+    <button type="submit" class="assistant-send" [disabled]="loading || !input.trim()" aria-label="Enviar pregunta">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12 20 4l-4 16-4.5-6.5L4 12Z" fill="currentColor"/></svg>
+    </button>
+  </form>
+</section>
+
+<svg class="assistant-defs" width="0" height="0" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="assistant-robot" viewBox="0 0 48 48">
+      <line x1="24" y1="5" x2="24" y2="11" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+      <circle cx="24" cy="4.5" r="2.4" fill="currentColor"/>
+      <rect x="9" y="11" width="30" height="24" rx="9" fill="currentColor"/>
+      <rect x="13.5" y="16" width="21" height="14" rx="6" fill="#ffffff"/>
+      <circle cx="19.5" cy="23" r="2.6" fill="#17613e"/>
+      <circle cx="28.5" cy="23" r="2.6" fill="#17613e"/>
+      <rect x="4" y="19" width="3.6" height="9" rx="1.8" fill="currentColor"/>
+      <rect x="40.4" y="19" width="3.6" height="9" rx="1.8" fill="currentColor"/>
+      <path d="M17 39h14l-2 5H19l-2-5Z" fill="currentColor"/>
+    </symbol>
+  </defs>
+</svg>
+
+<button type="button" class="assistant-fab" (click)="toggle()" [attr.aria-expanded]="open"
+        aria-controls="asistente-panel" [attr.aria-label]="open ? 'Cerrar asistente de ayuda' : 'Abrir asistente de ayuda'"
+        title="Asistente de ayuda">
+  <svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><use href="#assistant-robot"/></svg>
+  <span class="assistant-fab__ping" aria-hidden="true"></span>
+</button>

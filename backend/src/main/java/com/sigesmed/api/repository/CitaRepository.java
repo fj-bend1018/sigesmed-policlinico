@@ -84,6 +84,19 @@ public interface CitaRepository extends JpaRepository<Cita, Long> {
     @Query("""
         select c from Cita c
         join fetch c.horario h
+        left join fetch h.doctor
+        join fetch c.paciente p
+        left join fetch c.especialidad
+        left join fetch c.servicioComplementario
+        where p.usuario.id = :usuarioId and c.estado in :states and h.fecha >= :hoy
+        order by h.fecha asc, h.hora asc
+        """)
+    List<Cita> findProximasByUsuario(@Param("usuarioId") Long usuarioId,
+            @Param("states") Collection<EstadoCita> states, @Param("hoy") LocalDate hoy);
+
+    @Query("""
+        select c from Cita c
+        join fetch c.horario h
         left join fetch h.doctor d
         left join fetch d.especialidades
         join fetch c.paciente

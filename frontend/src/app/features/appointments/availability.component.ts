@@ -163,6 +163,12 @@ export class AvailabilityComponent implements OnInit {
     return 'Servicio complementario del policlínico.';
   }
 
+  /** Destino de "Inicio" y "Salir": el portal del usuario con sesión, o la página principal si es visitante. */
+  get homeLink(): string {
+    const session = this.auth.currentSession();
+    return session ? `/${session.portal}` : '/';
+  }
+
   constructor(private readonly api: AppointmentApiService, private readonly router: Router,
       private readonly route: ActivatedRoute, private readonly auth: AuthService,
       private readonly drafts: AppointmentDraftService, private readonly errors: ErrorMessageService) { }

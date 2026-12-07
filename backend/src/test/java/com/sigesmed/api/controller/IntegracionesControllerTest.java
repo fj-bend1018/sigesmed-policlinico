@@ -466,8 +466,8 @@ class IntegracionesControllerTest {
         IntegracionesController direct = new IntegracionesController(
                 proveedorDni, dniRateLimiter, feriadosService, rxNormService, asistenteService,
                 mercadoPagoService, new DocumentoExportService(), citaRepository, recetaRepository);
-        direct.consultarAsistente(null);
-        direct.consultarAsistente(new IntegracionesController.AsistenteRequest("ok"));
+        direct.consultarAsistente(null, null);
+        direct.consultarAsistente(new IntegracionesController.AsistenteRequest("ok"), null);
         org.junit.jupiter.api.Assertions.assertThrows(org.springframework.web.server.ResponseStatusException.class,
                 () -> direct.verificarPago(null, null));
         when(mercadoPagoService.validarFirmaWebhook("sig", "req", null)).thenReturn(true);

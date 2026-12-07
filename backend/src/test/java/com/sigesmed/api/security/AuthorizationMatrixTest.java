@@ -208,6 +208,7 @@ class AuthorizationMatrixTest {
         when(exportService.generarReporteCitasExcel(any())).thenReturn("PK".getBytes());
         when(proveedorDni.consultar(anyString())).thenReturn(new ProveedorDni.DniLookupResult("72050729", "Fabrizio", "Durand", "Bendezu", "Fabrizio Durand Bendezu", "apisperu", true, "ok", "MASCULINO"));
         when(asistenteService.consultar(anyString())).thenReturn(new AsistenteService.AsistenteResponse("ok", "FAQ", false));
+        when(asistenteService.consultarPublico(anyString())).thenReturn(new AsistenteService.AsistenteResponse("ok", "FAQ", false));
         when(mercadoPagoService.verificarYRegistrarPagoParaUsuario("PAY-AJENO", 11L, "PACIENTE"))
                 .thenThrow(new ResponseStatusException(HttpStatus.FORBIDDEN));
         when(mercadoPagoService.verificarYRegistrarPagoParaUsuario("PAY-1", 10L, "PACIENTE"))
@@ -232,6 +233,7 @@ class AuthorizationMatrixTest {
                 Arguments.of("/api/v1/servicios-complementarios", HttpMethod.GET, null, 200, 200, 200, 200, 200),
                 Arguments.of("/api/v1/feriados/2026", HttpMethod.GET, null, 200, 200, 200, 200, 200),
                 Arguments.of("/api/v1/integraciones/dni/72050729", HttpMethod.GET, null, 200, 200, 200, 200, 200),
+                Arguments.of("/api/v1/publico/asistente?pregunta=horarios", HttpMethod.GET, null, 200, 200, 200, 200, 200),
 
                 Arguments.of("/api/v1/cuenta/me", HttpMethod.GET, null, 401, 200, 200, 200, 200),
                 Arguments.of("/api/v1/asistente/consultar", HttpMethod.POST, "{\"pregunta\":\"hola\"}", 401, 200, 200, 200, 200),

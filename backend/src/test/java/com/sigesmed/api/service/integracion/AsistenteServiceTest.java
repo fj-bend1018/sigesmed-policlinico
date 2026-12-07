@@ -194,4 +194,23 @@ class AsistenteServiceTest {
             httpLogger.detachAppender(appender);
         }
     }
+
+    @Test
+    void consultarPublico_soloInfoPublicaYSiempreInvitaARegistrarse() {
+        AsistenteService service = new AsistenteService("", espRepo, srvRepo);
+        assertTrue(service.consultarPublico("¿Cuál es el horario?").respuesta().contains("8:00 a. m."));
+        assertTrue(service.consultarPublico("¿Qué especialidades hay?").respuesta().contains("Pediatría general"));
+        assertTrue(service.consultarPublico("¿Qué especialidades hay?").respuesta().contains("Crear cuenta"));
+        assertTrue(service.consultarPublico("¿Dónde están ubicados?").respuesta().contains("Alfonso Ugarte"));
+        assertTrue(service.consultarPublico("teléfono de contacto").respuesta().contains("351-6775"));
+        assertTrue(service.consultarPublico("¿Qué medios de pago aceptan?").respuesta().contains("Yape"));
+        assertTrue(service.consultarPublico("quiero reservar").respuesta().contains("Crear cuenta"));
+        assertTrue(service.consultarPublico("").respuesta().contains("inicia sesión"));
+        assertTrue(service.consultarPublico(null).respuesta().contains("inicia sesión"));
+        assertTrue(service.consultarPublico("algo sin relación").respuesta().contains("inicia sesión"));
+        String privado = service.consultarPublico("¿Cuándo es mi próxima cita?").respuesta();
+        assertTrue(privado.contains("iniciar sesión"));
+        assertFalse(service.consultarPublico("hola").geminiActivo());
+        assertTrue(service.consultarPublico("x".repeat(500)).respuesta().contains("inicia sesión"));
+    }
 }

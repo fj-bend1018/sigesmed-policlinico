@@ -1,6 +1,7 @@
 package com.sigesmed.api.service.integracion;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
 
@@ -107,6 +108,62 @@ public class AsistenteService {
         return new AsistenteResponse(faqLocal(q, especialidades, servicios), "FAQ SIGESMED", false);
     }
 
+    private static final String INVITACION =
+            " Para reservar y ver tus citas, crea tu cuenta en «Crear cuenta» o, si ya tienes una, inicia sesión.";
+
+    /**
+     * Respuesta para visitantes sin sesión: solo información pública del policlínico, sin IA externa
+     * y sin datos personales. Siempre sugiere crear una cuenta o iniciar sesión.
+     */
+    public AsistenteResponse consultarPublico(String pregunta) {
+        String q = pregunta == null ? "" : pregunta.trim();
+        if (q.length() > 300) {
+            q = q.substring(0, 300);
+        }
+        String lower = q.toLowerCase(Locale.ROOT);
+        String respuesta;
+        if (lower.isEmpty()) {
+            respuesta = "Hola, soy el asistente del policlínico. Puedo contarte los horarios de atención, "
+                    + "las especialidades y la ubicación." + INVITACION;
+        } else if (lower.contains("medios de pago") || lower.contains("formas de pago") || lower.contains("aceptan")) {
+            respuesta = "Al reservar puedes pagar con tarjeta (Mercado Pago), Yape o Plin." + INVITACION;
+        } else if (pideDatosPersonales(lower)) {
+            respuesta = "Para consultar o gestionar tus citas, pagos, recetas y datos personales necesitas iniciar sesión. "
+                    + "Si aún no tienes cuenta, puedes crearla gratis en «Crear cuenta».";
+        } else if (lower.contains("horario") || lower.contains("a qué hora") || lower.contains("abre") || lower.contains("cierra")) {
+            respuesta = "Atendemos de lunes a sábado de 8:00 a. m. a 8:00 p. m." + INVITACION;
+        } else if (lower.contains("especial") || lower.contains("servicio") || lower.contains("doctor")
+                || lower.contains("médico") || lower.contains("medico") || lower.contains("pediatr")
+                || lower.contains("laboratorio") || lower.contains("ecograf")) {
+            String especialidades = especialidadRepository.findAll().stream()
+                    .map(e -> e.getNombre()).collect(Collectors.joining(", "));
+            String servicios = servicioRepository.findAll().stream()
+                    .map(s -> s.getNombre()).collect(Collectors.joining(", "));
+            respuesta = "Especialidades: " + (especialidades.isBlank() ? "Pediatría general, Medicina familiar" : especialidades)
+                    + ". Servicios complementarios: " + (servicios.isBlank() ? "Laboratorio clínico, Ecografías" : servicios)
+                    + "." + INVITACION;
+        } else if (lower.contains("ubic") || lower.contains("direc") || lower.contains("llegar")
+                || lower.contains("dónde") || lower.contains("donde")) {
+            respuesta = "Estamos en la esquina de Av. Alfonso Ugarte con Av. La Esperanza, San Gregorio, Ate, Lima. "
+                    + "Atendemos de lunes a sábado de 8:00 a. m. a 8:00 p. m.";
+        } else if (lower.contains("tel") || lower.contains("contact") || lower.contains("llam") || lower.contains("correo")) {
+            respuesta = "Puedes llamarnos al (01) 351-6775 o (01) 352-0695, o escribirnos a psaludchosica@hotmail.com.";
+        } else if (lower.contains("registr") || lower.contains("cuenta") || lower.contains("reserv")) {
+            respuesta = "Para reservar una cita primero crea tu cuenta en «Crear cuenta». Si ya tienes una, inicia sesión." ;
+        } else {
+            respuesta = "Atendemos de lunes a sábado de 8:00 a. m. a 8:00 p. m. en San Gregorio, Ate. "
+                    + "Puedo contarte sobre horarios, especialidades y ubicación." + INVITACION;
+        }
+        return new AsistenteResponse(respuesta, "FAQ SIGESMED", false);
+    }
+
+    private static boolean pideDatosPersonales(String lower) {
+        return lower.contains("mi cita") || lower.contains("próxima cita") || lower.contains("proxima cita") || lower.contains("mis cita") || lower.contains("mi pago")
+                || lower.contains("mis pago") || lower.contains("mi receta") || lower.contains("mis receta")
+                || lower.contains("resultado") || lower.contains("historial") || lower.contains("mi perfil")
+                || lower.contains("mis datos") || lower.contains("cancelar") || lower.contains("reprogramar");
+    }
+
     private String faqLocal(String q, String especialidades, String servicios) {
         String lower = q.toLowerCase();
         if (lower.contains("reprogram") || lower.contains("cancel")) {
@@ -115,7 +172,7 @@ public class AsistenteService {
         if (lower.contains("ubic") || lower.contains("direc") || lower.contains("llegar")) {
             return "Estamos en la esquina de Av. Alfonso Ugarte con Av. La Esperanza, San Gregorio, Ate. Horario: Lun a Sáb de 8:00 a. m. a 8:00 p. m.";
         }
-        if (lower.contains("especial") || lower.contains("serv") || lower.contains("atend")) {
+        if (lower.contains("especial") || lower.contains("servicio") || lower.contains("atend")) {
             return "Especialidades: " + (especialidades.isBlank() ? "Pediatría general, Medicina familiar" : especialidades)
                     + ". Servicios complementarios: " + (servicios.isBlank() ? "Laboratorio clínico, Ecografías" : servicios) + ".";
         }

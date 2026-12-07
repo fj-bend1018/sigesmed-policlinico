@@ -1682,3 +1682,23 @@ main.page-shell:has(.public-home) {
   max-height: 44px !important;
   border: 0;
 }
+
+/* Efecto global de botones: elevación y sombra al pasar el mouse, sin tocar colores ni texto. */
+:where(button, .btn, [role="button"], input[type="button"], input[type="submit"], input[type="reset"], a[class*="btn"], a[class*="button"]) {
+  transition: translate .18s ease, box-shadow .18s ease, background-color .18s ease,
+    border-color .18s ease, color .18s ease, filter .18s ease;
+}
+:is(button, .btn, [role="button"], input[type="button"], input[type="submit"], input[type="reset"], a[class*="btn"], a[class*="button"]):hover:not(:disabled):not(.disabled):not([aria-disabled="true"]):not(.btn-close):not(.navbar-toggler):not(.booking-calendar__day):not(:focus-visible) {
+  translate: 0 -2px;
+  filter: brightness(1.05) saturate(1.05);
+  box-shadow: 0 8px 18px rgb(14 66 42 / 26%) !important;
+}
+:is(button, .btn, [role="button"], input[type="button"], input[type="submit"], input[type="reset"], a[class*="btn"], a[class*="button"]):active:not(:disabled):not(.disabled):not([aria-disabled="true"]):not(.btn-close):not(.navbar-toggler):not(.booking-calendar__day) {
+  translate: 0 0;
+  filter: brightness(.97);
+  box-shadow: 0 3px 8px rgb(14 66 42 / 24%) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(button, .btn, [role="button"], input[type="button"], input[type="submit"], input[type="reset"], a[class*="btn"], a[class*="button"]):hover,
+  :is(button, .btn, [role="button"], input[type="button"], input[type="submit"], input[type="reset"], a[class*="btn"], a[class*="button"]):active { translate: none; }
+}

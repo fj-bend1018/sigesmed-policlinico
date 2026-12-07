@@ -110,6 +110,13 @@ export class IntegracionesApiService {
     );
   }
 
+  consultarAsistentePublico(pregunta: string): Observable<{ respuesta: string; fuente: string; geminiActivo: boolean }> {
+    return this.http.get<{ respuesta: string; fuente: string; geminiActivo: boolean }>(
+      `${this.baseUrl}/publico/asistente`,
+      { params: { pregunta }, withCredentials: true }
+    );
+  }
+
   descargarTicketPdf(citaId: number): Observable<Blob> {
     return this.http.get(`${this.baseUrl}/citas/${citaId}/ticket.pdf`, { responseType: 'blob', withCredentials: true });
   }

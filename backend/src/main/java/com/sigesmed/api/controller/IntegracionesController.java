@@ -1,5 +1,9 @@
 package com.sigesmed.api.controller;
 
+import java.time.Clock;
+import java.time.Duration;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -7,11 +11,13 @@ import java.util.Map;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.sigesmed.api.domain.entity.Cita;
 import com.sigesmed.api.domain.entity.Receta;
+import com.sigesmed.api.domain.enums.EstadoCita;
 import com.sigesmed.api.dto.pago.PagoTarjetaRequest;
 import com.sigesmed.api.dto.pago.PagoWalletRequest;
 import com.sigesmed.api.repository.CitaRepository;
 import com.sigesmed.api.repository.RecetaRepository;
 import com.sigesmed.api.security.UsuarioPrincipal;
+import com.sigesmed.api.service.integracion.AsistentePersonalizado;
 import com.sigesmed.api.service.integracion.AsistenteService;
 import com.sigesmed.api.service.integracion.DniRateLimiter;
 import com.sigesmed.api.service.integracion.DocumentoExportService;
@@ -49,6 +55,9 @@ public class IntegracionesController {
     private final DocumentoExportService documentoExportService;
     private final CitaRepository citaRepository;
     private final RecetaRepository recetaRepository;
+    private static final ZoneId ZONA_LIMA = ZoneId.of("America/Lima");
+    private final DniRateLimiter asistentePublicoLimiter =
+            new DniRateLimiter(Clock.systemUTC(), 20, Duration.ofMinutes(1));
 
     public IntegracionesController(
             ProveedorDni proveedorDni,
@@ -109,11 +118,38 @@ public class IntegracionesController {
     public record AsistenteRequest(String pregunta) { }
 
     @PostMapping("/asistente/consultar")
-    public AsistenteService.AsistenteResponse consultarAsistente(@RequestBody AsistenteRequest req) {
+    @Transactional(readOnly = true)
+    public AsistenteService.AsistenteResponse consultarAsistente(@RequestBody AsistenteRequest req,
+            @AuthenticationPrincipal UsuarioPrincipal user) {
         if (req != null && req.pregunta() != null && req.pregunta().length() > 2000) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La consulta excede 2000 caracteres.");
         }
-        return asistenteService.consultar(req != null ? req.pregunta() : "");
+        String pregunta = req != null ? req.pregunta() : "";
+        if (user != null && "PACIENTE".equals(user.getRole()) && AsistentePersonalizado.preguntaPorCitas(pregunta)) {
+            List<Cita> citas = citaRepository.findProximasByUsuario(
+                    user.getId(), EstadoCita.ACTIVAS, LocalDate.now(ZONA_LIMA));
+            return new AsistenteService.AsistenteResponse(
+                    AsistentePersonalizado.responder(citas), "Tu cuenta SIGESMED", false);
+        }
+        return asistenteService.consultar(pregunta);
+    }
+
+    /** Asistente para visitantes sin sesión: solo información pública y sugerencia de crear cuenta. */
+    @GetMapping("/publico/asistente")
+    public AsistenteService.AsistenteResponse consultarAsistentePublico(
+            @RequestParam(defaultValue = "") String pregunta, HttpServletRequest request) {
+        if (pregunta.length() > 300) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La consulta excede 300 caracteres.");
+        }
+        String forwarded = request.getHeader("X-Forwarded-For");
+        String clientIp = (forwarded != null && !forwarded.isBlank())
+                ? forwarded.split(",")[0].trim()
+                : request.getRemoteAddr();
+        if (!asistentePublicoLimiter.allow(clientIp)) {
+            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,
+                    "Demasiadas consultas. Intenta nuevamente en un minuto.");
+        }
+        return asistenteService.consultarPublico(pregunta);
     }
 
     @GetMapping("/citas/{id}/ticket.pdf")

@@ -1,9 +1,12 @@
 <section class="booking-page" aria-labelledby="availability-title">
   <div class="booking-frame">
     <nav class="booking-breadcrumb" aria-label="Ruta de navegación">
-      <a routerLink="/">Inicio</a>
+      <a [routerLink]="homeLink">Inicio</a>
       <span aria-hidden="true">/</span>
       <span aria-current="page">Reservar cita</span>
+      <a class="booking-exit" [routerLink]="homeLink" title="Salir sin reservar">
+        <span aria-hidden="true">✕</span> Salir de la reserva
+      </a>
     </nav>
 
     <header class="booking-intro booking-hero-banner">

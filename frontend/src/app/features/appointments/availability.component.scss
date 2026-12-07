@@ -21,6 +21,18 @@
 .booking-breadcrumb { display: flex; align-items: center; gap: .6rem; margin-bottom: 1rem; color: var(--booking-muted); font-size: .84rem; font-weight: 600; }
 .booking-breadcrumb a { color: var(--booking-green-deep); font-weight: 750; text-decoration: none; }
 .booking-breadcrumb a:hover { text-decoration: underline; }
+.booking-breadcrumb .booking-exit {
+  margin-left: auto;
+  padding: .4rem .85rem;
+  border: 1.5px solid #b9cfc0;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--booking-green-deep);
+  font-size: .82rem;
+  font-weight: 750;
+  text-decoration: none;
+}
+.booking-breadcrumb .booking-exit:hover { border-color: var(--booking-green-deep); background: #eef6f0; text-decoration: none; }
 
 /* CABECERA FOTOGRÁFICA DE RESERVA */
 .booking-hero-banner {
@@ -387,12 +399,14 @@
   font-size: .88rem;
   font-weight: 700;
   cursor: pointer;
-  transition: background-color .15s ease, border-color .15s ease, transform .15s ease;
+  transition: background-color .15s ease, border-color .15s ease, transform .15s ease, box-shadow .15s ease, color .15s ease;
 }
-.booking-calendar__day:hover:not(:disabled) {
+.booking-calendar__day:hover:not(:disabled):not(.is-selected) {
   border-color: var(--booking-green);
-  background: #eef6f0;
-  transform: translateY(-1px);
+  background: #dcefe2;
+  color: var(--booking-green-deep);
+  box-shadow: 0 6px 14px rgb(14 66 42 / 18%);
+  transform: translateY(-2px);
 }
 .booking-calendar__day.is-today:not(.is-selected) {
   border-color: #d4af37;
@@ -404,6 +418,14 @@
   color: #fff;
   box-shadow: 0 6px 14px rgb(7 34 21 / 20%);
 }
+.booking-calendar__day.is-selected:hover:not(:disabled) {
+  border-color: var(--booking-green-deep);
+  background: var(--booking-green-deep);
+  color: #fff;
+  box-shadow: 0 10px 20px rgb(7 34 21 / 32%);
+  transform: translateY(-2px);
+}
+.booking-calendar__day:focus-visible { outline: 3px solid #d4af37; outline-offset: 2px; }
 .booking-calendar__day:disabled {
   background: transparent;
   color: #b4c2b8;

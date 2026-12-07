@@ -145,7 +145,7 @@
   position: fixed;
   z-index: 20;
   right: clamp(1rem, 2.5vw, 2rem);
-  bottom: clamp(1rem, 2.5vw, 2rem);
+  bottom: calc(clamp(1rem, 2.5vw, 2rem) + 4.5rem);
   display: grid;
   width: 3.15rem;
   height: 3.15rem;

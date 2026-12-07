@@ -6,10 +6,11 @@ import { AuthSession } from './core/auth/auth.models';
 import { SessionTransitionService } from './core/auth/session-transition.service';
 import { AppointmentDraftService } from './core/appointments/appointment-draft.service';
 import { ErrorMessageService } from './core/http/error-message.service';
+import { AssistantWidgetComponent } from './shared/assistant/assistant-widget.component';
 
 @Component({
     selector: 'app-root',
-    imports: [CommonModule, RouterLink, RouterOutlet],
+    imports: [CommonModule, RouterLink, RouterOutlet, AssistantWidgetComponent],
     templateUrl: './app.component.html',
     styleUrl: './app.component.scss'
 })
@@ -22,6 +23,7 @@ export class AppComponent implements OnInit, OnDestroy {
   routeTransitionActive = false;
   showPublicChrome = true;
   isFullBleed = false;
+  showAssistant = true;
   readonly errorMessage$ = this.errors.message$;
   readonly sessionTransition$ = this.sessionTransition.state$;
   private readonly splashTimers: ReturnType<typeof setTimeout>[] = [];
@@ -102,6 +104,7 @@ export class AppComponent implements OnInit, OnDestroy {
       || clean.startsWith('/administrador') || clean.startsWith('/doctor');
     this.showPublicChrome = !isAuth && !isPortal;
     this.isFullBleed = clean === '/' || isAuth || isPortal;
+    this.showAssistant = !clean.startsWith('/paciente/ayuda');
   }
 
   private beginRouteTransition(): void {

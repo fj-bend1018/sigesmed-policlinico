@@ -68,6 +68,7 @@ public class SecurityConfiguration {
                                 "/api/v1/servicios-complementarios",
                                 "/api/v1/servicios-complementarios/*/horarios",
                                 "/api/v1/feriados/**",
+                                "/api/v1/publico/asistente",
                                 "/api/v1/integraciones/dni/*").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/pagos/mercadopago/webhook").permitAll()
                         .requestMatchers("/api/v1/health", "/api/v1/csrf",
