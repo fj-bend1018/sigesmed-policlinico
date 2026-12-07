@@ -227,7 +227,13 @@ export class PaymentDemoComponent implements OnInit, OnDestroy {
       if (requestId !== this.cardMethodRequest || !this.mp) return;
       const method = methods.results?.[0];
       const settings = method?.settings?.[0];
-      const numberSettings = settings?.card_number;
+      const providerNumberSettings = settings?.card_number;
+      // Mercado Pago informa 19 dígitos para algunos BIN Visa, pero sus tarjetas reales y de
+      // prueba usan 16. Se fija el largo estándar por marca para no rechazar tarjetas válidas.
+      const standardLength = this.standardCardLength(method?.id);
+      const numberSettings = providerNumberSettings && standardLength
+        ? { ...providerNumberSettings, length: standardLength }
+        : providerNumberSettings;
       const securitySettings = settings?.security_code;
       if (method && numberSettings && securitySettings && this.mpFields.length === 3) {
         this.cardNumberLength = numberSettings.length;
@@ -250,6 +256,22 @@ export class PaymentDemoComponent implements OnInit, OnDestroy {
       this.cardFieldErrors.cardNumber = 'No se pudo verificar el formato de la tarjeta. Inténtalo nuevamente.';
     }
     this.changeDetector.markForCheck();
+  }
+
+  private standardCardLength(methodId?: string): number | null {
+    switch ((methodId ?? '').toLowerCase()) {
+      case 'visa':
+      case 'debvisa':
+      case 'master':
+      case 'debmaster':
+        return 16;
+      case 'amex':
+        return 15;
+      case 'diners':
+        return 14;
+      default:
+        return null;
+    }
   }
 
   private bindCardFieldEvents(name: SecureCardField, field: MpField): void {
