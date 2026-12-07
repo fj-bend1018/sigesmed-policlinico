@@ -130,7 +130,6 @@
                 <input id="payer-email" type="email" [value]="item.correoPaciente || ''" readonly autocomplete="email">
               </div>
               <p class="payment-inline-alert" *ngIf="formMessage" role="alert">{{ formMessage }}</p>
-              <p class="payment-inline-alert" *ngIf="paymentStatusMessage" role="status" aria-live="polite">{{ paymentStatusMessage }}</p>
               <div class="payment-info-note" role="note" *ngIf="!paymentConfig?.tarjetaDisponible">
                 <span aria-hidden="true">i</span><p>El pago con tarjeta no está habilitado ahora. Contacta con recepción para continuar.</p>
               </div>
@@ -163,7 +162,6 @@
                 <small id="yape-code-help">El código se usa para validar el registro y no queda guardado.</small>
               </div>
               <p class="payment-inline-alert" *ngIf="formMessage" role="alert">{{ formMessage }}</p>
-              <p class="payment-inline-alert" *ngIf="paymentStatusMessage" role="status" aria-live="polite">{{ paymentStatusMessage }}</p>
               <button class="btn btn-primary payment-submit" type="submit" [disabled]="busy || !!paymentResult" [attr.aria-busy]="busy">
                 {{ busy ? 'Registrando…' : 'Registrar pago con Yape' }} <span aria-hidden="true">→</span>
               </button>
@@ -179,7 +177,6 @@
               <span aria-hidden="true">i</span><p>La cita permanecerá reservada hasta que recepción confirme el pago.</p>
             </div>
             <p class="payment-inline-alert" *ngIf="formMessage" role="alert">{{ formMessage }}</p>
-            <p class="payment-inline-alert" *ngIf="paymentStatusMessage" role="status" aria-live="polite">{{ paymentStatusMessage }}</p>
             <button class="btn btn-primary payment-submit" type="button" [disabled]="busy || !!paymentResult"
                     [attr.aria-busy]="busy" (click)="submitWallet()">
               {{ busy ? 'Registrando…' : 'Registrar pago con Plin' }} <span aria-hidden="true">→</span>

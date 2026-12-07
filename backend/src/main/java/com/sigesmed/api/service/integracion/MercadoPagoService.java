@@ -127,7 +127,7 @@ public class MercadoPagoService {
         this.transaccionRepository = transaccionRepository;
         JdkClientHttpRequestFactory rf = new JdkClientHttpRequestFactory(
                 HttpClient.newBuilder().connectTimeout(Duration.ofMillis(4500)).build());
-        rf.setReadTimeout(Duration.ofMillis(7000));
+        rf.setReadTimeout(Duration.ofSeconds(30));
         this.restClient = RestClient.builder().requestFactory(rf).build();
     }
 
@@ -228,6 +228,7 @@ public class MercadoPagoService {
             return new PaymentResult("RECHAZADO", null, cita.getId(), importe,
                     "No se pudo procesar el pago. Revisa los datos e inténtalo nuevamente.");
         } catch (ResourceAccessException ex) {
+            log.warn("Sin respuesta de Mercado Pago para la cita {}: {}", cita.getId(), ex.getMessage());
             existente.setDetalle("No se recibió respuesta del proveedor; la solicitud conserva su clave de idempotencia.");
             transaccionRepository.save(existente);
             return new PaymentResult("PENDIENTE", null, cita.getId(), importe,
