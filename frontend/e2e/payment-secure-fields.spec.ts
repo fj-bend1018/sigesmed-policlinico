@@ -6,12 +6,15 @@ test('Los campos seguros de tarjeta cargan sin CSP ni excepciones y aceptan dato
 
   const browserErrors: Array<{ type: 'console' | 'pageerror'; detail: string }> = [];
   const failedApiRequests: string[] = [];
+  const cspInlineHashes = new Set<string>();
   let paymentPostCount = 0;
   let watchingPayment = false;
   page.on('console', message => {
     if (watchingPayment && message.type() === 'error') {
       const url = message.location().url ? new URL(message.location().url).host : 'sin-origen';
-      browserErrors.push({ type: 'console', detail: `${url}: ${message.text()}` });
+      const detail = message.text();
+      for (const hash of detail.match(/sha256-[A-Za-z0-9+/=]+/g) ?? []) cspInlineHashes.add(hash);
+      browserErrors.push({ type: 'console', detail: `${url}: ${detail}` });
     }
   });
   page.on('pageerror', error => {
@@ -29,16 +32,19 @@ test('Los campos seguros de tarjeta cargan sin CSP ni excepciones y aceptan dato
     }
   });
   await page.addInitScript(() => {
-    const w = window as Window & { __sigesmedCspViolations?: Array<{ directive: string; blocked: string }> };
+    const w = window as Window & { __sigesmedCspViolations?: Array<{ directive: string; blocked: string; sourceHost: string; line: number }> };
     w.__sigesmedCspViolations ??= [];
     window.addEventListener('securitypolicyviolation', event => {
-      w.__sigesmedCspViolations!.push({ directive: event.violatedDirective, blocked: event.blockedURI });
+      let sourceHost = '';
+      try { sourceHost = new URL(event.sourceFile).host; } catch { /* Inline sources have no URL. */ }
+      w.__sigesmedCspViolations!.push({ directive: event.violatedDirective, blocked: event.blockedURI, sourceHost, line: event.lineNumber });
     });
   });
 
   const seed = randomBytes(4).toString('hex');
-  const dni = String(randomInt(10_000_000, 100_000_000));
+  const dni = String(randomInt(10_000_000, 99_999_999));
   const password = randomBytes(9).toString('hex');
+  const email = `mp.fields.${seed}@sigesmed.test`;
   let appointmentId = '';
   let paymentConfigPromise: Promise<Response> | null = null;
   page.on('dialog', dialog => dialog.accept());
@@ -89,30 +95,31 @@ test('Los campos seguros de tarjeta cargan sin CSP ni excepciones y aceptan dato
   }));
 
   await page.goto('/registro');
-  await page.locator('#name').fill('Paciente');
-  await page.locator('#lastName').fill('APRO');
-  await page.locator('#secondLastName').fill('MercadoPago');
-  await page.locator('#dni').fill(dni);
-  await page.locator('#birthDate').fill('1996-05-14');
-  await page.locator('#celular').fill('987654321');
-  await page.locator('#email').fill(`mp.fields.${seed}@sigesmed.test`);
-  await page.locator('#newPassword').fill(password);
-  await page.locator('button.sg-gender-opt', { hasText: 'Femenino' }).click();
-  const registrationResponse = page.waitForResponse(response =>
-    response.request().method() === 'POST' && response.url().endsWith('/api/v1/auth/registro'), { timeout: 30_000 })
-    .catch(() => null);
-  await page.locator('button.sg-auth-submit').click();
-  const registered = await Promise.race([
-    page.waitForURL(/\/login\?registrado=1/, { timeout: 30_000 }).then(() => true).catch(() => false),
-    registrationResponse.then(response => response ? response.status() === 201 : false)
-  ]);
-  const response = await registrationResponse;
-  if (!registered) {
-    const alert = await page.locator('[role="alert"]').first().innerText().catch(() => 'sin alerta visible');
-    throw new Error(`El registro de la cuenta sintética falló; HTTP ${response?.status() ?? 'sin respuesta'}, alerta: ${alert}, red: ${failedApiRequests.join(' | ') || 'sin solicitudes fallidas registradas'}`);
+  const csrfResponse = await page.request.get(new URL('/api/v1/csrf', page.url()).toString());
+  if (!csrfResponse.ok()) {
+    throw new Error(`No se pudo preparar el registro de la cuenta sintética; HTTP CSRF ${csrfResponse.status()}`);
   }
-  await page.waitForURL(/\/login\?registrado=1/, { timeout: 5_000 });
+  const csrfCookie = (await page.context().cookies()).find(cookie => cookie.name === 'XSRF-TOKEN');
+  if (!csrfCookie) throw new Error('No se recibió la cookie CSRF para preparar la cuenta sintética');
+  const registrationResponse = await page.request.post(new URL('/api/v1/auth/registro', page.url()).toString(), {
+    headers: { 'X-XSRF-TOKEN': decodeURIComponent(csrfCookie.value) },
+    data: {
+      nombre: 'Paciente',
+      apellidoPaterno: 'APRO',
+      apellidoMaterno: 'MercadoPago',
+      dni,
+      fechaNacimiento: '1996-05-14',
+      genero: 'female',
+      correo: email,
+      celular: String(randomInt(100_000_000, 999_999_999)),
+      clave: password
+    }
+  });
+  if (!registrationResponse.ok()) {
+    throw new Error(`No se pudo crear la cuenta sintética para la prueba; HTTP ${registrationResponse.status()}`);
+  }
 
+  await page.goto('/login');
   await page.locator('#identifier').fill(dni);
   await page.locator('#password').fill(password);
   await page.locator('button.sg-auth-submit').click();
@@ -161,11 +168,11 @@ test('Los campos seguros de tarjeta cargan sin CSP ni excepciones y aceptan dato
     const iframeOrigins = await page.locator('.mp-secure-field iframe').evaluateAll(nodes => nodes.map(node => {
       try { return new URL((node as HTMLIFrameElement).src).host; } catch { return 'sin-origen'; }
     }));
-    const cspViolations: Array<{ directive: string; blocked: string }> = [];
+    const cspViolations: Array<{ directive: string; blocked: string; sourceHost: string; line: number }> = [];
     for (const frame of page.frames()) {
       try {
         cspViolations.push(...await frame.evaluate(() =>
-          (window as Window & { __sigesmedCspViolations?: Array<{ directive: string; blocked: string }> }).__sigesmedCspViolations ?? []));
+          (window as Window & { __sigesmedCspViolations?: Array<{ directive: string; blocked: string; sourceHost: string; line: number }> }).__sigesmedCspViolations ?? []));
       } catch { /* A third-party frame may navigate while its CSP is being checked. */ }
     }
     const printableErrors = browserErrors.map(error => error.detail.replace(/(?:TEST|APP_USR)-[A-Za-z0-9-]+/g, '[CLAVE REDACTADA]'));
@@ -188,23 +195,26 @@ test('Los campos seguros de tarjeta cargan sin CSP ni excepciones y aceptan dato
     expect(heights.every(height => height >= 44 && height <= 48)).toBeTruthy();
 
     for (const selector of frames) {
-      await expect(page.frameLocator(selector).locator('input')).toBeVisible();
+      const visibleField = page.frameLocator(selector).locator('input:visible');
+      await expect(visibleField).toHaveCount(1);
+      await expect(visibleField).toBeVisible();
     }
 
     await page.locator('#payer-name').fill('APRO');
-    await page.frameLocator('#mp-card-number iframe').locator('input').fill('5031755734530604');
-    await page.frameLocator('#mp-card-expiry iframe').locator('input').fill('11/30');
-    await page.frameLocator('#mp-card-security iframe').locator('input').fill('123');
+    await page.frameLocator('#mp-card-number iframe').locator('input:visible').fill('5031755734530604');
+    await page.frameLocator('#mp-card-expiry iframe').locator('input:visible').fill('11/30');
+    await page.frameLocator('#mp-card-security iframe').locator('input:visible').fill('123');
     await expect(page.locator('#payer-name')).toHaveValue('APRO');
     await expect(page.locator('.payment-submit')).toBeEnabled();
 
-    const cspAfterTyping: Array<{ directive: string; blocked: string }> = [];
+    const cspAfterTyping: Array<{ directive: string; blocked: string; sourceHost: string; line: number }> = [];
     for (const frame of page.frames()) {
       try {
         cspAfterTyping.push(...await frame.evaluate(() =>
-          (window as Window & { __sigesmedCspViolations?: Array<{ directive: string; blocked: string }> }).__sigesmedCspViolations ?? []));
+          (window as Window & { __sigesmedCspViolations?: Array<{ directive: string; blocked: string; sourceHost: string; line: number }> }).__sigesmedCspViolations ?? []));
       } catch { /* Cross-origin frames can navigate during collection. */ }
     }
+    console.log(JSON.stringify({ cspAfterTyping, inlineScriptHashes: [...cspInlineHashes], browserErrors: browserErrors.map(error => error.detail.replace(/(?:TEST|APP_USR)-[A-Za-z0-9-]+/g, '[CLAVE REDACTADA]')) }));
     expect(cspAfterTyping).toEqual([]);
     expect(browserErrors).toEqual([]);
     expect(paymentPostCount).toBe(0);
