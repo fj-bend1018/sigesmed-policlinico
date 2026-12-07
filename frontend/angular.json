@@ -36,6 +36,11 @@
               "node_modules/leaflet/dist/leaflet.css",
               "src/styles.scss"
             ],
+            "stylePreprocessorOptions": {
+              "sass": {
+                "silenceDeprecations": ["import", "global-builtin", "color-functions", "mixed-decls"]
+              }
+            },
             "scripts": []
           },
           "configurations": {
@@ -54,7 +59,7 @@
               "budgets": [
                 {
                   "type": "initial",
-                  "maximumWarning": "520kb",
+                  "maximumWarning": "560kb",
                   "maximumError": "1mb"
                 },
                 {

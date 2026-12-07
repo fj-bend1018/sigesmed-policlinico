@@ -184,10 +184,11 @@
           </div>
         </ng-container>
 
-        <section class="payment-result" *ngIf="paymentResult as result" role="status" aria-live="polite">
+        <div class="payment-modal-backdrop" *ngIf="paymentResult as result">
+        <section class="payment-result payment-modal" role="dialog" aria-modal="true" aria-labelledby="payment-modal-title" aria-live="polite">
           <span class="payment-result__icon" aria-hidden="true">{{ result.estado === 'APROBADO' ? '✓' : '•' }}</span>
           <p class="eyebrow">{{ result.estado === 'APROBADO' ? 'Pago confirmado' : 'Pago registrado' }}</p>
-          <h3>{{ result.estado === 'APROBADO' ? 'Tu cita está confirmada' : 'Tu cita sigue reservada' }}</h3>
+          <h3 id="payment-modal-title">{{ result.estado === 'APROBADO' ? 'Tu cita está confirmada' : 'Tu cita sigue reservada' }}</h3>
           <p>{{ paymentStatusMessage || result.mensaje }}</p>
           <dl class="payment-modal__summary">
             <div><dt>Código</dt><dd>CITA #{{ item.id }}</dd></div>
@@ -197,8 +198,11 @@
           </dl>
           <button *ngIf="result.paymentId && result.estado !== 'APROBADO'" class="btn btn-outline-primary" type="button"
                   (click)="consultarEstadoPago()" [disabled]="busy">Consultar estado</button>
-          <button class="btn btn-primary" type="button" (click)="goToPatientDashboard()">Ir a Mis citas →</button>
+          <div class="payment-modal__actions">
+            <button class="btn btn-primary" type="button" (click)="goToPatientDashboard()">Ir a Mis citas →</button>
+          </div>
         </section>
+        </div>
       </section>
 
       <aside class="payment-summary surface-card" aria-labelledby="payment-summary-title">

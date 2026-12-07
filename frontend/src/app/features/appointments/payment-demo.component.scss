@@ -319,3 +319,15 @@
   font-family: "Newsreader", "Outfit", Georgia, serif;
   font-weight: 700;
 }
+
+/* Resultado del pago como ventana flotante */
+.payment-modal-backdrop {
+  position: fixed; inset: 0; z-index: 1080; display: grid; place-items: center; padding: 1rem;
+  background: rgba(8, 28, 17, .55); backdrop-filter: blur(3px); overflow-y: auto;
+}
+.payment-modal {
+  width: min(100%, 30rem); margin: 0; background: #fff; box-shadow: 0 24px 60px rgba(8, 28, 17, .35);
+  animation: payment-view-enter .26s ease-out both;
+}
+.payment-modal__actions { display: flex; flex-wrap: wrap; gap: .6rem; width: 100%; margin-top: .4rem; }
+.payment-modal__actions .btn, .payment-modal .btn { flex: 1 1 auto; }
