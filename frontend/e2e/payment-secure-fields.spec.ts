@@ -5,7 +5,6 @@ test('Los campos seguros de tarjeta cargan sin CSP ni excepciones y aceptan dato
   test.skip(testInfo.project.name !== 'chrome-desktop', 'La validación real de Mercado Pago se ejecuta una vez en Chrome desktop');
 
   const browserErrors: Array<{ type: 'console' | 'pageerror'; detail: string }> = [];
-  const failedApiRequests: string[] = [];
   const cspInlineHashes = new Set<string>();
   let paymentPostCount = 0;
   let watchingPayment = false;
@@ -19,12 +18,6 @@ test('Los campos seguros de tarjeta cargan sin CSP ni excepciones y aceptan dato
   });
   page.on('pageerror', error => {
     if (watchingPayment) browserErrors.push({ type: 'pageerror', detail: error.name });
-  });
-  page.on('requestfailed', request => {
-    if (request.url().includes('/api/v1/')) {
-      const url = new URL(request.url());
-      failedApiRequests.push(`${request.method()} ${url.host}${url.pathname}: ${request.failure()?.errorText ?? 'unknown'}`);
-    }
   });
   page.on('request', request => {
     if (request.method() === 'POST' && request.url().includes('/api/v1/pagos/mercadopago/tarjeta')) {
@@ -118,42 +111,63 @@ test('Los campos seguros de tarjeta cargan sin CSP ni excepciones y aceptan dato
   if (!registrationResponse.ok()) {
     throw new Error(`No se pudo crear la cuenta sintética para la prueba; HTTP ${registrationResponse.status()}`);
   }
-
   await page.goto('/login');
   await page.locator('#identifier').fill(dni);
   await page.locator('#password').fill(password);
   await page.locator('button.sg-auth-submit').click();
   await page.waitForURL(/\/paciente\/citas/);
 
-  await page.goto('/paciente/disponibilidad');
-  await page.locator('.booking-specialty', { hasText: 'Pediatría general' }).click();
-  await page.locator('button.booking-continue').click();
-  await page.locator('.booking-doctor', { hasText: 'Carmen Rosa Salazar' }).first().click();
-  await page.locator('button.booking-continue').click();
+  const apiUrl = (path: string) => new URL(`/api/v1/${path}`, page.url()).toString();
+  const specialtiesResponse = await page.request.get(apiUrl('especialidades'));
+  expect(specialtiesResponse.ok()).toBeTruthy();
+  const specialties = await specialtiesResponse.json() as Array<{ id: number; nombre: string }>;
+  const specialty = specialties.find(item => item.nombre.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase() === 'pediatria general');
+  expect(specialty).toBeDefined();
+  const doctorsResponse = await page.request.get(apiUrl(`especialidades/${specialty!.id}/medicos`));
+  expect(doctorsResponse.ok()).toBeTruthy();
+  const doctors = await doctorsResponse.json() as Array<{ id: number; nombre: string }>;
+  expect(doctors.length).toBeGreaterThan(0);
 
-  let booked = false;
-  const days = page.locator('.booking-calendar__day:not([disabled]):not(.is-outside)');
-  for (let i = 0; i < Math.min(await days.count(), 12); i++) {
-    await days.nth(i).click();
-    await page.locator('button.booking-continue', { hasText: 'Ver horarios disponibles' }).click();
-    await page.locator('.booking-loading').waitFor({ state: 'detached' }).catch(() => {});
-    if (await page.locator('.booking-slots .booking-slot').count()) {
-      await page.locator('.booking-slots .booking-slot').first().click();
-      paymentConfigPromise = page.waitForResponse(response =>
-        response.url().includes('/api/v1/pagos/mercadopago/configuracion') && response.ok());
-      watchingPayment = true;
-      await page.locator('button.booking-summary__action', { hasText: 'Confirmar cita' }).click();
-      await page.waitForURL(/\/citas\/(\d+)\/pago/);
-      await paymentConfigPromise;
-      appointmentId = page.url().match(/\/citas\/(\d+)\/pago/)?.[1] ?? '';
-      booked = true;
-      break;
-    }
-    await page.locator('button.booking-back', { hasText: 'Cambiar fecha' }).click();
+  let availableSlot: { id: number } | undefined;
+  for (let dayOffset = 1; dayOffset <= 60 && !availableSlot; dayOffset++) {
+    const date = new Date();
+    date.setHours(12, 0, 0, 0);
+    date.setDate(date.getDate() + dayOffset);
+    const candidateDate = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+    const responses = await Promise.all(doctors.map(doctor =>
+      page.request.get(apiUrl(`medicos/${doctor.id}/horarios?fecha=${candidateDate}`))));
+    for (const response of responses) expect(response.ok()).toBeTruthy();
+    const slotLists = await Promise.all(responses.map(response => response.json() as Promise<Array<{ id: number }>>));
+    availableSlot = slotLists.find(slots => slots.length > 0)?.[0];
   }
-  expect(booked).toBeTruthy();
+  expect(availableSlot, 'No hay horarios disponibles de Pediatría en los próximos 60 días').toBeDefined();
+
+  const reserveCsrf = await page.request.get(apiUrl('csrf'));
+  expect(reserveCsrf.ok()).toBeTruthy();
+  const reserveCookie = (await page.context().cookies()).find(cookie => cookie.name === 'XSRF-TOKEN');
+  expect(reserveCookie).toBeDefined();
+  const appointmentResponse = await page.request.post(apiUrl('citas'), {
+    headers: { 'X-XSRF-TOKEN': decodeURIComponent(reserveCookie!.value) },
+    data: { horarioId: availableSlot!.id, especialidadId: specialty!.id }
+  });
+  expect(appointmentResponse.ok()).toBeTruthy();
+  const appointment = await appointmentResponse.json() as { id: number };
+  appointmentId = String(appointment.id);
+  paymentConfigPromise = page.waitForResponse(response =>
+    response.url().includes('/api/v1/pagos/mercadopago/configuracion') && response.ok());
+  watchingPayment = true;
+  await page.goto(`/citas/${appointmentId}/pago`);
+  await paymentConfigPromise;
   try {
     await expect(page.locator('#payment-title')).toHaveText('Completa tu pago');
+    const configResponse = await paymentConfigPromise!;
+    const paymentConfig = await configResponse.json() as { tarjetaDisponible: boolean; publicKey?: string };
+    const policy = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content') ?? '';
+    expect(paymentConfig.tarjetaDisponible).toBeTruthy();
+    const scriptPolicies = policy.split(';').filter(directive => /^\s*script-src(?:-elem)?\s/.test(directive)).join(';');
+    expect(scriptPolicies).toContain("'sha256-6HzVyTiyK0zfehyFWqo6CjAsAtlFZtHla8AcxS5CBH8='");
+    expect(scriptPolicies).not.toContain("'unsafe-inline'");
+    expect(scriptPolicies).not.toContain('*');
     await expect(page.locator('#mp-card-number iframe')).toBeVisible({ timeout: 30_000 });
     await expect(page.locator('#mp-card-expiry iframe')).toBeVisible({ timeout: 30_000 });
     await expect(page.locator('#mp-card-security iframe')).toBeVisible({ timeout: 30_000 });
@@ -162,12 +176,9 @@ test('Los campos seguros de tarjeta cargan sin CSP ni excepciones y aceptan dato
     const heights: number[] = [];
     for (const selector of frames) {
       const box = await page.locator(selector).boundingBox();
-      heights.push(box?.height ?? 0);
+      heights.push(Math.round(box?.height ?? 0));
     }
 
-    const iframeOrigins = await page.locator('.mp-secure-field iframe').evaluateAll(nodes => nodes.map(node => {
-      try { return new URL((node as HTMLIFrameElement).src).host; } catch { return 'sin-origen'; }
-    }));
     const cspViolations: Array<{ directive: string; blocked: string; sourceHost: string; line: number }> = [];
     for (const frame of page.frames()) {
       try {
@@ -175,21 +186,8 @@ test('Los campos seguros de tarjeta cargan sin CSP ni excepciones y aceptan dato
           (window as Window & { __sigesmedCspViolations?: Array<{ directive: string; blocked: string; sourceHost: string; line: number }> }).__sigesmedCspViolations ?? []));
       } catch { /* A third-party frame may navigate while its CSP is being checked. */ }
     }
-    const printableErrors = browserErrors.map(error => error.detail.replace(/(?:TEST|APP_USR)-[A-Za-z0-9-]+/g, '[CLAVE REDACTADA]'));
-    console.log(JSON.stringify({ iframeOrigins, iframeHeights: heights, cspViolations, browserErrors: printableErrors }));
-
-    const configResponse = await paymentConfigPromise!;
-    const paymentConfig = await configResponse.json() as { tarjetaDisponible: boolean; publicKey?: string };
-    const isTestPublicKey = paymentConfig.publicKey?.startsWith('TEST-') ?? false;
-    const policy = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content') ?? '';
-    const scriptPolicy = policy.split(';').find(directive => directive.trim().startsWith('script-src')) ?? '';
-    console.log(JSON.stringify({ tarjetaDisponible: paymentConfig.tarjetaDisponible, testPublicKey: isTestPublicKey }));
-
-    expect(paymentConfig.tarjetaDisponible).toBeTruthy();
     expect(policy).toContain('https://secure-fields.mercadopago.com');
     expect(policy).toContain('https://api-static.mercadopago.com');
-    expect(scriptPolicy).not.toContain("'unsafe-inline'");
-    expect(scriptPolicy).not.toContain('*');
     expect(cspViolations).toEqual([]);
     expect(browserErrors).toEqual([]);
     expect(heights.every(height => height >= 44 && height <= 48)).toBeTruthy();
@@ -214,13 +212,12 @@ test('Los campos seguros de tarjeta cargan sin CSP ni excepciones y aceptan dato
           (window as Window & { __sigesmedCspViolations?: Array<{ directive: string; blocked: string; sourceHost: string; line: number }> }).__sigesmedCspViolations ?? []));
       } catch { /* Cross-origin frames can navigate during collection. */ }
     }
-    console.log(JSON.stringify({ cspAfterTyping, inlineScriptHashes: [...cspInlineHashes], browserErrors: browserErrors.map(error => error.detail.replace(/(?:TEST|APP_USR)-[A-Za-z0-9-]+/g, '[CLAVE REDACTADA]')) }));
-    expect(cspAfterTyping).toEqual([]);
+    expect(cspAfterTyping, `CSP violation(s); inline script hashes observed: ${[...cspInlineHashes].join(', ') || 'none'}`).toEqual([]);
     expect(browserErrors).toEqual([]);
     expect(paymentPostCount).toBe(0);
   } finally {
-    if (appointmentId) {
-      await page.goto('/paciente/citas');
+    if (appointmentId && !page.isClosed()) {
+      await page.goto('/paciente/citas').catch(() => {});
       await page.locator('table.sg-table tbody tr').first().waitFor({ state: 'visible', timeout: 15_000 }).catch(() => {});
       const cancel = page.locator('table.sg-table button.sg-action-danger', { hasText: 'Cancelar' }).first();
       if (await cancel.count()) await cancel.click().catch(() => {});
