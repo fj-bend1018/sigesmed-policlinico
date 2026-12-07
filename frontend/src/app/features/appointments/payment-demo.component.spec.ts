@@ -94,6 +94,8 @@ describe('PaymentDemoComponent', () => {
     component.appointment = sampleAppointment;
     component.paymentConfig = { tarjetaDisponible: true, publicKey: 'public-key-visible', monto: 40 };
     component.cardPaymentMethodId = 'visa';
+    component.cardSettingsReady = true;
+    component.cardFieldValidity = { cardNumber: true, expirationDate: true, securityCode: true };
     (component as unknown as { mp: unknown }).mp = {
       fields: { createCardToken: async () => ({ id: 'card-token' }) }
     };
@@ -106,6 +108,25 @@ describe('PaymentDemoComponent', () => {
     expect(Object.keys(sent)).not.toContain('cardNumber');
     expect(Object.keys(sent)).not.toContain('expirationDate');
     expect(Object.keys(sent)).not.toContain('securityCode');
+  });
+
+  it('no crea un token mientras algún campo seguro reporte un formato inválido', async () => {
+    const fixture = TestBed.createComponent(PaymentDemoComponent);
+    const component = fixture.componentInstance;
+    component.ngOnInit();
+    component.appointment = sampleAppointment;
+    component.paymentConfig = { tarjetaDisponible: true, publicKey: 'public-key-visible', monto: 40 };
+    component.cardPaymentMethodId = 'visa';
+    component.cardSettingsReady = true;
+    component.cardFieldValidity = { cardNumber: true, expirationDate: false, securityCode: true };
+    const createCardToken = jasmine.createSpy('createCardToken').and.resolveTo({ id: 'card-token' });
+    (component as unknown as { mp: unknown }).mp = { fields: { createCardToken } };
+
+    await component.submitCard();
+
+    expect(createCardToken).not.toHaveBeenCalled();
+    expect(cardPaymentSpy).not.toHaveBeenCalled();
+    expect(component.formMessage).toContain('tarjeta válida');
   });
 
   it('registra Yape como pendiente, valida los campos y limpia el código tras enviarlo', () => {

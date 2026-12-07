@@ -7,6 +7,7 @@ test('Los campos seguros de tarjeta cargan sin CSP ni excepciones y aceptan dato
   const browserErrors: Array<{ type: 'console' | 'pageerror'; detail: string }> = [];
   const cspInlineHashes = new Set<string>();
   let paymentPostCount = 0;
+  let paymentTokenReached = false;
   let watchingPayment = false;
   page.on('console', message => {
     if (watchingPayment && message.type() === 'error') {
@@ -23,6 +24,21 @@ test('Los campos seguros de tarjeta cargan sin CSP ni excepciones y aceptan dato
     if (request.method() === 'POST' && request.url().includes('/api/v1/pagos/mercadopago/tarjeta')) {
       paymentPostCount++;
     }
+  });
+  await page.route('**/api/v1/pagos/mercadopago/tarjeta', async route => {
+    const payload = route.request().postDataJSON() as { token?: string };
+    paymentTokenReached = typeof payload.token === 'string' && payload.token.length > 0;
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        estado: 'PENDIENTE_WEBHOOK',
+        paymentId: 'PAY-PLAYWRIGHT-INTERCEPTED',
+        citaId: 1,
+        monto: 35,
+        mensaje: 'Solicitud interceptada por la prueba antes del backend.'
+      })
+    });
   });
   await page.addInitScript(() => {
     const w = window as Window & { __sigesmedCspViolations?: Array<{ directive: string; blocked: string; sourceHost: string; line: number }> };
@@ -56,6 +72,30 @@ test('Los campos seguros de tarjeta cargan sin CSP ni excepciones y aceptan dato
           this.fields = {
             create: (name, options) => {
               let binChange;
+              let settings;
+              let mountedInput;
+              const listeners = { validityChange: [], error: [] };
+              let lastBin = '';
+              const emitValidity = input => {
+                const digits = input.value.replace(/\\D/g, '');
+                let errorMessages = [];
+                if (name === 'cardNumber' && settings?.length && digits.length !== settings.length) {
+                  errorMessages = [{ cause: 'invalid_length', message: 'cardNumber length is invalid' }];
+                } else if (name === 'expirationDate') {
+                  const date = /^(\\d{2})\\/(\\d{2,4})$/.exec(input.value);
+                  if (!date) errorMessages = [{ cause: 'invalid_length', message: 'expirationDate length is invalid' }];
+                  else if (Number(date[1]) < 1 || Number(date[1]) > 12) {
+                    errorMessages = [{ cause: 'invalid_value', message: 'expirationMonth should be a value from 1 to 12.' }];
+                  } else if (date[2].length !== 2) {
+                    errorMessages = [{ cause: 'invalid_length', message: 'expirationYear should have two digits' }];
+                  } else if (Number(date[2]) < 27) {
+                    errorMessages = [{ cause: 'invalid_value', message: 'expirationYear is expired' }];
+                  }
+                } else if (name === 'securityCode' && settings?.length && digits.length !== settings.length) {
+                  errorMessages = [{ cause: 'invalid_length', message: 'securityCode length is invalid' }];
+                }
+                listeners.validityChange.forEach(callback => callback({ field: name, errorMessages }));
+              };
               return {
                 mount: target => {
                   const iframe = document.createElement('iframe');
@@ -63,20 +103,41 @@ test('Los campos seguros de tarjeta cargan sin CSP ni excepciones y aceptan dato
                   iframe.srcdoc = '<!doctype html><html><body style="margin:0"><input aria-label="' + options.placeholder + '" style="box-sizing:border-box;width:100%;height:44px;border:0;font:14px sans-serif"></body></html>';
                   iframe.addEventListener('load', () => {
                     const input = iframe.contentDocument?.querySelector('input');
+                    mountedInput = input;
                     input?.addEventListener('input', () => {
-                      if (name === 'cardNumber') binChange?.({ bin: input.value.slice(0, 6) });
+                      if (name === 'cardNumber') {
+                        const bin = input.value.replace(/\\D/g, '').slice(0, 6);
+                        if (bin !== lastBin) { lastBin = bin; binChange?.({ bin: bin.length === 6 ? bin : '' }); }
+                      }
+                      emitValidity(input);
                     });
                   });
                   document.getElementById(target).appendChild(iframe);
                 },
                 unmount: () => {},
-                on: (event, callback) => { if (event === 'binChange') binChange = callback; }
+                update: properties => {
+                  if (properties.settings) { settings = properties.settings; if (mountedInput) emitValidity(mountedInput); }
+                },
+                on: (event, callback) => {
+                  if (event === 'binChange') binChange = callback;
+                  else if (event === 'validityChange' || event === 'error') listeners[event].push(callback);
+                }
               };
             },
             createCardToken: async () => ({ id: 'local-token-not-submitted' })
           };
         }
-        getPaymentMethods() { return Promise.resolve({ results: [{ id: 'master', name: 'Mastercard' }] }); }
+        getPaymentMethods({ bin }) {
+          const amex = bin.startsWith('37');
+          return Promise.resolve({ results: [{
+            id: amex ? 'amex' : 'visa',
+            name: amex ? 'American Express' : 'Visa',
+            settings: [{
+              card_number: { length: amex ? 15 : 16, validation: 'standard' },
+              security_code: { mode: 'mandatory', length: amex ? 4 : 3 }
+            }]
+          }] });
+        }
       };`
     }));
   }
@@ -179,17 +240,8 @@ test('Los campos seguros de tarjeta cargan sin CSP ni excepciones y aceptan dato
       heights.push(Math.round(box?.height ?? 0));
     }
 
-    const cspViolations: Array<{ directive: string; blocked: string; sourceHost: string; line: number }> = [];
-    for (const frame of page.frames()) {
-      try {
-        cspViolations.push(...await frame.evaluate(() =>
-          (window as Window & { __sigesmedCspViolations?: Array<{ directive: string; blocked: string; sourceHost: string; line: number }> }).__sigesmedCspViolations ?? []));
-      } catch { /* A third-party frame may navigate while its CSP is being checked. */ }
-    }
     expect(policy).toContain('https://secure-fields.mercadopago.com');
     expect(policy).toContain('https://api-static.mercadopago.com');
-    expect(cspViolations).toEqual([]);
-    expect(browserErrors).toEqual([]);
     expect(heights.every(height => height >= 44 && height <= 48)).toBeTruthy();
 
     for (const selector of frames) {
@@ -199,11 +251,77 @@ test('Los campos seguros de tarjeta cargan sin CSP ni excepciones y aceptan dato
     }
 
     await page.locator('#payer-name').fill('APRO');
-    await page.frameLocator('#mp-card-number iframe').locator('input:visible').fill('5031755734530604');
-    await page.frameLocator('#mp-card-expiry iframe').locator('input:visible').fill('11/30');
-    await page.frameLocator('#mp-card-security iframe').locator('input:visible').fill('123');
+    const numberInput = page.frameLocator('#mp-card-number iframe').locator('input:visible');
+    const expiryInput = page.frameLocator('#mp-card-expiry iframe').locator('input:visible');
+    const securityInput = page.frameLocator('#mp-card-security iframe').locator('input:visible');
+
+    await numberInput.fill('40091753280617666666');
+    await expect.poll(async () => {
+      const digits = (await numberInput.inputValue()).replace(/\D/g, '').length;
+      return digits <= 16 || await page.locator('#card-number-error').isVisible();
+    }).toBeTruthy();
+    const enteredCardDigits = (await numberInput.inputValue()).replace(/\D/g, '').length;
+    if (enteredCardDigits > 16) await expect(page.locator('#card-number-error')).toContainText('16 dígitos');
+    else expect(enteredCardDigits).toBe(16);
+    await expect(page.locator('.payment-submit')).toBeDisabled();
+
+    await numberInput.fill('4009175328061766');
+    await expiryInput.fill('13/0000');
+    await securityInput.fill('123');
+    await expect(page.locator('#card-expiry-error')).toContainText('01 y 12');
+    await expect(page.locator('.payment-submit')).toBeDisabled();
+
+    await expiryInput.fill('13/30');
+    await expect(page.locator('#card-expiry-error')).toContainText('01 y 12');
+    await expect(page.locator('.payment-submit')).toBeDisabled();
+
+    await expiryInput.fill('11/2030');
+    await expect.poll(async () => {
+      const value = await expiryInput.inputValue();
+      const error = await page.locator('#card-expiry-error').textContent() ?? '';
+      return !/\/\d{4}$/.test(value) || error.includes('dos dígitos');
+    }).toBeTruthy();
+    const expiryWithLongYear = await expiryInput.inputValue();
+    if (/\/\d{4}$/.test(expiryWithLongYear)) await expect(page.locator('#card-expiry-error')).toContainText('dos dígitos');
+    await expect(page.locator('.payment-submit')).toBeDisabled();
+
+    await expiryInput.fill('11/30');
+    await securityInput.fill('1234');
+    await expect.poll(async () => {
+      const digits = (await securityInput.inputValue()).replace(/\D/g, '').length;
+      return digits <= 3 || await page.locator('#card-security-error').isVisible();
+    }).toBeTruthy();
+    const enteredSecurityDigits = (await securityInput.inputValue()).replace(/\D/g, '').length;
+    if (enteredSecurityDigits > 3) {
+      await expect(page.locator('#card-security-error')).toContainText('3 dígitos');
+      await expect(page.locator('.payment-submit')).toBeDisabled();
+    } else {
+      expect(enteredSecurityDigits).toBe(3);
+    }
+
+    await numberInput.fill('371180303257522');
+    await expect.poll(async () => {
+      const digits = (await numberInput.inputValue()).replace(/\D/g, '').length;
+      return digits <= 15 || await page.locator('#card-number-error').isVisible();
+    }).toBeTruthy();
+    const amexNumberDigits = (await numberInput.inputValue()).replace(/\D/g, '').length;
+    if (amexNumberDigits > 15) await expect(page.locator('#card-number-error')).toContainText('15 dígitos');
+    else expect(amexNumberDigits).toBe(15);
+    await expect(page.locator('.credit-card-3d__brand')).toContainText('American Express');
+    await securityInput.fill('123');
+    await expect(page.locator('#card-security-error')).toContainText('4 dígitos');
+    await expect(page.locator('.payment-submit')).toBeDisabled();
+
+    await securityInput.fill('1234');
+    await expect.poll(() => page.locator('.payment-submit').isEnabled()).toBeTruthy();
+
+    await expiryInput.fill('11/30');
     await expect(page.locator('#payer-name')).toHaveValue('APRO');
     await expect(page.locator('.payment-submit')).toBeEnabled();
+
+    await page.locator('.payment-submit').click();
+    await expect.poll(() => paymentTokenReached).toBeTruthy();
+    await expect.poll(() => paymentPostCount).toBe(1);
 
     const cspAfterTyping: Array<{ directive: string; blocked: string; sourceHost: string; line: number }> = [];
     for (const frame of page.frames()) {
@@ -214,7 +332,7 @@ test('Los campos seguros de tarjeta cargan sin CSP ni excepciones y aceptan dato
     }
     expect(cspAfterTyping, `CSP violation(s); inline script hashes observed: ${[...cspInlineHashes].join(', ') || 'none'}`).toEqual([]);
     expect(browserErrors).toEqual([]);
-    expect(paymentPostCount).toBe(0);
+    expect(paymentPostCount).toBe(1);
   } finally {
     if (appointmentId && !page.isClosed()) {
       await page.goto('/paciente/citas').catch(() => {});

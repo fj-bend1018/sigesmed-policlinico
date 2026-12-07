@@ -98,15 +98,24 @@
             <form class="payment-fields" (ngSubmit)="submitCard()" novalidate>
               <div class="payment-field payment-field--wide">
                 <label id="card-number-label">Número de tarjeta</label>
-                <div id="mp-card-number" class="mp-secure-field" role="group" aria-labelledby="card-number-label"></div>
+                <div id="mp-card-number" class="mp-secure-field" role="group" aria-labelledby="card-number-label"
+                     [attr.aria-describedby]="cardFieldErrors.cardNumber ? 'card-number-error' : null"
+                     [attr.aria-invalid]="cardFieldErrors.cardNumber ? 'true' : null"></div>
+                <p id="card-number-error" class="payment-inline-alert" *ngIf="cardFieldErrors.cardNumber" role="alert" aria-live="polite">{{ cardFieldErrors.cardNumber }}</p>
               </div>
               <div class="payment-field">
                 <label id="card-expiry-label">Vencimiento</label>
-                <div id="mp-card-expiry" class="mp-secure-field" role="group" aria-labelledby="card-expiry-label"></div>
+                <div id="mp-card-expiry" class="mp-secure-field" role="group" aria-labelledby="card-expiry-label"
+                     [attr.aria-describedby]="cardFieldErrors.expirationDate ? 'card-expiry-error' : null"
+                     [attr.aria-invalid]="cardFieldErrors.expirationDate ? 'true' : null"></div>
+                <p id="card-expiry-error" class="payment-inline-alert" *ngIf="cardFieldErrors.expirationDate" role="alert" aria-live="polite">{{ cardFieldErrors.expirationDate }}</p>
               </div>
               <div class="payment-field">
                 <label id="card-security-label">Código de seguridad</label>
-                <div id="mp-card-security" class="mp-secure-field" role="group" aria-labelledby="card-security-label"></div>
+                <div id="mp-card-security" class="mp-secure-field" role="group" aria-labelledby="card-security-label"
+                     [attr.aria-describedby]="cardFieldErrors.securityCode ? 'card-security-error' : null"
+                     [attr.aria-invalid]="cardFieldErrors.securityCode ? 'true' : null"></div>
+                <p id="card-security-error" class="payment-inline-alert" *ngIf="cardFieldErrors.securityCode" role="alert" aria-live="polite">{{ cardFieldErrors.securityCode }}</p>
               </div>
               <div class="payment-field payment-field--wide">
                 <label for="payer-name">Nombre del titular</label>
@@ -126,7 +135,7 @@
                 <span aria-hidden="true">i</span><p>El pago con tarjeta no está habilitado ahora. Contacta con recepción para continuar.</p>
               </div>
               <button class="btn btn-primary payment-submit" type="submit"
-                      [disabled]="busy || !paymentConfig?.tarjetaDisponible || !cardPaymentMethodId"
+                      [disabled]="busy || !paymentConfig?.tarjetaDisponible || !cardPaymentMethodId || !cardFieldsValid"
                       [attr.aria-busy]="busy">
                 {{ busy ? 'Procesando…' : 'Pagar con tarjeta' }} <span aria-hidden="true">→</span>
               </button>

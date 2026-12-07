@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Appointment, AppointmentApiService } from '../../core/appointments/appointment-api.service';
@@ -7,22 +7,42 @@ import { IntegracionesApiService, PaymentConfiguration, PaymentResult } from '..
 
 type PaymentMethod = 'CARD' | 'YAPE' | 'PLIN';
 type MpFieldName = 'cardNumber' | 'expirationDate' | 'securityCode';
+type SecureCardField = 'cardNumber' | 'expirationDate' | 'securityCode';
+
+interface MpFieldValidityEvent {
+  field?: string;
+  errorMessages?: Array<{ cause?: string; message?: string }>;
+}
+
+interface MpCardNumberSettings { length: number; validation: string; }
+interface MpSecurityCodeSettings { mode: string; length: number; }
 
 interface MpField {
   mount(target: string): void;
   unmount(): void;
+  update(properties: { settings?: MpCardNumberSettings | MpSecurityCodeSettings; invalid?: boolean }): void;
   on(event: 'binChange', callback: (data: { bin?: string }) => void): void;
+  on(event: 'validityChange', callback: (data: MpFieldValidityEvent) => void): void;
+  on(event: 'error', callback: (data: { field?: string; error?: string }) => void): void;
 }
 
 interface MpPaymentMethod {
   id: string;
   name?: string;
   issuer?: { name?: string };
+  settings?: Array<{
+    card_number?: MpCardNumberSettings;
+    security_code?: MpSecurityCodeSettings;
+  }>;
 }
 
 interface MercadoPagoInstance {
   fields: {
-    create(name: MpFieldName, options: { placeholder: string; style: Record<string, string> }): MpField;
+    create(name: MpFieldName, options: {
+      placeholder: string;
+      style?: Record<string, string>;
+      mode?: 'short' | 'full';
+    }): MpField;
     createCardToken(data: { cardholderName: string; identificationType: string; identificationNumber: string }): Promise<{ id: string }>;
   };
   getPaymentMethods(options: { bin: string }): Promise<{ results?: MpPaymentMethod[] }>;
@@ -55,6 +75,19 @@ export class PaymentDemoComponent implements OnInit, OnDestroy {
   cardNetwork = '';
   cardPaymentMethodId = '';
   cardIssuer = '';
+  cardFieldValidity: Record<SecureCardField, boolean> = {
+    cardNumber: false,
+    expirationDate: false,
+    securityCode: false
+  };
+  cardFieldErrors: Record<SecureCardField, string> = {
+    cardNumber: '',
+    expirationDate: '',
+    securityCode: ''
+  };
+  cardNumberLength: number | null = null;
+  securityCodeLength: number | null = null;
+  cardSettingsReady = false;
   yapePhone = '';
   yapeCode = '';
   cardholderName = '';
@@ -63,13 +96,15 @@ export class PaymentDemoComponent implements OnInit, OnDestroy {
   private mp: MercadoPagoInstance | null = null;
   private mpFields: MpField[] = [];
   private mountingFields = false;
+  private cardMethodRequest = 0;
   private idempotencyKey = this.newIdempotencyKey();
 
   constructor(
     private readonly route: ActivatedRoute,
     private readonly router: Router,
     private readonly api: AppointmentApiService,
-    private readonly integrations: IntegracionesApiService
+    private readonly integrations: IntegracionesApiService,
+    private readonly changeDetector: ChangeDetectorRef
   ) { }
 
   ngOnInit(): void {
@@ -112,6 +147,11 @@ export class PaymentDemoComponent implements OnInit, OnDestroy {
     }
   }
 
+  get cardFieldsValid(): boolean {
+    return this.cardSettingsReady
+      && Object.values(this.cardFieldValidity).every(Boolean);
+  }
+
   private async mountCardFields(): Promise<void> {
     if (this.mountingFields || this.mpFields.length || !this.paymentConfig?.tarjetaDisponible) return;
     const targets = ['mp-card-number', 'mp-card-expiry', 'mp-card-security'];
@@ -131,13 +171,16 @@ export class PaymentDemoComponent implements OnInit, OnDestroy {
         placeholderColor: '#718076'
       };
       const numberField = this.mp.fields.create('cardNumber', { placeholder: 'Número de tarjeta', style: secureFieldStyle });
-      const expirationField = this.mp.fields.create('expirationDate', { placeholder: 'MM/AA', style: secureFieldStyle });
+      const expirationField = this.mp.fields.create('expirationDate', { placeholder: 'MM/AA', style: secureFieldStyle, mode: 'short' });
       const securityField = this.mp.fields.create('securityCode', { placeholder: 'Código de seguridad', style: secureFieldStyle });
       numberField.mount('mp-card-number');
       expirationField.mount('mp-card-expiry');
       securityField.mount('mp-card-security');
       this.mpFields = [numberField, expirationField, securityField];
       numberField.on('binChange', data => void this.detectCardMethod(data.bin ?? ''));
+      this.bindCardFieldEvents('cardNumber', numberField);
+      this.bindCardFieldEvents('expirationDate', expirationField);
+      this.bindCardFieldEvents('securityCode', securityField);
     } catch {
       this.paymentStatusMessage = 'No se pudieron preparar los campos de tarjeta. Intenta nuevamente más tarde.';
       this.mp = null;
@@ -166,22 +209,99 @@ export class PaymentDemoComponent implements OnInit, OnDestroy {
   }
 
   private async detectCardMethod(bin: string): Promise<void> {
+    const requestId = ++this.cardMethodRequest;
     this.cardNetwork = '';
     this.cardPaymentMethodId = '';
     this.cardIssuer = '';
+    this.cardNumberLength = null;
+    this.securityCodeLength = null;
+    this.cardSettingsReady = false;
+    this.cardFieldValidity.cardNumber = false;
+    this.cardFieldValidity.securityCode = false;
+    this.cardFieldErrors.cardNumber = '';
+    this.cardFieldErrors.securityCode = '';
+    this.changeDetector.markForCheck();
     if (!this.mp || bin.length < 6) return;
     try {
       const methods = await this.mp.getPaymentMethods({ bin });
+      if (requestId !== this.cardMethodRequest || !this.mp) return;
       const method = methods.results?.[0];
-      if (method) {
+      const settings = method?.settings?.[0];
+      const numberSettings = settings?.card_number;
+      const securitySettings = settings?.security_code;
+      if (method && numberSettings && securitySettings && this.mpFields.length === 3) {
+        this.cardNumberLength = numberSettings.length;
+        this.securityCodeLength = securitySettings.length;
+        this.mpFields[0].update({ settings: numberSettings });
+        this.mpFields[2].update({ settings: securitySettings });
         this.cardNetwork = method.name || method.id;
         this.cardPaymentMethodId = method.id;
         this.cardIssuer = method.issuer?.name || '';
+        this.cardSettingsReady = true;
+      } else {
+        this.cardFieldErrors.cardNumber = 'No se pudo validar el formato de esta tarjeta.';
       }
     } catch {
+      if (requestId !== this.cardMethodRequest) return;
       this.cardNetwork = '';
+      this.cardPaymentMethodId = '';
       this.cardIssuer = '';
+      this.cardSettingsReady = false;
+      this.cardFieldErrors.cardNumber = 'No se pudo verificar el formato de la tarjeta. Inténtalo nuevamente.';
     }
+    this.changeDetector.markForCheck();
+  }
+
+  private bindCardFieldEvents(name: SecureCardField, field: MpField): void {
+    field.on('validityChange', event => {
+      const errors = event.errorMessages ?? [];
+      this.cardFieldValidity[name] = errors.length === 0;
+      this.cardFieldErrors[name] = errors.length === 0 ? '' : this.cardFieldErrorMessage(name, errors);
+      field.update({ invalid: errors.length > 0 });
+      this.changeDetector.markForCheck();
+    });
+    field.on('error', () => {
+      this.cardFieldValidity[name] = false;
+      this.cardFieldErrors[name] = this.cardFieldErrorMessage(name, []);
+      field.update({ invalid: true });
+      this.changeDetector.markForCheck();
+    });
+  }
+
+  private cardFieldErrorMessage(
+    name: SecureCardField,
+    errors: Array<{ cause?: string; message?: string }>
+  ): string {
+    const details = errors.map(error => ({
+      cause: (error.cause ?? '').toLowerCase(),
+      message: (error.message ?? '').toLowerCase()
+    }));
+    const hasCause = (value: string) => details.some(error => error.cause.includes(value));
+    const hasMessage = (value: string) => details.some(error => error.message.includes(value));
+    const isLengthError = hasCause('length') || hasMessage('length');
+
+    if (name === 'cardNumber') {
+      if (isLengthError && this.cardNumberLength) {
+        return `El número de esta tarjeta debe tener ${this.cardNumberLength} dígitos.`;
+      }
+      if (hasCause('type') || hasMessage('number')) return 'Ingresa solo los dígitos de la tarjeta.';
+      if (hasCause('value') || hasMessage('luhn')) return 'El número de tarjeta no es válido.';
+      return 'Revisa el número de tarjeta.';
+    }
+
+    if (name === 'expirationDate') {
+      if (hasMessage('month') || hasMessage('1 to 12')) return 'El mes debe estar entre 01 y 12.';
+      if (isLengthError) return 'Usa el formato MM/AA, con dos dígitos para el año.';
+      if (hasMessage('year') || hasMessage('greater')) return 'Ingresa un vencimiento vigente en formato MM/AA.';
+      return 'Verifica el vencimiento en formato MM/AA.';
+    }
+
+    if (isLengthError) {
+      const length = this.securityCodeLength;
+      return length ? `El código de seguridad debe tener ${length} dígitos.` : 'El código de seguridad no tiene la longitud correcta.';
+    }
+    if (hasCause('type') || hasMessage('number')) return 'Ingresa solo los dígitos del código de seguridad.';
+    return 'Revisa el código de seguridad.';
   }
 
   private unmountCardFields(): void {
@@ -193,6 +313,13 @@ export class PaymentDemoComponent implements OnInit, OnDestroy {
     this.cardNetwork = '';
     this.cardPaymentMethodId = '';
     this.cardIssuer = '';
+    this.cardSettingsReady = false;
+    this.cardNumberLength = null;
+    this.securityCodeLength = null;
+    this.cardFieldValidity = { cardNumber: false, expirationDate: false, securityCode: false };
+    this.cardFieldErrors = { cardNumber: '', expirationDate: '', securityCode: '' };
+    this.cardMethodRequest++;
+    this.changeDetector.markForCheck();
   }
 
   async submitCard(): Promise<void> {
@@ -207,7 +334,7 @@ export class PaymentDemoComponent implements OnInit, OnDestroy {
       this.formMessage = 'Completa o actualiza los datos personales de tu cuenta antes de continuar.';
       return;
     }
-    if (!this.cardPaymentMethodId) {
+    if (!this.cardPaymentMethodId || !this.cardFieldsValid) {
       this.formMessage = 'Ingresa una tarjeta válida para continuar.';
       return;
     }

@@ -606,3 +606,27 @@ La documentación pública oficial del [SDK de Mercado Pago para Secure Fields](
 | Regresión Playwright añadida | Crea una cuenta sintética con CSRF, busca un horario de Pediatría disponible, y falla ante cualquier violación CSP, error de consola o `pageerror`; revisa los tres campos visibles y su altura `44–48 px`. Rellena `APRO`, Mastercard de prueba, `11/30` y `123`; nunca genera token, pulsa pagar o envía POST de pago. |
 
 La tarjeta es la publicada en la [documentación oficial de compras de prueba de Mercado Pago Perú](https://www.mercadopago.com.pe/developers/es/docs/checkout-pro-preferences/integration-test/test-purchases). No se usó ni se usará una tarjeta real. La configuración observada en Render no se clasificó como clave de prueba; por eso Playwright solo rellena los campos y comprueba la captura, sin solicitar token ni llamar al backend para crear un pago. Queda pendiente repetir la comprobación en Render cuando `/api/v1/health` vuelva a responder.
+
+### 15.6 Validación de formato de Secure Fields
+
+**Diagnóstico realizado el 6 de diciembre de 2026, antes de cambiar la interfaz:** en Render, con los campos seguros reales, el número Visa de 20 dígitos conservó sus dígitos (el SDK los presentó agrupados), el vencimiento `13/0000` y el CVV `1234` permanecieron en los campos. Con un número reconocido de 16 dígitos y vencimiento/CVV inválidos, el botón de pago llegó a habilitarse. La pantalla solo escuchaba `binChange`, descartaba la configuración de longitud que devuelve `getPaymentMethods` y habilitaba el botón al detectar un método de pago.
+
+Durante esas cargas Chrome también informó un bloqueo `script-src-elem` de un script inline con origen `sdk.mercadopago.com`. La huella no permitida cambió entre cargas (se observaron, entre otras, `voBPR…`, `/mvwut…`, `mMDX…`, `WFSj…` y `nM4X…`); la huella `6Hz…` configurada se mantuvo. Una comparación A/B en Playwright que retiró CSP solo de la respuesta interceptada en el navegador dejó el mismo vencimiento/CVV inválidos y el botón habilitado. Por ello, la CSP no fue la causa de la validación ausente. El formato visual básico seguía funcionando. No se amplió ni relajó CSP; el error de consola de Mercado Pago permanece como incidencia independiente y la regresión continúa detectándolo.
+
+La documentación oficial del [SDK JS de Mercado Pago para Secure Fields](https://github.com/mercadopago/sdk-js/blob/main/docs/fields.md) documenta los eventos `validityChange`/`error`, la actualización de ajustes de `card_number` y `security_code`, y el modo corto de vencimiento. El componente ahora:
+
+- aplica al campo seguro los límites de número y código indicados por la marca detectada;
+- solicita vencimiento corto `MM/AA` y consume los eventos de validez/error de los tres campos;
+- presenta errores en español enlazados a cada grupo mediante `aria-describedby`/`aria-invalid` y mantiene deshabilitado el pago hasta tener los tres campos válidos;
+- conserva el envío de token al backend; la prueba de navegador intercepta ese POST antes de que llegue al backend o al proveedor.
+
+| Verificación | Resultado real |
+|---|---|
+| `npm run build` | **BUILD correcto**. Permanecen las advertencias existentes de Sass `@import` y de presupuesto inicial (520.53 kB frente a 520 kB). |
+| Playwright local, `SIGESMED_E2E_MOCK_MP=1` | **1/1 aprobado**. Los casos Visa de número de 20 dígitos, mes 13, año de 4 dígitos y CVV de 4 dígitos quedaron limitados o marcados inválidos; el caso AmEx del mock acepta 15 dígitos y CVV de 4, y rechaza CVV de 3. El token del arnés llegó al interceptador, no al backend. Esto valida la regresión del componente, no la implementación real del SDK. |
+| Playwright con Angular local, API proxied a Render y SDK real | **Validación Visa y AmEx completada**: 20 dígitos Visa, mes inválido, año de cuatro dígitos y CVV Visa de cuatro dígitos quedaron inválidos; la marca AmEx aceptó 15 dígitos/CVV de cuatro y rechazó CVV de tres. El titular `APRO` llegó a la solicitud con token no vacío; el POST fue interceptado por Playwright antes del backend. La prueba termina **fallida solo por CSP**: Chrome reportó un inline bloqueado (`script-src-elem`) con hash dinámico `NCI0…`. No se envió pago ni se creó cobro. |
+| Playwright directo en Render, antes de publicar esta corrección | Confirmó el defecto de validación y hashes inline cambiantes. No prueba todavía la versión corregida servida por Render. |
+| `npx ng test --watch=false --browsers=ChromeHeadless` | El bundle de pruebas compiló, pero Karma no pudo iniciar ChromeHeadless en este entorno; no se atribuye resultado de ejecución a las pruebas unitarias. |
+| Tarjeta de prueba oficial | Se usó Visa `4009 1753 3280 6176`, vencimiento `11/30`, CVV `123` y titular `APRO`, según [Mercado Pago Perú](https://www.mercadopago.com.pe/developers/es/docs/checkout-api-orders/resources/test-cards). El token se verificó solo como no vacío antes de interceptar el POST; no se imprimió ni se guardó. |
+
+**Pendiente:** la exigencia de cero errores CSP no se cumple. Como la comparación A/B descartó la CSP como causa del formato incorrecto y el alcance de esta corrección prohíbe modificarla salvo causalidad demostrada, la política se dejó intacta. Hace falta una tarea CSP separada para identificar y resolver con una política estricta el inline dinámico del SDK. La prueba directa contra Render de la interfaz ya publicada debe repetirse después de que Render despliegue este commit.
