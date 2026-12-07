@@ -7,7 +7,7 @@ import { IntegracionesApiService } from '../../core/integrations/integraciones-a
 import { WorkspaceApiService } from '../../core/workspaces/workspace-api.service';
 import { PatientPortalComponent } from './patient-portal.component';
 
-describe('PatientPortalComponent (Calendario .ics, Google Calendar y módulos Sprint 4)', () => {
+describe('PatientPortalComponent (Google Calendar y módulos Sprint 4)', () => {
   let sectionName: string;
   let routeParams: Record<string, string>;
   let listarFamSpy: jasmine.Spy;
@@ -127,45 +127,6 @@ describe('PatientPortalComponent (Calendario .ics, Google Calendar y módulos Sp
     expect(parsed.searchParams.get('text')).toContain('Pediatría general');
     expect(parsed.searchParams.get('details')).toContain('Cita #42 con Dra. Carmen Salazar');
     expect(parsed.searchParams.get('location')).toContain('San Gregorio, Ate, Lima');
-  });
-
-  it('descarga archivo .ics válido con VCALENDAR, DTSTART/DTEND y alarma VALARM', async () => {
-    const fixture = TestBed.createComponent(PatientPortalComponent);
-    const comp = fixture.componentInstance;
-
-    let capturedBlob: Blob | null = null;
-    spyOn(URL, 'createObjectURL').and.callFake((obj: Blob | MediaSource) => {
-      capturedBlob = obj as Blob;
-      return 'blob:sigesmed-ics-test';
-    });
-    const revokeSpy = spyOn(URL, 'revokeObjectURL').and.stub();
-
-    const anchorMock = document.createElement('a');
-    const clickSpy = spyOn(anchorMock, 'click').and.stub();
-    const originalCreate = document.createElement.bind(document);
-    spyOn(document, 'createElement').and.callFake((tagName: string) =>
-      tagName === 'a' ? anchorMock : originalCreate(tagName)
-    );
-
-    comp.downloadIcs(sampleAppointment);
-
-    expect(capturedBlob).not.toBeNull();
-    expect(capturedBlob!.type).toBe('text/calendar;charset=utf-8');
-    expect(anchorMock.download).toBe('cita-42-sigesmed.ics');
-    expect(anchorMock.href).toContain('blob:sigesmed-ics-test');
-    expect(clickSpy).toHaveBeenCalledTimes(1);
-    expect(revokeSpy).toHaveBeenCalledWith('blob:sigesmed-ics-test');
-
-    const icsText = await capturedBlob!.text();
-    expect(icsText).toContain('BEGIN:VCALENDAR');
-    expect(icsText).toContain('VERSION:2.0');
-    expect(icsText).toContain('UID:sigesmed-cita-42@policlinico.pe');
-    expect(icsText).toContain('DTSTART;TZID=America/Lima:20261210T090000');
-    expect(icsText).toContain('DTEND;TZID=America/Lima:20261210T093000');
-    expect(icsText).toContain('SUMMARY:Pediatría general - Policlínico Infantil');
-    expect(icsText).toContain('BEGIN:VALARM');
-    expect(icsText).toContain('TRIGGER:-PT60M');
-    expect(icsText).toContain('END:VCALENDAR');
   });
 
   it('gestiona familiares, recetas en historial, PDF y asistente IA con respaldo', () => {

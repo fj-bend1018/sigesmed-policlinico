@@ -199,7 +199,6 @@
                 </div>
                 <div class="sg-banner-actions">
                   <button type="button" class="sg-banner-action" (click)="downloadTicketPdf(nextApt.id)">↓ Ticket PDF + QR</button>
-                  <button type="button" class="sg-banner-action" (click)="downloadIcs(nextApt)">📅 Archivo .ics</button>
                   <a class="sg-banner-action" [href]="googleCalendarUrl(nextApt)" target="_blank" rel="noopener">Google Calendar</a>
                   <a class="sg-banner-action" [href]="clinicMapsUrl()" target="_blank" rel="noopener">📍 Google Maps</a>
                 </div>
@@ -290,7 +289,6 @@
                   <p class="text-secondary small mb-2">Recibe un recordatorio con el horario y la ubicación.</p>
                   <div class="d-flex flex-wrap gap-2">
                     <a class="sg-action-soft" [href]="googleCalendarUrl(item)" target="_blank" rel="noopener">Google Calendar</a>
-                    <button type="button" class="sg-btn-outline btn-sm" (click)="downloadIcs(item)">Descargar .ics</button>
                   </div>
                 </div>
 

@@ -217,7 +217,7 @@ public class IntegracionesController {
         List<Map<String, Object>> list = new java.util.ArrayList<>();
         list.add(item("RENIEC", "Identidad", proveedorDni.isConfigurado(), "Consulta DNI en recepción, médico y administración."));
         list.add(item("Mercado Pago", "Pagos", mercadoPagoService.isConfigurado(), "Tarjeta tokenizada, webhook con firma y conciliación."));
-        list.add(item("Google Calendar + .ics", "Calendario", true, "Exportación directa .ics y plantilla Google Calendar."));
+        list.add(item("Google Calendar", "Calendario", true, "Plantilla de evento de Google Calendar con fecha, hora y sede."));
         list.add(item("Google Maps", "Ubicación", true, "Mapa interactivo oficial de la sede San Gregorio, Ate (-12.02867, -76.90480)."));
         list.add(item("Ticket PDF + QR", "Documentos", true, "Generación OpenPDF + ZXing QR para citas y recetas."));
         list.add(item("Gemini + FAQ", "Asistencia", asistenteService.isConfigurado(), "Asistente IA con respaldo automático en FAQ local."));

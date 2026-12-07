@@ -338,45 +338,6 @@ export class PatientPortalComponent implements OnInit {
     return found ? found.hora.slice(0, 5) : 'Por elegir';
   }
 
-  downloadIcs(appointment: Appointment): void {
-    const startParts = `${appointment.fecha.replace(/-/g, '')}T${appointment.hora.slice(0, 5).replace(':', '')}00`;
-    const [hh, mm] = appointment.hora.slice(0, 5).split(':').map(Number);
-    const endMinutes = hh * 60 + mm + 30;
-    const endHh = String(Math.floor(endMinutes / 60) % 24).padStart(2, '0');
-    const endMm = String(endMinutes % 60).padStart(2, '0');
-    const endParts = `${appointment.fecha.replace(/-/g, '')}T${endHh}${endMm}00`;
-    const summary = `${this.specialties(appointment)} - Policlínico Infantil`;
-    const desc = appointment.doctor
-      ? `Cita #${appointment.id} con ${appointment.doctor}. Policlínico Infantil Nuestra Señora del Sagrado Corazón.`
-      : `Cita #${appointment.id} (${this.specialties(appointment)}). Policlínico Infantil Nuestra Señora del Sagrado Corazón.`;
-    const ics = [
-      'BEGIN:VCALENDAR',
-      'VERSION:2.0',
-      'PRODID:-//SIGESMED//Policlinico Infantil//ES',
-      'BEGIN:VEVENT',
-      `UID:sigesmed-cita-${appointment.id}@policlinico.pe`,
-      `DTSTART;TZID=America/Lima:${startParts}`,
-      `DTEND;TZID=America/Lima:${endParts}`,
-      `SUMMARY:${summary}`,
-      `DESCRIPTION:${desc}`,
-      'LOCATION:Av. Alfonso Ugarte con Av. La Esperanza, San Gregorio, Ate, Lima',
-      'BEGIN:VALARM',
-      'TRIGGER:-PT60M',
-      'ACTION:DISPLAY',
-      'DESCRIPTION:Recordatorio de cita médica en Policlínico Infantil',
-      'END:VALARM',
-      'END:VEVENT',
-      'END:VCALENDAR'
-    ].join('\r\n');
-    const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `cita-${appointment.id}-sigesmed.ics`;
-    a.click();
-    URL.revokeObjectURL(url);
-  }
-
   googleCalendarUrl(appointment: Appointment): string {
     const start = `${appointment.fecha.replace(/-/g, '')}T${appointment.hora.slice(0, 5).replace(':', '')}00`;
     const [hh, mm] = appointment.hora.slice(0, 5).split(':').map(Number);

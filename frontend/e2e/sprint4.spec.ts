@@ -152,8 +152,8 @@ test('Flujo completo multi-rol Sprint 4 en navegador real sin errores de consola
   expect(ticketRes.status()).toBe(200);
   expect(ticketRes.headers()['content-type']).toContain('application/pdf');
 
-  // Calendar (.ics & Google Calendar link)
-  await expect(page.locator('button.sg-banner-action', { hasText: '.ics' })).toBeVisible();
+  // Calendario: solo el enlace de Google Calendar (ya no se ofrece archivo .ics al paciente)
+  await expect(page.locator('button.sg-banner-action', { hasText: '.ics' })).toHaveCount(0);
   const gcalHref = await page.locator('a.sg-banner-action', { hasText: 'Google Calendar' }).getAttribute('href');
   expect(gcalHref).toContain('calendar.google.com');
 
