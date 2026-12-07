@@ -133,7 +133,7 @@ export class PaymentDemoComponent implements OnInit, OnDestroy {
     });
   }
 
-  ngOnDestroy(): void { this.unmountCardFields(); }
+  ngOnDestroy(): void { this.stopStatusPolling(); this.unmountCardFields(); }
 
   selectMethod(method: PaymentMethod): void {
     if (this.selectedMethod === 'CARD' && method !== 'CARD') this.unmountCardFields();
@@ -383,6 +383,8 @@ export class PaymentDemoComponent implements OnInit, OnDestroy {
         this.paymentResult = null;
         this.idempotencyKey = this.newIdempotencyKey();
         if (this.paymentConfig?.tarjetaDisponible) setTimeout(() => void this.mountCardFields(), 0);
+      } else if (result.paymentId && result.estado !== 'APROBADO') {
+        this.startStatusPolling();
       }
     } catch {
       this.formMessage = 'No se pudo procesar el pago. Revisa los datos e inténtalo nuevamente.';
@@ -419,24 +421,51 @@ export class PaymentDemoComponent implements OnInit, OnDestroy {
     });
   }
 
-  consultarEstadoPago(): void {
+  private statusPollTimer: ReturnType<typeof setInterval> | null = null;
+  private statusPollAttempts = 0;
+
+  private startStatusPolling(): void {
+    this.stopStatusPolling();
+    this.statusPollAttempts = 0;
+    this.statusPollTimer = setInterval(() => {
+      this.statusPollAttempts += 1;
+      if (this.statusPollAttempts > 20 || this.paymentResult?.estado === 'APROBADO') {
+        this.stopStatusPolling();
+        return;
+      }
+      this.consultarEstadoPago(true);
+    }, 4000);
+  }
+
+  private stopStatusPolling(): void {
+    if (this.statusPollTimer) { clearInterval(this.statusPollTimer); this.statusPollTimer = null; }
+  }
+
+  consultarEstadoPago(silent = false): void {
     const paymentId = this.paymentResult?.paymentId;
     if (!paymentId || this.busy) return;
-    this.busy = true;
+    if (!silent) this.busy = true;
     this.integrations.verificarPagoMp(paymentId).subscribe({
       next: result => {
         if (this.paymentResult) this.paymentResult = { ...this.paymentResult, estado: result.estado };
-        this.paymentStatusMessage = result.estado === 'APROBADO'
-          ? 'Pago aprobado. Tu cita ya está confirmada.'
-          : 'El pago sigue pendiente de confirmación. Puedes volver a consultar más tarde.';
         if (result.estado === 'APROBADO') {
+          this.stopStatusPolling();
+          this.paymentStatusMessage = 'Pago aprobado. Tu cita ya está confirmada.';
           this.api.appointment(this.appointmentId).subscribe({ next: appointment => { this.appointment = appointment; } });
+        } else if (!silent) {
+          this.paymentStatusMessage = 'El pago sigue pendiente de confirmación. Puedes volver a consultar en unos segundos.';
         }
         this.busy = false;
+        this.changeDetector.markForCheck();
       },
-      error: () => {
-        this.paymentStatusMessage = 'No se pudo consultar el estado del pago en este momento.';
+      error: (error: { status?: number }) => {
+        if (!silent) {
+          this.paymentStatusMessage = error?.status === 404
+            ? 'Aún no recibimos la confirmación del proveedor. Vuelve a consultar en unos segundos.'
+            : 'No se pudo consultar el estado del pago en este momento.';
+        }
         this.busy = false;
+        this.changeDetector.markForCheck();
       }
     });
   }
