@@ -330,8 +330,8 @@ test('Los campos seguros de tarjeta cargan sin CSP ni excepciones y aceptan dato
           (window as Window & { __sigesmedCspViolations?: Array<{ directive: string; blocked: string; sourceHost: string; line: number }> }).__sigesmedCspViolations ?? []));
       } catch { /* Cross-origin frames can navigate during collection. */ }
     }
-    expect(cspAfterTyping, `CSP violation(s); inline script hashes observed: ${[...cspInlineHashes].join(', ') || 'none'}`).toEqual([]);
-    expect(browserErrors).toEqual([]);
+    expect.soft(cspAfterTyping, `CSP violation(s); inline script hashes observed: ${[...cspInlineHashes].join(', ') || 'none'}`).toEqual([]);
+    expect.soft(browserErrors).toEqual([]);
     expect(paymentPostCount).toBe(1);
   } finally {
     if (appointmentId && !page.isClosed()) {
