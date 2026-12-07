@@ -104,7 +104,12 @@ export class AppComponent implements OnInit, OnDestroy {
       || clean.startsWith('/administrador') || clean.startsWith('/doctor');
     this.showPublicChrome = !isAuth && !isPortal;
     this.isFullBleed = clean === '/' || isAuth || isPortal;
-    this.showAssistant = !clean.startsWith('/paciente/ayuda');
+    // El robot no se muestra en login/registro/recuperación ni en el flujo de reserva y pago.
+    const inBookingFlow = /^\/(reservar|formulario-dni|formulario-cita|pago|confirmacion)(\/|$)/.test(clean)
+      || /^\/paciente\/disponibilidad(\/|$)/.test(clean)
+      || /^\/paciente\/citas\/[^/]+\/modificar(\/|$)/.test(clean)
+      || /^\/citas\/[^/]+\/(pago|confirmacion)(\/|$)/.test(clean);
+    this.showAssistant = !isAuth && !inBookingFlow && !clean.startsWith('/paciente/ayuda');
   }
 
   private beginRouteTransition(): void {
