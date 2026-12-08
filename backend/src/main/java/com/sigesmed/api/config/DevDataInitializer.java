@@ -316,6 +316,12 @@ public class DevDataInitializer implements ApplicationRunner {
                         new Usuario("62948173", passwordEncoder.encode(password), RolUsuario.DOCTOR));
                 doc.vincularUsuario(docUser, "carmen.salazar@policlinico.pe");
                 doctorRepository.save(doc);
+            } else if (renderDemoProfile) {
+                // En Render la contraseña del doctor también se rota desde la variable de entorno.
+                usuarioRepository.findByDni("62948173").ifPresent(user -> {
+                    user.setPasswordHash(passwordEncoder.encode(password));
+                    usuarioRepository.save(user);
+                });
             }
         });
     }

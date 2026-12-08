@@ -95,4 +95,22 @@ class DevDataInitializerTest {
         verifyNoInteractions(usuarios, recepcionistas, administradores, especialidades, doctores, citas, horarios,
                 servicios, encoder);
     }
+
+    @Test
+    void perfilRenderDemoAplicaLaContrasenaDelDoctorYaExistente() {
+        Clock clock = Clock.fixed(Instant.parse("2026-11-18T12:00:00Z"), ZoneId.of("America/Lima"));
+        DevDataInitializer init = new DevDataInitializer(
+                usuarios, recepcionistas, administradores, especialidades, doctores, citas, horarios, servicios,
+                encoder, clock, "ClaveAdminDemo#2026X", "ClaveRecepcionDemo#2026", "Doctor#1234567890", true);
+        Doctor doc = new Doctor("Dra. Carmen", "DEV-CMP-0001", Set.of(new Especialidad("Pediatría general")));
+        Usuario existente = new Usuario("62948173", "$2a$10$viejo", RolUsuario.DOCTOR);
+        when(doctores.findByCmpIgnoreCase("DEV-CMP-0001")).thenReturn(Optional.of(doc));
+        when(usuarios.findByDni("62948173")).thenReturn(Optional.of(existente));
+        when(encoder.encode("Doctor#1234567890")).thenReturn("$2a$10$nuevo");
+
+        org.springframework.test.util.ReflectionTestUtils.invokeMethod(init, "vincularDoctorDemo", "Doctor#1234567890");
+
+        org.junit.jupiter.api.Assertions.assertEquals("$2a$10$nuevo", existente.getPasswordHash());
+        verify(usuarios).save(existente);
+    }
 }
