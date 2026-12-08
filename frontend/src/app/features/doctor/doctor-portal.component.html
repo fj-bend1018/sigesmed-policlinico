@@ -48,7 +48,7 @@
           <img [src]="avatarUrl" [alt]="summary.nombre">
           <div>
             <strong>{{ summary.nombre }}</strong>
-            <span>Sesión médico · {{ summary.cmp }}</span>
+            <span>Sesión médico · {{ cmpLabel(summary.cmp) }}</span>
           </div>
         </div>
         <div class="sg-shield-note">
@@ -105,7 +105,7 @@
             <img *ngIf="summary" [src]="avatarUrl" alt="">
             <div>
               <span>{{ summary?.nombre || 'Médico' }}</span>
-              <small>{{ summary?.cmp || 'Staff clínico' }}</small>
+              <small>{{ cmpLabel(summary?.cmp) || 'Staff clínico' }}</small>
             </div>
           </a>
         </div>
@@ -143,13 +143,12 @@
               <div class="sg-hero-band__lead">
                 <img class="sg-welcome-card__avatar" [src]="avatarUrl" [alt]="summary.nombre">
                 <div>
-                  <p class="sg-eyebrow">Jornada clínica · {{ summary.cmp }}</p>
-                  <h1 id="doc-portal-title">Agenda de hoy · {{ summary.nombre }}</h1>
+                  <p class="sg-eyebrow">Jornada clínica · {{ cmpLabel(summary.cmp) }}</p>
+                  <h1 id="doc-portal-title">Agenda médica · {{ summary.nombre }}</h1>
                   <p>{{ summary.especialidades.join(', ') || 'Consultorio externo' }} · orden cronológico</p>
                 </div>
               </div>
               <div class="sg-hero-band__actions">
-                <button type="button" class="sg-btn-outline" [disabled]="!activeAppointments.length" (click)="exportAgendaIcs()">Exportar .ics</button>
                 <a class="sg-btn-outline" routerLink="/doctor/horarios">Mis horarios</a>
                 <a class="sg-btn-primary" routerLink="/doctor/recetas">+ Emitir receta</a>
               </div>
@@ -528,7 +527,7 @@
                 <div>
                   <p class="sg-welcome-card__eyebrow">Portal Médico</p>
                   <h2>{{ summary.nombre }}</h2>
-                  <p>{{ summary.especialidades.join(', ') }} · {{ summary.cmp }}</p>
+                  <p>{{ summary.especialidades.join(', ') }} · {{ cmpLabel(summary.cmp) }}</p>
                 </div>
               </div>
               <span class="sg-pill">Activo</span>
@@ -543,7 +542,7 @@
                 </div>
                 <div>
                   <label class="form-label small fw-semibold" for="doc-profile-cmp">CMP</label>
-                  <input id="doc-profile-cmp" class="form-control" [value]="summary.cmp" readonly>
+                  <input id="doc-profile-cmp" class="form-control" [value]="cmpLabel(summary.cmp)" readonly>
                 </div>
                 <div>
                   <label class="form-label small fw-semibold" for="doc-profile-name">Nombre completo</label>

@@ -370,7 +370,7 @@ test('Flujo completo multi-rol Sprint 4 en navegador real sin errores de consola
 
   await clickSidebarLink(page, 'Mi perfil');
   await expect(page).toHaveURL(/\/doctor\/perfil/);
-  await expect(page.locator('#doc-profile-cmp')).toHaveValue(/DEV-CMP-0001/);
+  await expect(page.locator('#doc-profile-cmp')).toHaveValue(/CMP 0001/);
 
   // Verify Paciente can view and download the new Prescription PDF
   await logoutViaUi(page);

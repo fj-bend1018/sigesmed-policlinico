@@ -164,7 +164,7 @@ export class DoctorPortalComponent implements OnInit {
 
   get sectionTitle(): string {
     const map: Record<DoctorSection, string> = {
-      agenda: 'Agenda de hoy',
+      agenda: 'Agenda médica',
       consultation: 'Ficha de atención',
       prescription: 'Emitir receta',
       schedules: 'Mis horarios',
@@ -399,33 +399,10 @@ export class DoctorPortalComponent implements OnInit {
     if (page >= 1 && page <= max) this.currentPage = page;
   }
 
-  exportAgendaIcs(): void {
-    const items = this.activeAppointments;
-    if (!items.length) return;
-    const events = items.map(a => {
-      const start = `${a.fecha.replace(/-/g, '')}T${a.hora.slice(0, 5).replace(':', '')}00`;
-      const [hh, mm] = a.hora.slice(0, 5).split(':').map(Number);
-      const endMin = hh * 60 + mm + 30;
-      const end = `${a.fecha.replace(/-/g, '')}T${String(Math.floor(endMin / 60) % 24).padStart(2, '0')}${String(endMin % 60).padStart(2, '0')}00`;
-      return [
-        'BEGIN:VEVENT',
-        `UID:sigesmed-doc-cita-${a.id}@policlinico.pe`,
-        `DTSTART;TZID=America/Lima:${start}`,
-        `DTEND;TZID=America/Lima:${end}`,
-        `SUMMARY:Consulta ${a.especialidades.join(', ')} - ${a.paciente}`,
-        `DESCRIPTION:Cita #${a.id} · Paciente ${a.paciente} (DNI ${a.pacienteDni})`,
-        'LOCATION:Policlínico Infantil Nuestra Señora del Sagrado Corazón, San Gregorio, Ate',
-        'END:VEVENT'
-      ].join('\r\n');
-    }).join('\r\n');
-    const ics = `BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//SIGESMED//Agenda Medica//ES\r\n${events}\r\nEND:VCALENDAR`;
-    const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'agenda-medica-sigesmed.ics';
-    link.click();
-    URL.revokeObjectURL(url);
+  /** Muestra el colegiado como "CMP 0001" en lugar del código interno. */
+  cmpLabel(cmp: string | null | undefined): string {
+    const digits = (cmp ?? '').match(/(\d+)\s*$/)?.[1];
+    return digits ? `CMP ${digits.padStart(4, '0')}` : (cmp ?? '');
   }
 
   get nextAppointmentTime(): string {
