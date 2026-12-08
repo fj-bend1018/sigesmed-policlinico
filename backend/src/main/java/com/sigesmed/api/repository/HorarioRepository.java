@@ -6,6 +6,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
@@ -21,8 +22,11 @@ public interface HorarioRepository extends JpaRepository<Horario, Long> {
     boolean existsByDoctor_IdAndFechaAndHoraAndIdNot(Long doctorId, LocalDate fecha, LocalTime hora, Long id);
     boolean existsByServicioComplementario_IdAndFechaAndHora(Long servicioId, LocalDate fecha, LocalTime hora);
     boolean existsByServicioComplementario_IdAndFechaAndHoraAndIdNot(Long servicioId, LocalDate fecha, LocalTime hora, Long id);
+    @EntityGraph(attributePaths = {"doctor", "servicioComplementario"})
     List<Horario> findByDoctor_IdAndFechaBetweenOrderByFechaAscHoraAsc(Long doctorId, LocalDate desde, LocalDate hasta);
+    @EntityGraph(attributePaths = {"doctor", "servicioComplementario"})
     List<Horario> findByServicioComplementario_IdAndFechaBetweenOrderByFechaAscHoraAsc(Long servicioId, LocalDate desde, LocalDate hasta);
+    @EntityGraph(attributePaths = {"doctor", "servicioComplementario"})
     List<Horario> findAllByFechaBetweenOrderByFechaAscHoraAsc(LocalDate desde, LocalDate hasta);
     @Query("""
         select h from Horario h
