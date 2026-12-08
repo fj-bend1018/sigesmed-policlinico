@@ -110,6 +110,19 @@
             <artifactId>byte-buddy-agent</artifactId>
             <scope>test</scope>
         </dependency>
+        <!-- PostgreSQL embebido: solo para ejecutar en local sin instalar nada (scope provided: NO entra al jar de Render) -->
+        <dependency>
+            <groupId>io.zonky.test</groupId>
+            <artifactId>embedded-postgres</artifactId>
+            <version>2.2.3</version>
+            <scope>provided</scope>
+            <exclusions>
+                <exclusion>
+                    <groupId>io.zonky.test.postgres</groupId>
+                    <artifactId>*</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
     </dependencies>
 
     <build>
@@ -169,6 +182,61 @@
                 <test.excludedGroups></test.excludedGroups>
                 <test.spring.profiles>integration</test.spring.profiles>
             </properties>
+        </profile>
+        <profile>
+            <!-- Perfil por defecto para clonar y ejecutar en local: descarga los binarios de PostgreSQL 17 y
+                 arranca la base embebida con `mvn spring-boot:run`. Render lo desactiva con -P '!local'. -->
+            <id>local</id>
+            <activation>
+                <activeByDefault>true</activeByDefault>
+            </activation>
+            <dependencies>
+                <dependency>
+                    <groupId>io.zonky.test.postgres</groupId>
+                    <artifactId>embedded-postgres-binaries-windows-amd64</artifactId>
+                    <version>17.12.0</version>
+                    <scope>provided</scope>
+                </dependency>
+                <dependency>
+                    <groupId>io.zonky.test.postgres</groupId>
+                    <artifactId>embedded-postgres-binaries-darwin-amd64</artifactId>
+                    <version>17.12.0</version>
+                    <scope>provided</scope>
+                </dependency>
+                <dependency>
+                    <groupId>io.zonky.test.postgres</groupId>
+                    <artifactId>embedded-postgres-binaries-darwin-arm64v8</artifactId>
+                    <version>17.12.0</version>
+                    <scope>provided</scope>
+                </dependency>
+                <dependency>
+                    <groupId>io.zonky.test.postgres</groupId>
+                    <artifactId>embedded-postgres-binaries-linux-amd64</artifactId>
+                    <version>17.12.0</version>
+                    <scope>provided</scope>
+                </dependency>
+            </dependencies>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.springframework.boot</groupId>
+                        <artifactId>spring-boot-maven-plugin</artifactId>
+                        <configuration>
+                            <systemPropertyVariables>
+                                <sigesmed.db.embedded>true</sigesmed.db.embedded>
+                                <!-- Cuentas demo SOLO para la base embebida local. Se fijan tambien las variantes RENDER_*
+                                     porque tienen prioridad y asi no dependen de variables ya definidas en el equipo. -->
+                                <SIGESMED_DEV_ADMIN_PASSWORD>admin123</SIGESMED_DEV_ADMIN_PASSWORD>
+                                <SIGESMED_DEV_RECEPCIONISTA_PASSWORD>recep123</SIGESMED_DEV_RECEPCIONISTA_PASSWORD>
+                                <SIGESMED_DEV_DOCTOR_PASSWORD>doc123</SIGESMED_DEV_DOCTOR_PASSWORD>
+                                <SIGESMED_RENDER_ADMIN_PASSWORD>admin123</SIGESMED_RENDER_ADMIN_PASSWORD>
+                                <SIGESMED_RENDER_RECEPCIONISTA_PASSWORD>recep123</SIGESMED_RENDER_RECEPCIONISTA_PASSWORD>
+                                <SIGESMED_RENDER_DOCTOR_PASSWORD>doc123</SIGESMED_RENDER_DOCTOR_PASSWORD>
+                            </systemPropertyVariables>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
         </profile>
     </profiles>
 </project>

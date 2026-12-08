@@ -55,16 +55,22 @@ sistema_migracion/
 - **Java JDK 21+** (`java -version`)
 - **Apache Maven 3.9+** (`mvn -version`)
 - **Node.js 20+ y npm** (`node -v`, `npm -v`)
-- **Docker** (recomendado para levantar PostgreSQL 17 al instante) o **PostgreSQL 17 local** en `localhost:5432` (base `sigesmed`, usuario/clave `postgres`/`postgres`)
+- **No necesitas instalar PostgreSQL ni Docker:** el backend levanta su propia base PostgreSQL 17 embebida al ejecutarse en local (Windows, macOS y Linux x64).
 
-### 2. Base de datos (solo la primera vez, o `.env` opcional)
-Si no tienes PostgreSQL local instalado, levanta la base con Docker:
+### 2. Base de datos (automática)
+No hay que configurar nada: al ejecutar `mvn spring-boot:run` el backend descarga los binarios de PostgreSQL 17 (solo la primera vez), crea la base, aplica Flyway y carga los datos demo (6 especialidades, 36 médicos y sus horarios). Los datos se guardan en `backend/.sigesmed-local-db/` (ignorada por Git); para empezar de cero basta con borrar esa carpeta.
 
-```powershell
-docker compose up -d
-```
+Cuentas demo de la base embebida (solo para uso local):
 
-> **Variables de entorno (opcionales):** por defecto el backend usa el perfil `dev` y se conecta a `jdbc:postgresql://localhost:5432/sigesmed` (`postgres` / `postgres`). Si prefieres usar **Supabase** o activar integraciones externas (RENIEC, pagos con tarjeta de Mercado Pago, Gemini), copia `.env.example` a `.env` en la raíz del proyecto y completa tus credenciales (`.env` está en `.gitignore` y nunca se sube a Git).
+| Rol | DNI | Contraseña |
+|---|---|---|
+| Administrador | `74829105` | `admin123` |
+| Recepcionista | `48291637` | `recep123` |
+| Médico (Dra. Carmen Rosa Salazar) | `62948173` | `doc123` |
+
+Los pacientes se registran desde la pantalla de registro. En Windows puede hacer falta el *Microsoft Visual C++ Redistributable* si PostgreSQL no arranca.
+
+> **Usar otra base (opcional):** si defines `SIGESMED_DB_URL` (y `SIGESMED_DB_USERNAME`/`SIGESMED_DB_PASSWORD`), el backend usa esa base en vez de la embebida: PostgreSQL local, `docker compose up -d` o **Supabase**. Para activar integraciones externas (RENIEC, pagos con tarjeta de Mercado Pago, Gemini), copia `.env.example` a `.env` en la raíz del proyecto y completa tus credenciales (`.env` está en `.gitignore` y nunca se sube a Git).
 
 ### 3. Variables de entorno soportadas
 
@@ -98,7 +104,7 @@ docker compose up -d
 cd backend
 mvn spring-boot:run
 ```
-Flyway ejecutará automáticamente las migraciones (`V1` a `V8`) al iniciar. Para producción usar `--spring.profiles.active=prod` (habilita `HSTS` y cookies `Secure`).
+La primera vez tarda un poco más (descarga de PostgreSQL embebido). Flyway ejecutará automáticamente las migraciones (`V1` a `V8`) al iniciar. Para producción usar `--spring.profiles.active=prod` (habilita `HSTS` y cookies `Secure`).
 
 ### 5. Levantar Frontend (puerto `4200`)
 ```powershell
