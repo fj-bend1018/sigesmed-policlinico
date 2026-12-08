@@ -289,6 +289,7 @@ export class RolePortalComponent implements OnInit {
 
   paymentProviderLabel(provider: string): string {
     if (provider === 'MERCADOPAGO_SANDBOX' || provider === 'MERCADOPAGO_TARJETA') return 'Mercado Pago · Tarjeta';
+    if (provider === 'PASARELA_INTERNA') return 'Pasarela interna';
     if (provider === 'YAPE') return 'Yape';
     if (provider === 'PLIN') return 'Plin';
     return provider.replaceAll('_', ' ');

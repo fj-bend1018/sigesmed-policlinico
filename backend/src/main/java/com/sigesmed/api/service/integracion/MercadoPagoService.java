@@ -36,7 +36,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.HttpServerErrorException;
 import org.springframework.web.client.ResourceAccessException;
+import org.springframework.web.client.RestClientException;
 import org.springframework.web.server.ResponseStatusException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -570,9 +572,17 @@ public class MercadoPagoService {
             log.info("Mercado Pago devolvió 404 al consultar el pago; notificación ignorada.");
             return new VerificacionResult("NO_ENCONTRADO", cleanId, null,
                     "El proveedor no encontró el pago; no se registraron cambios.");
-        } catch (ResourceAccessException ex) {
+        } catch (HttpClientErrorException ex) {
+            log.info("Mercado Pago rechazó la consulta del pago (HTTP {}); notificación ignorada.", ex.getStatusCode().value());
+            return new VerificacionResult("IGNORADO", cleanId, null,
+                    "El proveedor no aceptó el identificador del pago; no se registraron cambios.");
+        } catch (ResourceAccessException | HttpServerErrorException ex) {
             return new VerificacionResult("PENDIENTE", cleanId, known == null ? null : known.getCita().getId(),
                     "No se pudo consultar el pago; Mercado Pago puede volver a notificarlo.");
+        } catch (RestClientException ex) {
+            log.warn("Respuesta inesperada de Mercado Pago al consultar un pago: {}", ex.getClass().getSimpleName());
+            return new VerificacionResult("PENDIENTE", cleanId, null,
+                    "Respuesta inesperada del proveedor; Mercado Pago puede volver a notificarlo.");
         }
         if (pay == null) {
             return new VerificacionResult("PENDIENTE", cleanId, null, "El proveedor no devolvió información del pago.");
