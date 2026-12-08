@@ -179,26 +179,22 @@ class MercadoPagoServiceTest {
         assertFalse(noEndpoint.tarjetaDisponible());
     }
 
+    private String webhookResultWith(String paymentId, ResponseCreator response) {
+        MercadoPagoService service = buildService("ACCESS_MOCK", "secret");
+        MockRestServiceServer server = attachMockServer(service);
+        when(txRepo.findByExternalId(any())).thenReturn(Optional.empty());
+        server.expect(requestTo("https://api.mercadopago.com/v1/payments/" + paymentId)).andRespond(response);
+        String estado = service.verificarYRegistrarPago(paymentId).estado();
+        server.verify();
+        return estado;
+    }
+
     @Test
     void webhookNuncaFallaConErroresDelProveedor_400_500_yRespuestaIlegible() {
-        MercadoPagoService service = buildService("ACCESS_MOCK", "secret");
-        RestClient.Builder builder = RestClient.builder();
-        MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
-        ReflectionTestUtils.setField(service, "restClient", builder.build());
-        when(txRepo.findByExternalId(any())).thenReturn(Optional.empty());
-
-        server.expect(requestTo("https://api.mercadopago.com/v1/payments/BAD-ID"))
-                .andRespond(withStatus(HttpStatus.BAD_REQUEST));
-        assertEquals("IGNORADO", service.verificarYRegistrarPago("BAD-ID").estado());
-
-        server.expect(requestTo("https://api.mercadopago.com/v1/payments/DOWN"))
-                .andRespond(withStatus(HttpStatus.SERVICE_UNAVAILABLE));
-        assertEquals("PENDIENTE", service.verificarYRegistrarPago("DOWN").estado());
-
-        server.expect(requestTo("https://api.mercadopago.com/v1/payments/ODD"))
-                .andRespond(withSuccess("<html>no es json</html>", MediaType.TEXT_HTML));
-        assertEquals("PENDIENTE", service.verificarYRegistrarPago("ODD").estado());
-        server.verify();
+        assertEquals("IGNORADO", webhookResultWith("BAD-ID", withStatus(HttpStatus.BAD_REQUEST)));
+        assertEquals("PENDIENTE", webhookResultWith("DOWN", withStatus(HttpStatus.SERVICE_UNAVAILABLE)));
+        assertEquals("PENDIENTE", webhookResultWith("ODD",
+                withSuccess("<html>no es json</html>", MediaType.TEXT_HTML)));
     }
 
     @Test
