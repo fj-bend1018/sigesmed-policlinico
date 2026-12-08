@@ -39,9 +39,9 @@ public class FeriadosService {
                 List<FeriadoPeru> list = new ArrayList<>();
                 for (JsonNode n : arr) {
                     list.add(new FeriadoPeru(
-                            n.path("date").asText(),
-                            n.path("localName").asText(),
-                            n.path("name").asText(),
+                            n.path("date").asString(),
+                            n.path("localName").asString(),
+                            n.path("name").asString(),
                             n.path("fixed").asBoolean(true)));
                 }
                 return List.copyOf(list);

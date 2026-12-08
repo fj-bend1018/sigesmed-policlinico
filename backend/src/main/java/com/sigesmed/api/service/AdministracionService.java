@@ -26,7 +26,6 @@ import com.sigesmed.api.domain.entity.ServicioComplementario;
 import com.sigesmed.api.domain.entity.Usuario;
 import com.sigesmed.api.domain.enums.RolUsuario;
 import com.sigesmed.api.domain.enums.EstadoCita;
-import com.sigesmed.api.dto.administracion.CambiarEstadoRequest;
 import com.sigesmed.api.dto.administracion.DoctorAdminRequest;
 import com.sigesmed.api.dto.administracion.DoctorAdminResponse;
 import com.sigesmed.api.dto.administracion.HorarioAdminRequest;

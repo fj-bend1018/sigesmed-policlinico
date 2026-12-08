@@ -95,7 +95,7 @@ public class AsistenteService {
                             .retrieve()
                             .body(JsonNode.class);
                     String text = root != null
-                            ? root.path("candidates").path(0).path("content").path("parts").path(0).path("text").asText("")
+                            ? root.path("candidates").path(0).path("content").path("parts").path(0).path("text").asString("")
                             : "";
                     if (!text.isBlank()) {
                         return new AsistenteResponse(text.trim(), "Gemini Flash · SIGESMED", true);

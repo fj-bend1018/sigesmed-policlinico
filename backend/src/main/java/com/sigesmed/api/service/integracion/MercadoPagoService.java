@@ -8,7 +8,6 @@ import java.security.MessageDigest;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -239,14 +238,14 @@ public class MercadoPagoService {
             return new PaymentResult("PENDIENTE", null, cita.getId(), importe,
                     "El pago sigue en proceso. Vuelve a consultar el estado antes de intentarlo nuevamente.");
         }
-        if (response == null || response.path("id").asText("").isBlank()) {
+        if (response == null || response.path("id").asString("").isBlank()) {
             existente.setDetalle("La respuesta del proveedor no incluyó un identificador de pago.");
             transaccionRepository.save(existente);
             return new PaymentResult("PENDIENTE", null, cita.getId(), importe,
                     "El pago sigue en proceso. Vuelve a consultar el estado antes de intentarlo nuevamente.");
         }
-        String paymentId = response.path("id").asText();
-        String externalReference = response.path("external_reference").asText("");
+        String paymentId = response.path("id").asString();
+        String externalReference = response.path("external_reference").asString("");
         BigDecimal returnedAmount = response.path("transaction_amount").decimalValue();
         if (!String.valueOf(cita.getId()).equals(externalReference) || returnedAmount.compareTo(importe) != 0) {
             existente.setExternalId(paymentId);
@@ -256,7 +255,7 @@ public class MercadoPagoService {
             return new PaymentResult("OBSERVADO", paymentId, cita.getId(), importe,
                     "No pudimos validar la respuesta del pago. Contacta con recepción.");
         }
-        String providerStatus = response.path("status").asText("pending");
+        String providerStatus = response.path("status").asString("pending");
         String state;
         String detalle = "Estado informado por Mercado Pago: " + providerStatus + ".";
         if ("approved".equalsIgnoreCase(providerStatus)) {
@@ -587,7 +586,7 @@ public class MercadoPagoService {
         if (pay == null) {
             return new VerificacionResult("PENDIENTE", cleanId, null, "El proveedor no devolvió información del pago.");
         }
-        String extRef = pay.path("external_reference").asText("");
+        String extRef = pay.path("external_reference").asString("");
         if (!extRef.matches("^[0-9]{1,18}$")) {
             return new VerificacionResult("IGNORADO", cleanId, null,
                     "El pago no referencia una cita SIGESMED.");
@@ -611,7 +610,7 @@ public class MercadoPagoService {
         if ("APROBADO".equals(tx.getEstado()) && cleanId.equals(tx.getExternalId())) {
             return new VerificacionResult("APROBADO", cleanId, citaId, tx.getDetalle());
         }
-        String currency = pay.path("currency_id").asText("PEN");
+        String currency = pay.path("currency_id").asString("PEN");
         BigDecimal amount = pay.path("transaction_amount").decimalValue();
         if (!"PEN".equalsIgnoreCase(currency) || amount.compareTo(tx.getMonto()) != 0) {
             tx.setExternalId(cleanId);
@@ -621,7 +620,7 @@ public class MercadoPagoService {
             return new VerificacionResult("OBSERVADO", cleanId, citaId,
                     "El importe o la moneda notificados no coinciden con el registro.");
         }
-        String providerStatus = pay.path("status").asText("pending");
+        String providerStatus = pay.path("status").asString("pending");
         String mapped = "approved".equalsIgnoreCase(providerStatus) ? "APROBADO"
                 : (("rejected".equalsIgnoreCase(providerStatus) || "cancelled".equalsIgnoreCase(providerStatus))
                         ? "RECHAZADO" : "PENDIENTE");

@@ -72,15 +72,15 @@ public class RxNormService {
             }
 
             for (JsonNode group : groups) {
-                String tty = group.path("tty").asText("").trim().toUpperCase(Locale.ROOT);
+                String tty = group.path("tty").asString("").trim().toUpperCase(Locale.ROOT);
                 if (!byTty.containsKey(tty)) {
                     continue;
                 }
                 JsonNode props = group.path("conceptProperties");
                 if (props.isArray()) {
                     for (JsonNode p : props) {
-                        String rxcui = p.path("rxcui").asText("").trim();
-                        String rawName = p.path("name").asText("").trim();
+                        String rxcui = p.path("rxcui").asString("").trim();
+                        String rawName = p.path("name").asString("").trim();
                         if (!rxcui.isBlank() && isCleanSinglePresentation(rawName)) {
                             byTty.get(tty).add(new RxNormMatch(rxcui, formatDisplayName(rawName), tty));
                         }

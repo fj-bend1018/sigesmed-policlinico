@@ -337,7 +337,7 @@ class CitaManagementServiceTest {
                 Set.of(EstadoCita.RESERVADA, EstadoCita.CONFIRMADA))).thenReturn(false);
         when(citas.saveAndFlush(appointment)).thenReturn(appointment);
 
-        var resp = service.reprogramarPorRecepcion(60L, 52L);
+        service.reprogramarPorRecepcion(60L, 52L);
         assertSame(newSlot, appointment.getHorario());
         assertEquals(true, oldSlot.isDisponible());
         assertEquals(false, newSlot.isDisponible());

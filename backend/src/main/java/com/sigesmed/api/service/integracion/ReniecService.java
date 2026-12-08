@@ -99,13 +99,13 @@ public class ReniecService implements ProveedorDni {
                         .retrieve()
                         .body(JsonNode.class);
                 JsonNode data = root != null ? root.path("data") : null;
-                if (data == null || data.isMissingNode() || data.path("nombres").asText("").isBlank()) {
+                if (data == null || data.isMissingNode() || data.path("nombres").asString("").isBlank()) {
                     return new DniLookupResult(dni, "", "", "", "", "endpoint.pe", true, "No se encontraron datos para el DNI.", "");
                 }
-                String nombres = data.path("nombres").asText("");
-                String pat = data.path("apellido_paterno").asText("");
-                String mat = data.path("apellido_materno").asText("");
-                String full = data.path("nombre_completo").asText((nombres + " " + pat + " " + mat).trim());
+                String nombres = data.path("nombres").asString("");
+                String pat = data.path("apellido_paterno").asString("");
+                String mat = data.path("apellido_materno").asString("");
+                String full = data.path("nombre_completo").asString((nombres + " " + pat + " " + mat).trim());
                 String genero = resolverGenero(data, nombres);
                 return new DniLookupResult(dni, nombres, pat, mat, full, "endpoint.pe", true, "Consulta exitosa.", genero);
             }
@@ -114,12 +114,12 @@ public class ReniecService implements ProveedorDni {
                     .uri("https://dniruc.apisperu.com/api/v1/dni/{dni}?token={token}", dni, token)
                     .retrieve()
                     .body(JsonNode.class);
-            if (root == null || root.path("nombres").asText("").isBlank()) {
+            if (root == null || root.path("nombres").asString("").isBlank()) {
                 return new DniLookupResult(dni, "", "", "", "", "apisperu", true, "No se encontraron datos para el DNI.", "");
             }
-            String nombres = root.path("nombres").asText("");
-            String pat = root.path("apellidoPaterno").asText("");
-            String mat = root.path("apellidoMaterno").asText("");
+            String nombres = root.path("nombres").asString("");
+            String pat = root.path("apellidoPaterno").asString("");
+            String mat = root.path("apellidoMaterno").asString("");
             String full = (nombres + " " + pat + " " + mat).trim();
             String genero = resolverGenero(root, nombres);
             return new DniLookupResult(dni, nombres, pat, mat, full, "apisperu", true, "Consulta exitosa.", genero);
@@ -131,9 +131,9 @@ public class ReniecService implements ProveedorDni {
 
     private String resolverGenero(JsonNode node, String nombres) {
         if (node != null) {
-            String raw = node.path("sexo").asText("").trim();
+            String raw = node.path("sexo").asString("").trim();
             if (raw.isBlank()) {
-                raw = node.path("genero").asText("").trim();
+                raw = node.path("genero").asString("").trim();
             }
             if (!raw.isBlank()) {
                 String norm = raw.toUpperCase();

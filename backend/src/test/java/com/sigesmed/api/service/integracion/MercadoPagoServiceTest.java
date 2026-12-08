@@ -902,6 +902,7 @@ class MercadoPagoServiceTest {
     }
 
     @Test
+    @SuppressWarnings("unchecked")
     void webhookNoDuplicaUnaTransaccionPreviamenteAprobadaSinReferenciaExterna() {
         Cita appointment = buildCita(10L, 50L);
         MercadoPagoService service = buildService("ACCESS_MOCK", "secret");

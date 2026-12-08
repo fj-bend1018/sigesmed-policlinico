@@ -21,7 +21,6 @@ import com.sigesmed.api.domain.enums.EstadoCita;
 import com.sigesmed.api.domain.enums.EstadoHorario;
 import com.sigesmed.api.dto.disponibilidad.DoctorResponse;
 import com.sigesmed.api.dto.disponibilidad.EspecialidadResponse;
-import com.sigesmed.api.dto.disponibilidad.HorarioResponse;
 import com.sigesmed.api.dto.disponibilidad.ServicioComplementarioResponse;
 import com.sigesmed.api.exception.ApiException;
 import com.sigesmed.api.repository.CitaRepository;
