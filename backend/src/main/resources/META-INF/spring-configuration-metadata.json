@@ -12,6 +12,8 @@
     { "name": "sigesmed.pagos.tarifa-servicio-complementario", "type": "java.math.BigDecimal", "defaultValue": "35.00" },
     { "name": "sigesmed.mp.permitir-webhook-sin-firma", "type": "java.lang.Boolean", "defaultValue": false, "description": "Solo desarrollo local: permite recibir webhooks sin firma HMAC cuando no hay secreto configurado." },
     { "name": "sigesmed.mp.notification-url", "type": "java.lang.String", "defaultValue": "", "description": "URL HTTPS pública del endpoint de notificaciones de SIGESMED." },
-    { "name": "sigesmed.gemini.api-key", "type": "java.lang.String", "defaultValue": "" }
+    { "name": "sigesmed.gemini.api-key", "type": "java.lang.String", "defaultValue": "" },
+    { "name": "sigesmed.security.cookie-secure", "type": "java.lang.Boolean", "defaultValue": false, "description": "Marca como Secure la cookie de sesion y CSRF; activar solo detras de HTTPS (perfil prod)." },
+    { "name": "sigesmed.security.hsts-enabled", "type": "java.lang.Boolean", "defaultValue": false, "description": "Envia la cabecera HSTS; activar solo detras de HTTPS (perfil prod)." }
   ]
 }
